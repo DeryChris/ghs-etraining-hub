@@ -300,6 +300,10 @@ export const auditLogs = pgTable("audit_logs", {
 }, (t) => [
   index("audit_logs_created_at_idx").on(t.createdAt),
   index("audit_logs_user_created_idx").on(t.userId, t.createdAt),
+  // Notice history and legacy sender attribution probe this append-only log by entity id.
+  index("audit_logs_notification_entity_idx")
+    .on(t.entityId, t.action, t.userId)
+    .where(sql`${t.entity} = 'notification'`),
 ]);
 
 export const messageReports = pgTable("message_reports", {

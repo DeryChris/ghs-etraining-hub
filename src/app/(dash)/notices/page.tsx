@@ -64,8 +64,17 @@ export default async function NoticesPage({
     return (
       <DataUnavailable
         title="Notice Management Centre did not load"
-        description="Audience options, notice history and drafts could not be read in time. Nothing was changed."
+        description={
+          loaded.reason === "timeout"
+            ? "Audience options, notice history and drafts exceeded the 8-second response deadline. Nothing was changed."
+            : loaded.hint === "drift"
+              ? "This deployment and the database schema do not agree. Nothing was changed."
+              : loaded.hint === "database"
+                ? "The database connection failed while loading notice data. Nothing was changed."
+                : "The server could not read the notice data. Nothing was changed; share the request reference below with support."
+        }
         requestId={loaded.requestId}
+        hint={loaded.hint ?? "unknown"}
       />
     );
   }
