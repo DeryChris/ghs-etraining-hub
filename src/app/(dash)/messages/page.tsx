@@ -1,21 +1,26 @@
-import Link from "next/link";
-import { MessagesSquare, ShieldAlert } from "lucide-react";
-import { ComposeMessage, type Recipient } from "@/components/messages/compose-message";
-import { MarkThreadRead } from "@/components/messages/mark-thread-read";
-import { ComplaintCard } from "@/components/complaints/complaint-card";
-import { DataUnavailable } from "@/components/ui/data-unavailable";
-import { ListEmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { formatDateTime } from "@/lib/format";
-import { isUuid } from "@/lib/ids";
-import { ROLE_LABELS } from "@/lib/labels";
-import { firstNameOf } from "@/lib/names";
-import { getThread, listConversations, listDirectory } from "@/lib/server/messaging-queries";
 import {
+  MessagesCentre,
+  type InboxItem,
+  type MessageContact,
+  type SelectedThread,
+} from "@/components/messages/messages-centre";
+import type { ComplaintCardData } from "@/components/complaints/complaint-card";
+import { DataUnavailable } from "@/components/ui/data-unavailable";
+import { isUuid } from "@/lib/ids";
+import { COMPLAINT_ISSUE_LABELS, ROLE_LABELS } from "@/lib/labels";
+import {
+  getThread,
+  listConversations,
+  listDirectory,
+  searchConversations,
+} from "@/lib/server/messaging-queries";
+import {
+  complaintMessagesMatchingSearch,
+  complaintsMatchingSearch,
+  latestMessagesByComplaint,
   listComplaints,
   messagesByComplaint,
   openComplaintCount,
-  type ComplaintMessage,
 } from "@/lib/server/complaint-queries";
 import { requireSession } from "@/lib/server/rbac";
 import { districtScopeOf } from "@/lib/server/district-scope";
@@ -27,56 +32,71 @@ function parseBefore(value: string | undefined): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
+function inboxPreview(value: string): string {
+  const singleLine = value.replace(/\s+/g, " ").trim();
+  return singleLine.length > 160
+    ? `${singleLine.slice(0, 157).trimEnd()}…`
+    : singleLine;
+}
+
 type Show = "ALL" | "MESSAGES" | "COMPLAINTS";
 
-const TABS: { key: Show; label: string; param: string }[] = [
-  { key: "ALL", label: "All", param: "all" },
-  { key: "MESSAGES", label: "Messages", param: "messages" },
-  { key: "COMPLAINTS", label: "Complaints", param: "complaints" },
-];
-
 /**
- * One inbox for both kinds of correspondence.
- *
- * Messages and complaints were two destinations in the sidebar and two mental
- * models for the same question — "what has been said to me, and what did I say
- * back". A facilitator answered a complaint, then changed screens to answer a
- * colleague, and the bell counted the two separately. They are one list now:
- * every thread carries a chip saying what it is, and three buttons above the list
- * narrow it without moving anything else on the page.
- *
- * There is no separate complaints screen. Choosing a complaint opens it in the
- * same right-hand pane a conversation opens in. `/complaints` still resolves,
- * because notices and help pages link to it.
+ * Messages and complaint records share one recency-sorted inbox, while each
+ * keeps its own IDs, history and existing authorized reply workflow.
  */
 export default async function MessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ with?: string; before?: string; show?: string; complaint?: string }>;
+  searchParams: Promise<{
+    with?: string;
+    before?: string;
+    show?: string;
+    complaint?: string;
+    q?: string;
+  }>;
 }) {
   const session = await requireSession();
   const params = await searchParams;
   const withParam = params.with;
   const before = parseBefore(params.before);
-  const show: Show = params.show === "messages" ? "MESSAGES" : params.show === "complaints" ? "COMPLAINTS" : "ALL";
+  const query = (params.q ?? "").trim().slice(0, 120);
+  const normalizedQuery = query.toLocaleLowerCase();
+  const show: Show =
+    params.show === "messages"
+      ? "MESSAGES"
+      : params.show === "complaints"
+        ? "COMPLAINTS"
+        : "ALL";
+  const activeId = isUuid(withParam) ? withParam : null;
+  const activeComplaintId = isUuid(params.complaint) ? params.complaint : null;
 
-  /*
-   * The complaint desk is staff work; a learner's inbox is their conversations.
-   * A District HR officer's desk is their own district, so the queue, the count
-   * and the answer form are all narrowed to it — and a district officer whose
-   * account names no district gets an empty queue rather than the whole country.
-   */
+  // Match the existing complaints desk rules: learners have no complaint queue;
+  // District HR is constrained to its district by listComplaints itself.
   const districtScope = districtScopeOf(session);
-  const complaintBoundary = districtScope.scoped ? districtScope.districtId : undefined;
+  const complaintBoundary = districtScope.scoped
+    ? districtScope.districtId
+    : undefined;
   const mayHandleComplaints = session.role !== "LEARNER";
 
-  const loaded = await withDeadline("messages", () =>
-    mapLimit([
-      () => listConversations(session.sub),
-      () => listDirectory(session.sub),
-      () => (mayHandleComplaints ? listComplaints("ALL", complaintBoundary) : Promise.resolve([])),
-      () => (mayHandleComplaints ? openComplaintCount(complaintBoundary) : Promise.resolve(0)),
-    ]),
+  const loaded = await withDeadline(
+    "messages",
+    () =>
+      mapLimit([
+        () => listConversations(session.sub),
+        () => listDirectory(session.sub),
+        () =>
+          mayHandleComplaints
+            ? listComplaints("ALL", complaintBoundary)
+            : Promise.resolve([]),
+        () =>
+          mayHandleComplaints
+            ? openComplaintCount(complaintBoundary)
+            : Promise.resolve(0),
+        () =>
+          query ? searchConversations(session.sub, query) : Promise.resolve([]),
+      ]),
+    8_000,
   );
   if (!loaded.ok) {
     return (
@@ -87,274 +107,230 @@ export default async function MessagesPage({
       />
     );
   }
-  const [conversations, directory, complaintRows, openComplaints] = loaded.data;
+  const [
+    recentConversations,
+    directoryRows,
+    complaintRows,
+    openComplaints,
+    matchedConversations,
+  ] = loaded.data;
 
-  const activeId = isUuid(withParam) ? withParam : null;
-  const thread = activeId ? await getThread(session.sub, activeId, { before }) : null;
-
-  const activeComplaintId = isUuid(params.complaint) ? params.complaint : null;
-  const activeComplaint = activeComplaintId ? complaintRows.find((row) => row.id === activeComplaintId) : undefined;
-
-  // The thread under the open complaint, read only when one is open.
-  const complaintThreads = await messagesByComplaint(activeComplaint ? [activeComplaint.id] : []).catch(
-    (): Map<string, ComplaintMessage[]> => new Map(),
+  // Complaint IDs are taken from the already-scoped queue before searching its
+  // original submissions or public-facing history. Search cannot widen access.
+  const complaintIds = complaintRows.map((row) => row.id);
+  const complaintData = await withDeadline(
+    "messages.complaint_activity",
+    () =>
+      Promise.all([
+        latestMessagesByComplaint(complaintIds),
+        query
+          ? complaintsMatchingSearch(complaintIds, query)
+          : Promise.resolve([]),
+        query
+          ? complaintMessagesMatchingSearch(complaintIds, query)
+          : Promise.resolve([]),
+      ]),
+    8_000,
   );
+  if (!complaintData.ok) {
+    return (
+      <DataUnavailable
+        title="Messages did not load"
+        description="Complaint activity could not be read safely. Nothing was changed. Try again in a moment."
+        requestId={complaintData.requestId}
+      />
+    );
+  }
+  const [
+    latestComplaintMessages,
+    matchingComplaintFields,
+    matchingComplaintReplies,
+  ] = complaintData.data;
+  const complaintSearchIds = new Set([
+    ...matchingComplaintFields,
+    ...matchingComplaintReplies,
+  ]);
 
-  const recipients: Recipient[] = directory.map((person) => ({
+  const conversationById = new Map(
+    recentConversations.map((conversation) => [
+      conversation.counterpartId,
+      conversation,
+    ]),
+  );
+  for (const conversation of matchedConversations)
+    conversationById.set(conversation.counterpartId, conversation);
+  const conversations = [...conversationById.values()];
+  const directory: MessageContact[] = directoryRows.map((person) => ({
     id: person.id,
     name: person.fullName,
     role: person.role,
+    staffId: person.staffId,
     facility: person.facility,
   }));
 
-  interface FeedItem {
-    kind: "MESSAGE" | "COMPLAINT";
-    at: Date;
-    id: string;
-    title: string;
-    snippet: string;
-    unread: number;
-    href: string;
-    resolved?: boolean;
+  const listParams = new URLSearchParams({ show: show.toLowerCase() });
+  if (query) listParams.set("q", query);
+  const listHref = `/messages?${listParams.toString()}`;
+
+  const items: InboxItem[] = [
+    ...conversations.map(
+      (conversation): InboxItem => ({
+        id: conversation.counterpartId,
+        type: "message",
+        title: conversation.counterpartName,
+        subtitle: `${ROLE_LABELS[conversation.counterpartRole as keyof typeof ROLE_LABELS] ?? conversation.counterpartRole}${conversation.facility ? ` · ${conversation.facility}` : ""}`,
+        preview: inboxPreview(conversation.lastBody),
+        activityAt: conversation.lastAt.toISOString(),
+        unreadCount: conversation.unread,
+        href: `${listHref}&with=${encodeURIComponent(conversation.counterpartId)}`,
+        counterpartId: conversation.counterpartId,
+        matchedQuery: matchedConversations.some(
+          (match) => match.counterpartId === conversation.counterpartId,
+        )
+          ? normalizedQuery
+          : undefined,
+      }),
+    ),
+    ...complaintRows.map((row): InboxItem => {
+      const latestMessage = latestComplaintMessages.get(row.id);
+      const latestDate = latestMessage?.createdAt;
+      const activityAt =
+        latestDate && latestDate.getTime() > row.updatedAt.getTime()
+          ? latestDate
+          : row.updatedAt;
+      return {
+        id: row.id,
+        type: "complaint",
+        title: row.subject,
+        subtitle: row.fullName,
+        preview: inboxPreview(
+          latestMessage?.body ?? row.response ?? row.description,
+        ),
+        activityAt: activityAt.toISOString(),
+        unreadCount: 0,
+        status: row.status,
+        reference: row.reference,
+        href: `${listHref}&complaint=${encodeURIComponent(row.id)}`,
+        matchedQuery: complaintSearchIds.has(row.id)
+          ? normalizedQuery
+          : undefined,
+      };
+    }),
+  ].sort(
+    (a, b) =>
+      new Date(b.activityAt).getTime() - new Date(a.activityAt).getTime(),
+  );
+
+  let selected: SelectedThread | null = null;
+  let thread: Awaited<ReturnType<typeof getThread>> = null;
+  if (activeId) {
+    const threadLoad = await withDeadline(
+      "messages.thread",
+      () => getThread(session.sub, activeId, { before }),
+      8_000,
+    );
+    if (!threadLoad.ok) {
+      return (
+        <DataUnavailable
+          title="Conversation did not load"
+          description="This conversation could not be read right now. Nothing was changed. Try again in a moment."
+          requestId={threadLoad.requestId}
+        />
+      );
+    }
+    thread = threadLoad.data;
+  }
+  if (thread) {
+    const counterpart = thread.counterpart;
+    const beforeHref =
+      thread.hasMore && thread.oldestAt
+        ? `${listHref}&with=${encodeURIComponent(counterpart.id)}&before=${encodeURIComponent(thread.oldestAt.toISOString())}`
+        : undefined;
+    selected = {
+      kind: "message",
+      title: counterpart.fullName,
+      subtitle: `${ROLE_LABELS[counterpart.role as keyof typeof ROLE_LABELS] ?? counterpart.role}${counterpart.facility ? ` · ${counterpart.facility}` : ""}`,
+      counterpartId: counterpart.id,
+      messages: thread.messages.map((message) => ({
+        id: message.id,
+        senderId: message.senderId,
+        body: message.body,
+        createdAt: message.createdAt.toISOString(),
+      })),
+      mayReply: counterpart.isActive,
+      historyHref: beforeHref,
+    };
   }
 
-  const feed: FeedItem[] = [
-    ...conversations.map(
-      (conversation): FeedItem => ({
-        kind: "MESSAGE",
-        at: conversation.lastAt,
-        id: conversation.counterpartId,
-        title: conversation.counterpartName,
-        snippet: conversation.lastBody,
-        unread: conversation.unread,
-        href: `/messages?show=${show.toLowerCase()}&with=${conversation.counterpartId}`,
-      }),
-    ),
-    ...complaintRows.map(
-      (row): FeedItem => ({
-        kind: "COMPLAINT",
-        at: row.createdAt,
-        id: row.id,
-        title: `${row.reference} · ${row.subject}`,
-        snippet: row.fullName,
-        unread: 0,
-        href: `/messages?show=complaints&complaint=${row.id}`,
-        resolved: row.status === "RESOLVED",
-      }),
-    ),
-  ].sort((a, b) => b.at.getTime() - a.at.getTime());
-
-  const visible = feed.filter((item) => {
-    if (show === "ALL") return true;
-    return show === "MESSAGES" ? item.kind === "MESSAGE" : item.kind === "COMPLAINT";
-  });
-
-  const messageCount = feed.filter((item) => item.kind === "MESSAGE").length;
-  const complaintCount = feed.filter((item) => item.kind === "COMPLAINT").length;
+  const activeComplaint = activeComplaintId
+    ? complaintRows.find((row) => row.id === activeComplaintId)
+    : undefined;
+  if (!selected && activeComplaint) {
+    const historyLoad = await withDeadline(
+      "messages.complaint_thread",
+      () => messagesByComplaint([activeComplaint.id]),
+      8_000,
+    );
+    if (!historyLoad.ok) {
+      return (
+        <DataUnavailable
+          title="Complaint history did not load"
+          description="The complaint and its existing reply history could not be read. Nothing was changed. Try again in a moment."
+          requestId={historyLoad.requestId}
+        />
+      );
+    }
+    const messages = historyLoad.data.get(activeComplaint.id) ?? [];
+    const complaint: ComplaintCardData = {
+      id: activeComplaint.id,
+      reference: activeComplaint.reference,
+      staffId: activeComplaint.staffId,
+      fullName: activeComplaint.fullName,
+      email: activeComplaint.email,
+      phone: activeComplaint.phone,
+      region: activeComplaint.region,
+      facility: activeComplaint.facility,
+      issueType: activeComplaint.issueType,
+      trainingTitle: activeComplaint.trainingTitle,
+      subject: activeComplaint.subject,
+      description: activeComplaint.description,
+      status: activeComplaint.status,
+      response: activeComplaint.response,
+      createdAt: activeComplaint.createdAt.toISOString(),
+      resolvedAt: activeComplaint.resolvedAt?.toISOString() ?? null,
+      messages: messages.map((message) => ({
+        id: message.id,
+        authorRole: message.authorRole,
+        authorName: message.authorName,
+        body: message.body,
+        createdAt: message.createdAt.toISOString(),
+      })),
+    };
+    selected = {
+      kind: "complaint",
+      title: activeComplaint.subject,
+      subtitle: `${activeComplaint.reference} · ${COMPLAINT_ISSUE_LABELS[activeComplaint.issueType]}`,
+      messages: [],
+      complaintId: activeComplaint.id,
+      complaintReference: activeComplaint.reference,
+      complaintStatus: activeComplaint.status,
+      complaintDetails: activeComplaint.description,
+      complaint,
+      mayReply: false,
+    };
+  }
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        eyebrow="Secure staff messaging"
-        title="Messages & complaints"
-        description="Talk to colleagues across GHS facilities and answer what staff have reported — one list, with a chip on each thread. Keep messages to work matters and never include patient information."
-      />
-
-      <nav aria-label="What to show" className="flex flex-wrap items-center gap-2">
-        {TABS.map((tab) => {
-          const active = show === tab.key;
-          const count = tab.key === "MESSAGES" ? messageCount : tab.key === "COMPLAINTS" ? complaintCount : feed.length;
-          return (
-            <Link
-              key={tab.key}
-              href={`/messages?show=${tab.param}`}
-              aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
-                active
-                  ? "border-primary bg-primary text-primary-ink"
-                  : "border-hairline bg-surface text-ink-muted hover:border-primary/40 hover:text-ink"
-              }`}
-            >
-              {tab.label}
-              <span className={`text-[11px] font-bold ${active ? "text-primary-ink/75" : "text-ink-muted"}`}>{count}</span>
-            </Link>
-          );
-        })}
-        {mayHandleComplaints && openComplaints > 0 && (
-          <p className="ml-auto text-xs font-semibold text-danger" aria-live="polite">
-            {openComplaints} complaint{openComplaints === 1 ? "" : "s"} still open
-          </p>
-        )}
-      </nav>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section aria-labelledby="inbox-heading" className="space-y-6 lg:col-span-1">
-          {show !== "COMPLAINTS" && (
-            <div className="rounded-card border border-hairline bg-surface p-5 shadow-panel">
-              <h2 className="mb-4 text-sm font-semibold text-ink">New message</h2>
-              <ComposeMessage recipients={recipients} />
-            </div>
-          )}
-
-          <div className="space-y-3">
-            <h2 id="inbox-heading" className="text-sm font-semibold text-ink">
-              Inbox
-            </h2>
-
-            {visible.length === 0 ? (
-              <ListEmptyState
-                title={
-                  show === "COMPLAINTS"
-                    ? "No complaints"
-                    : show === "MESSAGES"
-                      ? "No conversations yet"
-                      : "Nothing here yet"
-                }
-                description={
-                  show === "COMPLAINTS"
-                    ? "Complaints lodged from the public Complaint Hub are filed here, each with the answer that was given."
-                    : "Choose a colleague above to start a conversation."
-                }
-              />
-            ) : (
-              <ul className="divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
-                {visible.map((item) => {
-                  const active = item.kind === "MESSAGE" ? item.id === activeId : item.id === activeComplaintId;
-                  return (
-                    <li key={`${item.kind}-${item.id}`}>
-                      <Link
-                        href={item.href}
-                        aria-current={active ? "true" : undefined}
-                        className={`block p-4 transition-colors ${active ? "bg-primary/10" : "hover:bg-surface-2"}`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] ${
-                              item.kind === "COMPLAINT" ? "bg-danger/10 text-danger" : "bg-primary/10 text-primary"
-                            }`}
-                          >
-                            {item.kind === "COMPLAINT" ? (
-                              <ShieldAlert className="h-3 w-3" aria-hidden />
-                            ) : (
-                              <MessagesSquare className="h-3 w-3" aria-hidden />
-                            )}
-                            {item.kind === "COMPLAINT" ? "Complaint" : "Message"}
-                          </span>
-                          {item.resolved && (
-                            <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-muted">Resolved</span>
-                          )}
-                          {item.unread > 0 && (
-                            <span className="ml-auto min-w-5 rounded-full bg-primary px-1.5 text-center text-[10px] font-bold leading-5 text-primary-ink">
-                              <span className="sr-only">Unread: </span>
-                              {item.unread}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-2 truncate text-sm font-semibold text-ink">{item.title}</p>
-                        <p className="truncate text-xs text-ink-muted">{item.snippet}</p>
-                        <p className="mt-1 text-[11px] text-ink-muted">{formatDateTime(item.at)}</p>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        <section
-          aria-label={activeComplaint ? "Complaint" : "Conversation"}
-          className="flex min-h-[32rem] flex-col rounded-card border border-hairline bg-surface shadow-panel lg:col-span-2"
-        >
-          {activeComplaint ? (
-            <div className="p-5">
-              <ComplaintCard
-                complaint={{
-                  id: activeComplaint.id,
-                  reference: activeComplaint.reference,
-                  staffId: activeComplaint.staffId,
-                  fullName: activeComplaint.fullName,
-                  email: activeComplaint.email,
-                  phone: activeComplaint.phone,
-                  region: activeComplaint.region,
-                  facility: activeComplaint.facility,
-                  issueType: activeComplaint.issueType,
-                  trainingTitle: activeComplaint.trainingTitle,
-                  subject: activeComplaint.subject,
-                  description: activeComplaint.description,
-                  status: activeComplaint.status,
-                  response: activeComplaint.response,
-                  createdAt: activeComplaint.createdAt.toISOString(),
-                  resolvedAt: activeComplaint.resolvedAt ? activeComplaint.resolvedAt.toISOString() : null,
-                  messages: (complaintThreads.get(activeComplaint.id) ?? []).map((message) => ({
-                    id: message.id,
-                    authorRole: message.authorRole,
-                    authorName: message.authorName,
-                    body: message.body,
-                    createdAt: message.createdAt.toISOString(),
-                  })),
-                }}
-              />
-            </div>
-          ) : thread ? (
-            <>
-              <MarkThreadRead counterpartId={thread.counterpart.id} />
-              <header className="border-b border-hairline p-5">
-                <p className="font-semibold text-ink">{thread.counterpart.fullName}</p>
-                <p className="text-xs text-ink-muted">
-                  {ROLE_LABELS[thread.counterpart.role as keyof typeof ROLE_LABELS]}
-                  {thread.counterpart.facility ? ` · ${thread.counterpart.facility}` : ""}
-                </p>
-              </header>
-
-              {thread.hasMore && thread.oldestAt && (
-                <div className="border-b border-hairline px-5 py-3 text-center">
-                  <Link
-                    href={`/messages?with=${thread.counterpart.id}&before=${encodeURIComponent(thread.oldestAt.toISOString())}`}
-                    className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
-                  >
-                    Load earlier messages
-                  </Link>
-                </div>
-              )}
-
-              <ol className="flex-1 space-y-3 overflow-y-auto p-5" aria-live="polite">
-                {thread.messages.length === 0 && (
-                  <li className="py-10 text-center text-sm text-ink-muted">
-                    No messages yet. Say hello to {firstNameOf(thread.counterpart.fullName)}.
-                  </li>
-                )}
-                {thread.messages.map((message) => {
-                  const own = message.senderId === session.sub;
-                  return (
-                    <li key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
-                      <div
-                        className={`max-w-[80%] rounded-card px-4 py-2.5 text-sm leading-relaxed ${
-                          own ? "rounded-br-sm bg-primary text-primary-ink" : "rounded-bl-sm bg-surface-2 text-ink"
-                        }`}
-                      >
-                        <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                        <p className={`mt-1 text-[11px] ${own ? "text-primary-ink/75" : "text-ink-muted"}`}>
-                          <time dateTime={message.createdAt.toISOString()}>{formatDateTime(message.createdAt)}</time>
-                          {own ? (message.isRead ? " · Read" : " · Sent") : ""}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-
-              <div className="border-t border-hairline p-5">
-                <ComposeMessage recipientId={thread.counterpart.id} recipientName={firstNameOf(thread.counterpart.fullName)} />
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-ink-muted">
-              Choose a conversation or a complaint on the left, or start a new message.
-            </div>
-          )}
-        </section>
-      </div>
-    </div>
+    <MessagesCentre
+      items={items}
+      selected={selected}
+      viewerId={session.sub}
+      directory={directory}
+      canCompose={true}
+      canHandleComplaints={mayHandleComplaints}
+      openComplaintCount={openComplaints}
+      filter={show.toLowerCase() as "all" | "messages" | "complaints"}
+      query={query}
+    />
   );
 }

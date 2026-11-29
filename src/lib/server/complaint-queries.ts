@@ -24,7 +24,9 @@ export interface PublicComplaint {
   resolvedAt: Date | null;
 }
 
-export async function complaintsForStaffId(staffId: string): Promise<PublicComplaint[]> {
+export async function complaintsForStaffId(
+  staffId: string,
+): Promise<PublicComplaint[]> {
   const rows = await db
     .select({
       reference: complaints.reference,
@@ -43,7 +45,10 @@ export async function complaintsForStaffId(staffId: string): Promise<PublicCompl
 
   // Credentials from responses written by earlier reset flows are never safe to
   // return through this unauthenticated Staff-ID lookup.
-  return rows.map((row) => ({ ...row, response: redactLegacyTemporaryPassword(row.response) }));
+  return rows.map((row) => ({
+    ...row,
+    response: redactLegacyTemporaryPassword(row.response),
+  }));
 }
 
 export interface AdminComplaint extends PublicComplaint {
@@ -56,6 +61,7 @@ export interface AdminComplaint extends PublicComplaint {
   region: string | null;
   facility: string | null;
   description: string;
+  updatedAt: Date;
 }
 
 /** The whole queue, newest first. Administrators read the contact details here. */
@@ -79,7 +85,11 @@ export async function listComplaints(
         ? undefined
         : sql`${complaints.status} <> 'RESOLVED'`;
   const byDistrict =
-    districtId === undefined ? undefined : districtId === null ? sql`false` : eq(complaints.districtId, districtId);
+    districtId === undefined
+      ? undefined
+      : districtId === null
+        ? sql`false`
+        : eq(complaints.districtId, districtId);
   const where = and(byStatus, byDistrict);
 
   return db
@@ -101,6 +111,7 @@ export async function listComplaints(
       response: complaints.response,
       createdAt: complaints.createdAt,
       resolvedAt: complaints.resolvedAt,
+      updatedAt: complaints.updatedAt,
     })
     .from(complaints)
     .where(where)
@@ -108,10 +119,86 @@ export async function listComplaints(
     .limit(200);
 }
 
+/** Search only the already-authorized queue; callers must pass IDs from listComplaints. */
+export async function complaintsMatchingSearch(
+  ids: string[],
+  term: string,
+): Promise<string[]> {
+  const query = term.trim();
+  if (!query || ids.length === 0) return [];
+  const pattern = `%${query}%`;
+  const rows = await db
+    .select({ id: complaints.id })
+    .from(complaints)
+    .where(
+      and(
+        inArray(complaints.id, ids),
+        sql`(${complaints.reference} ilike ${pattern} or ${complaints.subject} ilike ${pattern} or ${complaints.fullName} ilike ${pattern} or ${complaints.staffId} ilike ${pattern} or ${complaints.description} ilike ${pattern} or ${complaints.response} ilike ${pattern})`,
+      ),
+    )
+    .groupBy(complaints.id);
+  return rows.map((row) => row.id);
+}
+
+/** Search complaint-thread text without widening the queue's access boundary. */
+export async function complaintMessagesMatchingSearch(
+  ids: string[],
+  term: string,
+): Promise<string[]> {
+  const query = term.trim();
+  if (!query || ids.length === 0) return [];
+  const rows = await db
+    .select({ complaintId: complaintMessages.complaintId })
+    .from(complaintMessages)
+    .where(
+      and(
+        inArray(complaintMessages.complaintId, ids),
+        sql`${complaintMessages.body} ilike ${`%${query}%`}`,
+      ),
+    )
+    .groupBy(complaintMessages.complaintId);
+  return rows.map((row) => row.complaintId);
+}
+
+/** The most recent public-facing reply in each authorized complaint thread. */
+export async function latestMessagesByComplaint(
+  ids: string[],
+): Promise<Map<string, ComplaintMessage>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .selectDistinctOn([complaintMessages.complaintId], {
+      id: complaintMessages.id,
+      complaintId: complaintMessages.complaintId,
+      authorRole: complaintMessages.authorRole,
+      authorName: complaintMessages.authorName,
+      body: complaintMessages.body,
+      createdAt: complaintMessages.createdAt,
+    })
+    .from(complaintMessages)
+    .where(inArray(complaintMessages.complaintId, ids))
+    .orderBy(
+      complaintMessages.complaintId,
+      desc(complaintMessages.createdAt),
+      desc(complaintMessages.id),
+    );
+  return new Map(
+    rows.map((row) => [
+      row.complaintId,
+      { ...row, authorRole: row.authorRole === "STAFF" ? "STAFF" : "DESK" },
+    ]),
+  );
+}
+
 /** Same boundary as `listComplaints`: the badge must not count other districts' work. */
-export async function openComplaintCount(districtId?: string | null): Promise<number> {
+export async function openComplaintCount(
+  districtId?: string | null,
+): Promise<number> {
   const byDistrict =
-    districtId === undefined ? undefined : districtId === null ? sql`false` : eq(complaints.districtId, districtId);
+    districtId === undefined
+      ? undefined
+      : districtId === null
+        ? sql`false`
+        : eq(complaints.districtId, districtId);
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(complaints)
@@ -131,7 +218,9 @@ export interface ComplaintMessage {
 }
 
 /** All messages for a set of complaints, grouped by complaint, oldest first. */
-export async function messagesByComplaint(ids: string[]): Promise<Map<string, ComplaintMessage[]>> {
+export async function messagesByComplaint(
+  ids: string[],
+): Promise<Map<string, ComplaintMessage[]>> {
   if (ids.length === 0) return new Map();
   const rows = await db
     .select({
@@ -149,18 +238,29 @@ export async function messagesByComplaint(ids: string[]): Promise<Map<string, Co
   const grouped = new Map<string, ComplaintMessage[]>();
   for (const row of rows) {
     const list = grouped.get(row.complaintId) ?? [];
-    list.push({ ...row, authorRole: row.authorRole === "STAFF" ? "STAFF" : "DESK" });
+    list.push({
+      ...row,
+      authorRole: row.authorRole === "STAFF" ? "STAFF" : "DESK",
+    });
     grouped.set(row.complaintId, list);
   }
   return grouped;
 }
 
 /** The thread a staff member sees on the public status page. */
-export async function threadForReference(reference: string, staffId: string): Promise<ComplaintMessage[]> {
+export async function threadForReference(
+  reference: string,
+  staffId: string,
+): Promise<ComplaintMessage[]> {
   const [row] = await db
     .select({ id: complaints.id })
     .from(complaints)
-    .where(and(eq(complaints.reference, reference.trim().toUpperCase()), sql`lower(${complaints.staffId}) = ${staffId.trim().toLowerCase()}`))
+    .where(
+      and(
+        eq(complaints.reference, reference.trim().toUpperCase()),
+        sql`lower(${complaints.staffId}) = ${staffId.trim().toLowerCase()}`,
+      ),
+    )
     .limit(1);
   if (!row) return [];
   const grouped = await messagesByComplaint([row.id]);
