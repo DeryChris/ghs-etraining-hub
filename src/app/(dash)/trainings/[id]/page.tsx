@@ -8,6 +8,7 @@ import { TrainingResources } from "@/components/trainings/resources-panel";
 import { TrainingCover } from "@/components/trainings/training-cover";
 import { ResourceChips } from "@/components/trainings/resource-chips";
 import { Discussion } from "@/components/trainings/discussion";
+import { TrainingRosterPanel } from "@/components/trainings/training-roster-panel";
 import { createMaterialSignedUrl, storageCeiling } from "@/lib/server/file-storage";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -21,6 +22,9 @@ import { mayReviewField, requireSession } from "@/lib/server/rbac";
 import { grantsCoverTraining, programmeGrantsFor, trimOptionsToGrants } from "@/lib/server/programme-scope";
 import { listGeography, listProgrammeFieldOptions } from "@/lib/server/taxonomy-queries";
 import { getTraining, listTrainingComments } from "@/lib/server/training-queries";
+import { listTrainingRoster, type RosterEntry } from "@/lib/server/training-roster";
+import { canWorkOnTraining } from "@/lib/server/programme-scope";
+import { withinOr } from "@/lib/server/deadline";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
 
 export const dynamic = "force-dynamic";
@@ -114,6 +118,18 @@ export default async function TrainingDetailPage({
     );
   }
   const comments = loadedComments.data;
+
+  /*
+   * The attendance roster is supporting evidence, not the training: if it cannot
+   * be read the page still opens, with an empty roster, rather than losing the
+   * whole record over an optional list.
+   */
+  const roster = await withinOr<RosterEntry[]>(
+    "trainings.roster",
+    listTrainingRoster(training.id),
+    [],
+  );
+  const canManageRoster = mayManage && (await canWorkOnTraining(session, training.id));
 
   /*
    * The picture and every attachment get a short-lived link here rather than in
@@ -303,6 +319,13 @@ export default async function TrainingDetailPage({
         resources={training.resources}
         ceiling={storageCeiling()}
         canEdit={mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)}
+      />
+
+      <TrainingRosterPanel
+        trainingId={training.id}
+        attendees={roster}
+        attendeeCount={training.attendeeCount}
+        canEdit={canManageRoster}
       />
 
       <Discussion
