@@ -22,6 +22,7 @@ export interface DrawerNotice {
   type: string;
   priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   linkUrl: string | null;
+  senderName: string | null;
   publishedAt: string;
   isRead: boolean;
 }
@@ -185,6 +186,7 @@ export function NotificationBell({ items, unread }: { items: DrawerNotice[]; unr
                         )}
                       </span>
                       <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-muted">{notice.body}</span>
+                      <span className="mt-1 block text-[10px] text-ink-muted">From {notice.senderName ?? "GHS-UWRHD Training Library"}</span>
                       <span className="mt-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide">
                         <span
                           className={`rounded-[var(--radius-pill)] px-1.5 py-0.5 ${
