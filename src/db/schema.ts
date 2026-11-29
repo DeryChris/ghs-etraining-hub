@@ -94,6 +94,18 @@ export const users = pgTable("users", {
    * for everybody else it is how "their district" is stated in one place.
    */
   districtId: uuid("district_id").references(() => districts.id, { onDelete: "set null" }),
+  /**
+   * Where the person is posted, as a relationship rather than a spelling.
+   *
+   * `facility` and `subDistrict` above are the sheet's free text — kept because
+   * they are what the import matches on and what a person recognises. These two
+   * columns are the same fact resolved against the establishment list, which is
+   * what makes "everyone at Wa Regional Hospital" or "everyone in Issa
+   * sub-district" an addressable audience instead of a string comparison.
+   * Filled by migration 0028 and re-resolved by every staff import.
+   */
+  facilityId: uuid("facility_id").references(() => facilities.id, { onDelete: "set null" }),
+  subDistrictId: uuid("sub_district_id").references(() => subDistricts.id, { onDelete: "set null" }),
   deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
   mfaEnabled: boolean("mfa_enabled").notNull().default(false),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -107,6 +119,8 @@ export const users = pgTable("users", {
   index("users_district_idx").on(t.district),
   index("users_district_id_idx").on(t.districtId),
   index("users_facility_idx").on(t.facility),
+  index("users_facility_id_idx").on(t.facilityId),
+  index("users_sub_district_id_idx").on(t.subDistrictId),
   index("users_email_lower_idx").on(sql`lower(${t.email})`),
 ]);
 
@@ -517,6 +531,30 @@ export const trainingResources = pgTable("training_resources", {
   uploadedById: uuid("uploaded_by_id").notNull().references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("training_resources_training_idx").on(t.trainingId, t.createdAt)]);
+
+/**
+ * Who attended a training, as people rather than a head count.
+ *
+ * `training_sessions.attendee_count` is what the register recorded and stays as
+ * the published figure; this table is the roster behind it, one row per person
+ * who was there. It exists so a notice can reach "everyone who attended X"
+ * without asking anybody to remember, and so attendance can be credited to a
+ * named member of staff later.
+ *
+ * A training with no roster reaches nobody — the notice composer says so rather
+ * than pretending the head count is a list of names.
+ */
+export const trainingParticipants = pgTable("training_participants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  trainingId: uuid("training_id").notNull().references(() => trainingSessions.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** The person who recorded the attendance; null for an imported roster. */
+  recordedById: uuid("recorded_by_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("training_participants_training_user_idx").on(t.trainingId, t.userId),
+  index("training_participants_user_idx").on(t.userId),
+]);
 
 /**
  * The conversation under a training.

@@ -17,7 +17,8 @@ describe("navFor", () => {
     expect(admin).toContain("/settings");
     expect(admin).toContain("/review");
     expect(admin).not.toContain("/authoring");
-    expect(admin).not.toContain("/notices");
+    // The administrator sends to the whole region, so the notice centre is theirs too.
+    expect(admin).toContain("/notices");
   });
 
   it("gives a facilitator notices but no administration, review queue or upload door", () => {
@@ -81,7 +82,7 @@ describe("navFor", () => {
     ]);
     for (const section of admin) expect(section.items.length).toBeGreaterThan(0);
     // Order within a section follows the declaration, not the role filter.
-    expect(admin[3]?.items.map((item) => item.href)).toEqual(["/review"]);
+    expect(admin[3]?.items.map((item) => item.href)).toEqual(["/review", "/notices"]);
   });
 
   it("gives every role both doors: Trainings and the library by subject", () => {

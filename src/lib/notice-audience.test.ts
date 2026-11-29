@@ -60,11 +60,16 @@ describe("notice audience contract", () => {
     expect(validateAudienceForRole("DISTRICT_HR", allRegion)).toContain("Only a system administrator");
   });
 
-  it("limits Facilitators to Programme Fields and never invents a training roster", () => {
+  it("limits Facilitators to their Programme Fields and the rosters of trainings they ran", () => {
     const programme = parse({ groups: [{ type: "programme", programmeFieldIds: [FIELD_A] }] });
     const individual = parse({ groups: [{ type: "individuals", userIds: [USER_A] }] });
+    const roster = parse({ groups: [{ type: "training", trainingSessionIds: [USER_A] }] });
     expect(validateAudienceForRole("FACILITATOR", programme)).toBeNull();
-    expect(validateAudienceForRole("FACILITATOR", individual)).toContain("only Programme Fields");
+    expect(validateAudienceForRole("FACILITATOR", roster)).toBeNull();
+    expect(validateAudienceForRole("FACILITATOR", individual)).toContain("Programme Fields");
+    // A facilitator still cannot address a facility, a unit or the region.
+    const place = parse({ groups: [{ type: "facility", facilityIds: [USER_A], subDistrictIds: [] }] });
+    expect(validateAudienceForRole("FACILITATOR", place)).toContain("Programme Fields");
   });
 
   it("requires at least one valid group before any audience can be previewed", () => {

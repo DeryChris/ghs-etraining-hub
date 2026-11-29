@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import {
+  Building2,
   ArrowLeft,
   ArrowRight,
   Bell,
@@ -115,12 +116,18 @@ function emptyComposer(): ComposerState {
 function newAudienceGroup(type: NoticeAudienceGroup["type"]): NoticeAudienceGroup {
   if (type === "geography") return { type, allRegion: false, districtIds: [], grades: [], directorates: [] };
   if (type === "programme") return { type, programmeFieldIds: [] };
+  if (type === "facility") return { type, facilityIds: [], subDistrictIds: [] };
+  if (type === "unit") return { type, facilityIds: [] };
+  if (type === "training") return { type, trainingSessionIds: [] };
   return { type: "individuals", userIds: [] };
 }
 
 function prettyGroupType(type: NoticeAudienceGroup["type"]): string {
   if (type === "geography") return "Organisation & staff categories";
   if (type === "programme") return "Programme Field cohort";
+  if (type === "facility") return "Facility or sub-district";
+  if (type === "unit") return "Authorised unit";
+  if (type === "training") return "Training participants";
   return "Selected individuals";
 }
 
@@ -182,6 +189,68 @@ function SummaryCard({ label, value, detail, icon: Icon }: {
         <p className="mt-1 text-xs text-ink-muted">{detail}</p>
       </div>
       <span className="rounded-control bg-primary/10 p-2 text-primary"><Icon className="h-4 w-4" aria-hidden /></span>
+    </div>
+  );
+}
+
+/**
+ * A multi-select over stable IDs.
+ *
+ * Names are for reading and IDs are for sending: two facilities can share a
+ * name across districts, so the checkbox carries the row's ID and the label
+ * carries enough geography to tell them apart.
+ */
+function IdCheckList({
+  title,
+  options,
+  selected,
+  onChange,
+  help,
+}: {
+  title: string;
+  options: Array<{ id: string; label: string }>;
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  help?: string;
+}) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const visible = needle ? options.filter((option) => option.label.toLowerCase().includes(needle)) : options;
+  return (
+    <div>
+      <p className={labelClass}>{title}</p>
+      {options.length === 0 ? (
+        <p className="text-sm text-ink-muted">Nothing to choose from in your scope yet.</p>
+      ) : (
+        <>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={`Filter ${title.toLowerCase()}…`}
+            className={inputClass}
+            aria-label={`Filter ${title}`}
+          />
+          <div className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-control border border-hairline bg-surface p-2">
+            {visible.slice(0, 200).map((option) => (
+              <label key={option.id} className="flex cursor-pointer items-start gap-2 rounded px-1 py-1 text-sm hover:bg-surface-2">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(option.id)}
+                  onChange={(event) =>
+                    onChange(event.target.checked ? [...selected, option.id] : selected.filter((id) => id !== option.id))
+                  }
+                  className="mt-0.5 accent-primary"
+                />
+                <span className="text-ink">{option.label}</span>
+              </label>
+            ))}
+            {visible.length === 0 && <p className="px-1 py-2 text-sm text-ink-muted">No match.</p>}
+            {visible.length > 200 && <p className="px-1 py-1 text-xs text-ink-muted">Showing the first 200 matches — narrow the filter.</p>}
+          </div>
+        </>
+      )}
+      {help && <p className={hintClass}>{help}</p>}
     </div>
   );
 }
@@ -459,6 +528,58 @@ function AudienceGroupEditor({
           selected={group.programmeFieldIds}
           onChange={(programmeFieldIds) => onChange({ ...group, programmeFieldIds })}
         />
+      )}
+
+      {group.type === "facility" && (
+        <div className="space-y-4">
+          <IdCheckList
+            title="Facilities"
+            help="Staff are matched by their resolved posting. Somebody whose facility is not on the establishment list is not addressed by this group."
+            options={options.facilities.map((facility) => ({
+              id: facility.id,
+              label: `${facility.name} · ${facility.districtName}${facility.subDistrictName ? ` / ${facility.subDistrictName}` : ""}`,
+            }))}
+            selected={group.facilityIds}
+            onChange={(facilityIds) => onChange({ ...group, facilityIds })}
+          />
+          <IdCheckList
+            title="Sub-districts"
+            help="A whole sub-district reaches every member of staff posted in it, facility by facility."
+            options={options.subDistricts.map((subDistrict) => ({ id: subDistrict.id, label: subDistrict.name }))}
+            selected={group.subDistrictIds}
+            onChange={(subDistrictIds) => onChange({ ...group, subDistrictIds })}
+          />
+        </div>
+      )}
+
+      {group.type === "unit" && (
+        <IdCheckList
+          title="Authorised units"
+          help="Directorates and service units from the establishment list. Staff are matched by the unit they are posted to."
+          options={options.units.map((unit) => ({ id: unit.id, label: `${unit.name} · ${unit.districtName}` }))}
+          selected={group.facilityIds}
+          onChange={(facilityIds) => onChange({ ...group, facilityIds })}
+        />
+      )}
+
+      {group.type === "training" && (
+        <div className="space-y-3">
+          <IdCheckList
+            title="Trainings"
+            help="Recipients are the people on the roster, not the attendee count. A training with no recorded attendance reaches nobody."
+            options={options.trainings.map((training) => ({
+              id: training.id,
+              label: `${training.title} · ${training.organisedOn} · ${training.participantCount} on the roster`,
+            }))}
+            selected={group.trainingSessionIds}
+            onChange={(trainingSessionIds) => onChange({ ...group, trainingSessionIds })}
+          />
+          {options.trainings.every((training) => training.participantCount === 0) && (
+            <p className="rounded-control border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-ink">
+              No training has a roster yet. Record attendance on the training page — each person added there becomes addressable here.
+            </p>
+          )}
+        </div>
       )}
 
       {group.type === "individuals" && options.canPickIndividuals && (
@@ -885,9 +1006,9 @@ export function NoticeManagementCentre({
                     <AudienceTypeCard title="Geography & categories" description={role === "DISTRICT_HR" ? `Reach staff in ${districtName ?? "your district"}, optionally narrowed by directory category.` : "Target Upper West or selected districts using verified staff attributes."} icon={MapPin} enabled={audienceGroupAllowedForRole(role, newAudienceGroup("geography"))} onClick={() => addAudienceGroup("geography")} />
                     <AudienceTypeCard title="Programme Field cohort" description="Use existing cohort restrictions and facilitator assignments." icon={Layers3} enabled={audienceGroupAllowedForRole(role, newAudienceGroup("programme"))} onClick={() => addAudienceGroup("programme")} />
                     <AudienceTypeCard title="Individual staff" description="Search active staff within your authorised scope." icon={Users} enabled={options.canPickIndividuals} onClick={() => addAudienceGroup("individuals")} />
-                    <UnavailableAudienceCard title="Training participants" reason="Training records have attendee counts, but no participant or attendance roster." icon={FileText} />
-                    <UnavailableAudienceCard title="Facility / sub-district" reason="Staff location values are free text and are not linked to the verified geography records." icon={MapPin} />
-                    <UnavailableAudienceCard title="Authorised unit" reason="Unit Head is a facilitator duty flag; no staff-to-unit recipient relationship is stored." icon={Users} />
+                    <AudienceTypeCard title="Training participants" description="Reach the people on a training's roster — attendance recorded person by person." icon={FileText} enabled={audienceGroupAllowedForRole(role, newAudienceGroup("training"))} onClick={() => addAudienceGroup("training")} />
+                    <AudienceTypeCard title="Facility / sub-district" description="Everyone posted to a facility or sub-district in the establishment list." icon={MapPin} enabled={audienceGroupAllowedForRole(role, newAudienceGroup("facility"))} onClick={() => addAudienceGroup("facility")} />
+                    <AudienceTypeCard title="Authorised unit" description="A directorate or service unit, addressed as a unit of staff." icon={Building2} enabled={audienceGroupAllowedForRole(role, newAudienceGroup("unit"))} onClick={() => addAudienceGroup("unit")} />
                   </div>
 
                   {composer.audience.groups.length > 0 && (
@@ -1200,16 +1321,6 @@ function AudienceTypeCard({ title, description, icon: Icon, enabled, onClick }: 
       <span className="block text-sm font-bold text-ink">{title}</span>
       <span className="mt-1 block text-xs leading-relaxed text-ink-muted">{description}</span>
     </button>
-  );
-}
-
-function UnavailableAudienceCard({ title, reason, icon: Icon }: { title: string; reason: string; icon: typeof Megaphone }) {
-  return (
-    <div aria-disabled="true" className="min-h-28 rounded-card border border-dashed border-hairline bg-surface-2/40 p-4">
-      <span className="mb-3 inline-flex rounded-control bg-surface-2 p-2 text-ink-muted"><Icon className="h-4 w-4" aria-hidden /></span>
-      <p className="text-sm font-bold text-ink-muted">{title} <span className="text-[10px] font-semibold uppercase tracking-wide">Not available</span></p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{reason}</p>
-    </div>
   );
 }
 
