@@ -29,6 +29,7 @@ export default async function AreaPage({ params }: { params: Promise<{ fieldCode
   const found = await getAreaByCode(code, session);
   if (!found) notFound();
   const { area, field } = found;
+  const returnTo = `/catalogue/${encodeURIComponent(field.code)}/${encodeURIComponent(area.code)}`;
 
   const trainings = await listTrainingsInArea(area.id);
 
@@ -86,7 +87,10 @@ export default async function AreaPage({ params }: { params: Promise<{ fieldCode
                  * exactly what a staff member sees. `href` stays a real link for a
                  * new tab, a middle-click or an error page inside the panel.
                  */}
-                <LibraryTrainingCard trainingId={training.id} href={`/trainings/${training.id}?from=library`}>
+                <LibraryTrainingCard
+                  trainingId={training.id}
+                  href={`/trainings/${training.id}?from=library&returnTo=${encodeURIComponent(returnTo)}`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{training.year}</span>
                     <Badge variant={training.status === "CANCELLED" ? "danger" : training.status === "PLANNED" ? "success" : "default"}>
@@ -105,10 +109,10 @@ export default async function AreaPage({ params }: { params: Promise<{ fieldCode
                         {training.facilityName ?? training.venue ?? training.regionName}
                       </span>
                     )}
-                    {training.attendeeCount !== null && (
+                    {training.status === "COMPLETED" && training.attendeeCount !== null && (
                       <span className="inline-flex items-center gap-1">
                         <Users className="h-3.5 w-3.5" aria-hidden />
-                        {training.attendeeCount.toLocaleString("en-GB")} trained
+                        {training.attendeeCount.toLocaleString("en-GB")} attendees
                       </span>
                     )}
                   </div>
