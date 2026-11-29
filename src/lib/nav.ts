@@ -75,12 +75,15 @@ export interface NavGroup {
 const EVERYONE: readonly Role[] = ["SYSTEM_ADMIN", "DISTRICT_HR", "FACILITATOR", "LEARNER"];
 const STAFF: readonly Role[] = ["SYSTEM_ADMIN", "DISTRICT_HR", "FACILITATOR"];
 /**
- * Who is offered the compose link. An administrator reaches /notices without it —
- * that was decided before this change and is left alone here; a district officer
- * needs the link, because sending a notice to their district is part of the job
- * they were appointed to do.
+ * Who is offered the compose link.
+ *
+ * The administrator was originally left to find /notices from elsewhere; that
+ * read as "the notice centre is not part of my job" on the one account that
+ * addresses the whole region, so the link is now offered to everybody who may
+ * send. A district officer needs it for their district, a facilitator for their
+ * cohorts, and the administrator for the region.
  */
-const NOTICE_SENDERS: readonly Role[] = ["FACILITATOR", "DISTRICT_HR"];
+const NOTICE_SENDERS: readonly Role[] = ["SYSTEM_ADMIN", "FACILITATOR", "DISTRICT_HR"];
 const ADMIN_ONLY: readonly Role[] = ["SYSTEM_ADMIN"];
 /** A district HR administers people in their own district, and nothing regional. */
 const PEOPLE_ADMIN: readonly Role[] = ["SYSTEM_ADMIN", "DISTRICT_HR"];
@@ -154,7 +157,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         count: "reviews",
         hint: "Versions waiting for a decision before anything goes live",
       },
-      { href: "/notices", label: "Send notice", icon: "notice", roles: NOTICE_SENDERS },
+      {
+        href: "/notices",
+        label: "Send notice",
+        icon: "notice",
+        roles: NOTICE_SENDERS,
+        hint: "Compose a notice, choose who receives it, and read the history of what was sent",
+      },
     ],
   },
   {

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Archive, CalendarDays, MapPin, Users } from "lucide-react";
-import { TrainingForm, type TrainingFormValues } from "@/components/trainings/training-form";
+import type { TrainingFormValues } from "@/components/trainings/training-form";
+import { EditTrainingDialog } from "@/components/trainings/edit-training-dialog";
 import { ReviewPanel } from "@/components/trainings/review-panel";
 import { TrainingResources } from "@/components/trainings/resources-panel";
 import { TrainingCover } from "@/components/trainings/training-cover";
 import { ResourceChips } from "@/components/trainings/resource-chips";
 import { Discussion } from "@/components/trainings/discussion";
+import { TrainingRosterPanel } from "@/components/trainings/training-roster-panel";
 import { createMaterialSignedUrl, storageCeiling } from "@/lib/server/file-storage";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -20,11 +22,26 @@ import { mayReviewField, requireSession } from "@/lib/server/rbac";
 import { grantsCoverTraining, programmeGrantsFor, trimOptionsToGrants } from "@/lib/server/programme-scope";
 import { listGeography, listProgrammeFieldOptions } from "@/lib/server/taxonomy-queries";
 import { getTraining, listTrainingComments } from "@/lib/server/training-queries";
+import { listTrainingRoster, type RosterEntry } from "@/lib/server/training-roster";
+import { canWorkOnTraining } from "@/lib/server/programme-scope";
+import { withinOr } from "@/lib/server/deadline";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
 
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LOCAL_RETURN_BASE = "https://training-library.invalid";
+
+function catalogueReturnTo(value: string | undefined): string {
+  if (!value) return "/catalogue";
+  try {
+    const destination = new URL(value, LOCAL_RETURN_BASE);
+    if (destination.origin !== LOCAL_RETURN_BASE || !destination.pathname.startsWith("/catalogue/")) return "/catalogue";
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return "/catalogue";
+  }
+}
 
 export default async function TrainingDetailPage({
   params,
@@ -75,17 +92,13 @@ export default async function TrainingDetailPage({
   const error = typeof query.error === "string" ? query.error : null;
 
   /*
-   * Where the reader came from decides what this page is.
-   *
-   * Opened from the library, a training is something to read: the write-up, the
-   * files, the discussion. Editing the record, uploading versions and archiving
-   * belong to Trainings, and showing those controls here turned a reading page
-   * into an admin page the moment an administrator clicked a library card — which
-   * is not what a library is for. Same page, same record, one fewer set of levers:
-   * the Trainings page (/trainings) keeps every one of them.
+   * The Library preview is read-only. Once somebody chooses the full details page,
+   * the origin only determines the way back; the existing capability and scope
+   * checks determine which actions are available here.
    */
   const fromLibrary = query.from === "library" || query.from === "catalogue";
-  const mayManage = can(session.role, "training.manage") && !fromLibrary;
+  const returnTo = catalogueReturnTo(typeof query.returnTo === "string" ? query.returnTo : undefined);
+  const mayManage = can(session.role, "training.manage");
   // Only a unit head holding this field, or an administrator, sees the decision
   // buttons — but everybody who can open the row sees its review state.
   const canReview = await mayReviewField(session, training.programmeFieldId);
@@ -105,6 +118,18 @@ export default async function TrainingDetailPage({
     );
   }
   const comments = loadedComments.data;
+
+  /*
+   * The attendance roster is supporting evidence, not the training: if it cannot
+   * be read the page still opens, with an empty roster, rather than losing the
+   * whole record over an optional list.
+   */
+  const roster = await withinOr<RosterEntry[]>(
+    "trainings.roster",
+    listTrainingRoster(training.id),
+    [],
+  );
+  const canManageRoster = mayManage && (await canWorkOnTraining(session, training.id));
 
   /*
    * The picture and every attachment get a short-lived link here rather than in
@@ -195,15 +220,19 @@ export default async function TrainingDetailPage({
           title={training.title}
           description={training.targetGroup ? `For ${training.targetGroup}.` : undefined}
           actions={
-            fromLibrary ? (
-              <Link href="/catalogue" className={buttonClass({ variant: "ghost" })}>
-                Back to the library
+            <>
+              {mayManage && (
+                <EditTrainingDialog
+                  key={`${training.id}:${training.updatedAt.getTime()}`}
+                  fields={fields}
+                  geography={geography}
+                  initial={initial}
+                />
+              )}
+              <Link href={fromLibrary ? returnTo : "/trainings"} className={buttonClass({ variant: "ghost" })}>
+                {fromLibrary ? `Back to ${training.areaName ?? "the Library"}` : "Back to Trainings"}
               </Link>
-            ) : (
-              <Link href="/trainings" className={buttonClass({ variant: "ghost" })}>
-                Back to trainings
-              </Link>
-            )
+            </>
           }
         />
 
@@ -219,9 +248,7 @@ export default async function TrainingDetailPage({
           trainingId={training.id}
           trainingTitle={training.title}
           resources={chips}
-          canEdit={
-            !fromLibrary && mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)
-          }
+          canEdit={mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)}
         />
       </div>
 
@@ -278,8 +305,6 @@ export default async function TrainingDetailPage({
         </div>
       </section>
 
-      {/* The decision panel is a management surface: hidden when reading from the library. */}
-      {!fromLibrary && (
       <ReviewPanel
         trainingId={training.id}
         title={training.title}
@@ -288,17 +313,19 @@ export default async function TrainingDetailPage({
         reviewedByName={training.reviewedByName}
         canReview={canReview}
       />
-      )}
 
       <TrainingResources
         trainingId={training.id}
         resources={training.resources}
         ceiling={storageCeiling()}
-        canEdit={
-          !fromLibrary &&
-          mayManage &&
-          (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)
-        }
+        canEdit={mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)}
+      />
+
+      <TrainingRosterPanel
+        trainingId={training.id}
+        attendees={roster}
+        attendeeCount={training.attendeeCount}
+        canEdit={canManageRoster}
       />
 
       <Discussion
@@ -315,8 +342,6 @@ export default async function TrainingDetailPage({
 
       {mayManage ? (
         <>
-          <TrainingForm fields={fields} geography={geography} initial={initial} mode="update" />
-
           <section aria-labelledby="training-archive-heading" className="rounded-card border border-hairline bg-surface p-6 shadow-panel">
             <h2 id="training-archive-heading" className="text-sm font-bold text-ink">
               Withdraw this training

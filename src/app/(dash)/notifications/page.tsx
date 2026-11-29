@@ -57,6 +57,7 @@ export default async function NotificationsPage() {
                   <p className="font-semibold text-ink">{item.title}</p>
                   <p className="text-sm leading-relaxed text-ink-muted">{item.body}</p>
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-ink-muted">
+                    <span>From {item.senderName ?? "GHS-UWRHD Training Library"}</span>
                     <time dateTime={item.publishedAt.toISOString()}>{formatDateTime(item.publishedAt)}</time>
                     {link && (
                       <Link href={link} className="font-semibold text-primary underline-offset-4 hover:underline">

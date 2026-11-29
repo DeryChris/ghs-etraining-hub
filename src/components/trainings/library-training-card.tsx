@@ -56,10 +56,14 @@ export function LibraryTrainingCard({
   return (
     <Dialog
       size="lg"
+      allowFullscreen
+      presentation="drawer"
       title={title}
-      trigger={({ open }) => (
+      trigger={({ open, expanded }) => (
         <a
           href={href}
+          aria-haspopup="dialog"
+          aria-expanded={expanded}
           onClick={(event) => {
             // Keep the browser's own gestures: new tab, new window, download.
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -67,7 +71,11 @@ export function LibraryTrainingCard({
             open();
             load();
           }}
-          className="group flex h-full flex-col gap-3 rounded-card border border-hairline bg-surface p-5 shadow-panel transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className={`group flex h-full flex-col gap-3 rounded-card border p-5 shadow-panel transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            expanded
+              ? "border-primary/60 bg-primary/5 ring-2 ring-primary/15"
+              : "border-hairline bg-surface hover:border-primary/40"
+          }`}
         >
           {children}
         </a>

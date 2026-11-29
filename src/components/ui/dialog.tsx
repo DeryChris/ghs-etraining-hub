@@ -21,6 +21,7 @@ export function Dialog({
   children,
   size = "md",
   allowFullscreen = false,
+  presentation = "modal",
   bodyClassName,
 }: {
   trigger: (props: { open: () => void; expanded: boolean }) => ReactNode;
@@ -30,6 +31,8 @@ export function Dialog({
   size?: "sm" | "md" | "lg" | "xl";
   /** Adds an expand control: the panel becomes the whole screen, Escape leaves it. */
   allowFullscreen?: boolean;
+  /** `drawer` anchors a wide reading panel to the right; it is full-screen on narrow screens. */
+  presentation?: "modal" | "drawer";
   /** Overrides the body padding — a file viewer wants the frame, not a form's margins. */
   bodyClassName?: string;
 }) {
@@ -113,6 +116,12 @@ export function Dialog({
   }, [open]);
 
   const width = size === "sm" ? "max-w-md" : size === "lg" ? "max-w-3xl" : size === "xl" ? "max-w-6xl" : "max-w-xl";
+  const panelFrame =
+    presentation === "drawer"
+      ? `overlay-panel-drawer ${expanded ? "overlay-panel-filled" : ""}`
+      : expanded
+        ? "overlay-panel-filled"
+        : `m-auto w-[calc(100vw-1.5rem)] ${width} max-h-[calc(100dvh-2rem)] rounded-card border border-hairline shadow-2xl`;
 
   return (
     <>
@@ -131,7 +140,7 @@ export function Dialog({
           // A click on the backdrop lands on the dialog element itself.
           if (event.target === ref.current) setOpen(false);
         }}
-        className={`overlay-panel ${expanded ? "overlay-panel-filled" : `m-auto w-[calc(100vw-1.5rem)] ${width} max-h-[calc(100dvh-2rem)] rounded-card border border-hairline shadow-2xl`} overflow-hidden bg-surface p-0 text-ink backdrop:bg-ink/45 backdrop:backdrop-blur-[3px]`}
+        className={`overlay-panel ${panelFrame} overflow-hidden bg-surface p-0 text-ink backdrop:bg-ink/45 backdrop:backdrop-blur-[3px]`}
       >
         {open && (
           /*
@@ -143,10 +152,14 @@ export function Dialog({
            * inset track (`.overlay-scroll`), so the bar stops short of the rounded
            * corners instead of cutting across them.
            */
-          <div className={`flex flex-col ${expanded ? "h-[100dvh] max-h-[100dvh]" : "max-h-[calc(100dvh-2rem)]"}`}>
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-hairline px-6 py-4 sm:px-7">
-              <div className="space-y-1">
-                <h2 id={titleId} className="text-lg font-bold text-ink">
+          <div className={`flex flex-col ${expanded || presentation === "drawer" ? "h-[100dvh] max-h-[100dvh]" : "max-h-[calc(100dvh-2rem)]"}`}>
+            <div
+              className={`flex shrink-0 items-start justify-between gap-4 border-b border-hairline py-4 ${
+                presentation === "drawer" ? "px-4 sm:px-6" : "px-6 sm:px-7"
+              }`}
+            >
+              <div className="min-w-0 space-y-1">
+                <h2 id={titleId} className="break-words text-lg font-bold text-ink">
                   {title}
                 </h2>
                 {description && (
@@ -155,25 +168,32 @@ export function Dialog({
                   </p>
                 )}
               </div>
-              {allowFullscreen && (
+              <div className="flex shrink-0 items-center gap-2">
+                {allowFullscreen && (
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label={expanded ? "Leave full screen" : "Full screen"}
+                    title={expanded ? "Leave full screen" : "Full screen"}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-primary transition-colors duration-fast hover:border-primary/40 hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+                  >
+                    {expanded ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={toggleFullscreen}
-                  aria-label={expanded ? "Leave full screen" : "Full screen"}
-                  title={expanded ? "Leave full screen" : "Full screen"}
-                  className="-mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close"
+                  title="Close"
+                  className={
+                    allowFullscreen
+                      ? "inline-flex h-10 w-10 items-center justify-center rounded-full border border-danger/25 bg-danger/10 text-danger transition-colors duration-fast hover:border-danger/40 hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger motion-reduce:transition-none"
+                      : "-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  }
                 >
-                  {expanded ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+                  <X className="h-4 w-4" aria-hidden />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                className="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <X className="h-4 w-4" aria-hidden />
-              </button>
+              </div>
             </div>
 
             <div
