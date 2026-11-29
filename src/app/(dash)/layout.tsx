@@ -97,6 +97,7 @@ export default async function DashboardLayout({
       type: notice.type,
       priority: notice.priority,
       linkUrl: notice.linkUrl,
+      senderName: notice.senderName,
       publishedAt: notice.publishedAt.toISOString(),
       isRead: notice.isRead,
     })),

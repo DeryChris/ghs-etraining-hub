@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { NoticeAudience } from "@/lib/notice-audience";
 import {
   customType,
   pgTable,
@@ -218,14 +219,55 @@ export const notifications = pgTable("notifications", {
   linkUrl: text("link_url"),
   audience: text("audience").notNull().default("ALL"),
   audienceFilter: jsonb("audience_filter"),
+  /** Sender attribution for official notices; null for legacy/system-generated rows. */
+  senderId: uuid("sender_id").references(() => users.id, { onDelete: "set null" }),
+  audienceSummary: text("audience_summary"),
+  /** Snapshot count created in the same transaction as the recipient rows. */
+  recipientCount: integer("recipient_count"),
   publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
-}, (t) => [index("notifications_published_at_idx").on(t.publishedAt), index("notifications_expires_at_idx").on(t.expiresAt)]);
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+  withdrawnById: uuid("withdrawn_by_id").references(() => users.id, { onDelete: "set null" }),
+}, (t) => [
+  index("notifications_published_at_idx").on(t.publishedAt),
+  index("notifications_expires_at_idx").on(t.expiresAt),
+  index("notifications_sender_published_idx").on(t.senderId, t.publishedAt),
+  index("notifications_withdrawn_at_idx").on(t.withdrawnAt),
+]);
+
+/** Private authoring records. Drafts are never notification-feed entries. */
+export const noticeDrafts = pgTable("notice_drafts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdById: uuid("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull().default(""),
+  body: text("body").notNull().default(""),
+  type: notificationTypeEnum("type").notNull().default("MATERIAL_UPDATE"),
+  priority: notificationPriorityEnum("priority").notNull().default("MEDIUM"),
+  expiresInDays: integer("expires_in_days"),
+  audienceRules: jsonb("audience_rules")
+    .$type<NoticeAudience>()
+    .notNull()
+    .default(sql`'{"groups":[]}'::jsonb`),
+  publishedNotificationId: uuid("published_notification_id").references(() => notifications.id, { onDelete: "set null" }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  deletedById: uuid("deleted_by_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("notice_drafts_owner_updated_idx").on(t.createdById, t.updatedAt),
+  index("notice_drafts_published_notification_idx").on(t.publishedNotificationId),
+]);
 
 export const notificationRecipients = pgTable("notification_recipients", {
   id: uuid("id").primaryKey().defaultRandom(),
   notificationId: uuid("notification_id").notNull().references(() => notifications.id, { onDelete: "cascade" }),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** Directory context captured at publication; null for legacy/direct messages. */
+  districtIdSnapshot: uuid("district_id_snapshot"),
+  districtNameSnapshot: text("district_name_snapshot"),
+  gradeSnapshot: text("grade_snapshot"),
+  directorateSnapshot: text("directorate_snapshot"),
   isRead: boolean("is_read").notNull().default(false),
   readAt: timestamp("read_at", { withTimezone: true }),
 }, (t) => [

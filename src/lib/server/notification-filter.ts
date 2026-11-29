@@ -65,6 +65,7 @@ export function audienceMatches(viewer: Viewer) {
 /** Notices visible to a viewer: unexpired, addressed to them, or broadcast to their cohort. */
 export function visibleNotifications(viewer: Viewer) {
   return and(
+    isNull(notifications.withdrawnAt),
     or(isNull(notifications.expiresAt), gt(notifications.expiresAt, sql`now()`)),
     or(exists(addressedToUser(viewer.id)), and(eq(notifications.audience, "ALL"), audienceMatches(viewer))),
   );

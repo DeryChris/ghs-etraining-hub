@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db/index";
-import { notificationRecipients } from "@/db/schema";
+import { notificationRecipients, notifications } from "@/db/schema";
 import { getSession } from "@/lib/server/session";
 
 /**
@@ -18,7 +18,8 @@ export async function markAllNotificationsReadAction(): Promise<void> {
     insert into notification_read_cursors (user_id, notification_id)
     select ${session.sub}::uuid, n.id
     from notifications n
-    where (n.expires_at is null or n.expires_at > now())
+    where n.withdrawn_at is null
+      and (n.expires_at is null or n.expires_at > now())
       and (
         exists (
           select 1 from notification_recipients nr
@@ -32,6 +33,7 @@ export async function markAllNotificationsReadAction(): Promise<void> {
               (n.audience_filter->>'region' is null or n.audience_filter->>'region' = ${session.region})
               and (n.audience_filter->>'directorate' is null or n.audience_filter->>'directorate' = ${session.directorate})
               and (n.audience_filter->>'grade' is null or n.audience_filter->>'grade' = ${session.grade})
+              and (n.audience_filter->>'district' is null or n.audience_filter->>'district' = ${session.districtId})
             )
           )
         )
@@ -39,10 +41,18 @@ export async function markAllNotificationsReadAction(): Promise<void> {
     on conflict (user_id, notification_id) do nothing
   `);
 
+  const activeNotificationIds = db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(and(isNull(notifications.withdrawnAt), or(isNull(notifications.expiresAt), gt(notifications.expiresAt, sql`now()`))));
   await db
     .update(notificationRecipients)
     .set({ isRead: true, readAt: new Date() })
-    .where(and(eq(notificationRecipients.userId, session.sub), eq(notificationRecipients.isRead, false)));
+    .where(and(
+      eq(notificationRecipients.userId, session.sub),
+      eq(notificationRecipients.isRead, false),
+      inArray(notificationRecipients.notificationId, activeNotificationIds),
+    ));
 
   revalidatePath("/", "layout");
   revalidatePath("/notifications");
@@ -63,19 +73,46 @@ export async function markNotificationReadAction(notificationId: string): Promis
     select ${session.sub}::uuid, n.id
     from notifications n
     where n.id = ${notificationId}::uuid
+      and n.withdrawn_at is null
+      and (n.expires_at is null or n.expires_at > now())
+      and (
+        exists (
+          select 1 from notification_recipients nr
+          where nr.notification_id = n.id and nr.user_id = ${session.sub}::uuid
+        )
+        or (
+          n.audience = 'ALL'
+          and (
+            n.audience_filter is null
+            or (
+              (n.audience_filter->>'region' is null or n.audience_filter->>'region' = ${session.region})
+              and (n.audience_filter->>'directorate' is null or n.audience_filter->>'directorate' = ${session.directorate})
+              and (n.audience_filter->>'grade' is null or n.audience_filter->>'grade' = ${session.grade})
+              and (n.audience_filter->>'district' is null or n.audience_filter->>'district' = ${session.districtId})
+            )
+          )
+        )
+      )
     on conflict (user_id, notification_id) do nothing
   `);
 
+  const eligibleNotificationId = db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(and(
+      eq(notifications.id, notificationId),
+      isNull(notifications.withdrawnAt),
+      or(isNull(notifications.expiresAt), gt(notifications.expiresAt, sql`now()`)),
+    ));
   await db
     .update(notificationRecipients)
     .set({ isRead: true, readAt: new Date() })
-    .where(
-      and(
-        eq(notificationRecipients.userId, session.sub),
-        eq(notificationRecipients.notificationId, notificationId),
-        eq(notificationRecipients.isRead, false),
-      ),
-    );
+    .where(and(
+      eq(notificationRecipients.userId, session.sub),
+      eq(notificationRecipients.notificationId, notificationId),
+      eq(notificationRecipients.isRead, false),
+      inArray(notificationRecipients.notificationId, eligibleNotificationId),
+    ));
 
   revalidatePath("/", "layout");
 }
