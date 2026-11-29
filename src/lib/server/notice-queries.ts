@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, exists, gt, gte, ilike, isNull, lte, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, gte, ilike, isNull, lte, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/index";
 import { auditLogs, districts, noticeDrafts, notifications, users } from "@/db/schema";
@@ -154,9 +154,18 @@ export async function listManagedNoticeHistory(
   const auditActor = alias(users, "notice_audit_actor");
   const broadcastAudit = alias(auditLogs, "notice_broadcast_audit");
 
-  const [rows, totalRows, districtRows] = await Promise.all([
+  const [rows, districtRows] = await Promise.all([
     db
       .select({
+        /**
+         * The total comes back with the page.
+         *
+         * `count(*) over ()` is evaluated before LIMIT, so this is the same
+         * number the separate `count(*)` produced — for one round trip instead of
+         * two. On this screen every round trip is a Neon hop, and the screen is
+         * the one that was timing out.
+         */
+        total: sql<number>`count(*) over ()::int`,
         id: notifications.id,
         title: notifications.title,
         body: notifications.body,
@@ -189,51 +198,57 @@ export async function listManagedNoticeHistory(
       .orderBy(desc(notifications.publishedAt))
       .limit(NOTICE_PAGE_SIZE)
       .offset((page - 1) * NOTICE_PAGE_SIZE),
-    db.select({ n: count() }).from(notifications).where(where),
     db.select({ id: districts.id, name: districts.name }).from(districts),
   ]);
 
   const districtNames = new Map(districtRows.map((row) => [row.id, row.name]));
   const now = Date.now();
-  const items = rows.map((row) => {
+  const items = rows.map(({ total: _pageTotal, ...row }) => {
     const filter = row.audienceFilter;
     const legacyLabel = isAudienceFilter(filter)
       ? describeAudience(filter as AudienceFilter, districtNames)
       : row.audience === "USER_IDS"
         ? "Selected eligible staff"
         : "Everyone (legacy audience)";
+    void _pageTotal; // the page's own total is read from `rows[0]` below
     return {
       ...row,
       audienceSummary: row.audienceSummary?.trim() || legacyLabel,
       status: currentStatus(row, now),
     };
   });
-  const total = totalRows[0]?.n ?? 0;
-  return { items, total, page, pageCount: Math.max(1, Math.ceil(total / NOTICE_PAGE_SIZE)) };
+  const total = rows[0]?.total ?? 0;
+  return {
+    items,
+    total,
+    page,
+    pageCount: Math.max(1, Math.ceil(total / NOTICE_PAGE_SIZE)),
+  };
 }
 
 export async function getNoticeOverviewStats(session: Session): Promise<NoticeOverviewStats> {
   const now = new Date();
   const inSevenDays = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const [noticeStats, draftStats] = await Promise.all([
-    db
-      .select({
-        total: count(),
-        published: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and (${notifications.expiresAt} is null or ${notifications.expiresAt} > ${now}))::int`,
-        expiringSoon: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and ${notifications.expiresAt} > ${now} and ${notifications.expiresAt} <= ${inSevenDays})::int`,
-      })
-      .from(notifications)
-      .where(managedNoticeFilter(session)),
-    db
-      .select({ n: count() })
-      .from(noticeDrafts)
-      .where(and(draftOwnerFilter(session), isNull(noticeDrafts.deletedAt), isNull(noticeDrafts.publishedAt))),
-  ]);
+  /*
+   * One statement for the four figures. The draft count is a scalar subquery
+   * rather than a second round trip: the overview is a strip of numbers, and it
+   * is not worth four Neon hops to fill it.
+   */
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      published: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and (${notifications.expiresAt} is null or ${notifications.expiresAt} > ${now}))::int`,
+      expiringSoon: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and ${notifications.expiresAt} > ${now} and ${notifications.expiresAt} <= ${inSevenDays})::int`,
+      drafts: sql<number>`(select count(*)::int from ${noticeDrafts} where ${noticeDrafts.createdById} = ${session.sub} and ${noticeDrafts.deletedAt} is null and ${noticeDrafts.publishedAt} is null)`,
+    })
+    .from(notifications)
+    .where(managedNoticeFilter(session));
+
   return {
-    total: noticeStats[0]?.total ?? 0,
-    published: noticeStats[0]?.published ?? 0,
-    drafts: draftStats[0]?.n ?? 0,
-    expiringSoon: noticeStats[0]?.expiringSoon ?? 0,
+    total: row?.total ?? 0,
+    published: row?.published ?? 0,
+    drafts: row?.drafts ?? 0,
+    expiringSoon: row?.expiringSoon ?? 0,
   };
 }
 

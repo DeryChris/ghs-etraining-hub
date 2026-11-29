@@ -7,11 +7,36 @@ import {
   listManagedNoticeHistory,
   listNoticeDrafts,
 } from "@/lib/server/notice-queries";
-import { getNoticeComposerOptions as loadAudienceOptions } from "@/lib/server/notice-audience";
+import {
+  getNoticeComposerOptions as loadAudienceOptions,
+  type NoticeComposerOptions,
+} from "@/lib/server/notice-audience";
+import type { NoticeOverviewStats } from "@/lib/server/notice-queries";
 import { requireRole } from "@/lib/server/rbac";
+import { LIVE_REGION } from "@/lib/ghs-constants";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
+import { withinOr } from "@/lib/server/deadline";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * What the composer shows when its reference data could not be read in time.
+ *
+ * Deliberately empty rather than guessed: an audience list that failed to load
+ * must not become an audience list that silently reaches the wrong staff. The
+ * page says so and the reader can reload.
+ */
+const EMPTY_OPTIONS: NoticeComposerOptions = {
+  regionName: LIVE_REGION.name,
+  districts: [],
+  grades: [],
+  directorates: [],
+  programmeFields: [],
+  canPickIndividuals: false,
+  limitations: [],
+};
+
+const EMPTY_STATS: NoticeOverviewStats = { total: 0, published: 0, drafts: 0, expiringSoon: 0 };
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -50,11 +75,23 @@ export default async function NoticesPage({
   const params = await searchParams;
   const filters = parseHistoryFilters(params);
 
+  /*
+   * Two tiers of work.
+   *
+   * History and drafts are the screen: if they cannot be read, there is nothing
+   * honest to show and the page fails with a retry card. Audience options and
+   * the summary strip are supporting cast — they get their own deadline and a
+   * fallback, so a slow reference scan costs a banner, not the whole page.
+   *
+   * They are started first so they overlap the history instead of queueing
+   * behind it; both run with a shorter deadline than the page's own.
+   */
+  const optionsWork = withinOr("notices.options", loadAudienceOptions(session), EMPTY_OPTIONS);
+  const statsWork = withinOr("notices.stats", getNoticeOverviewStats(session), EMPTY_STATS);
+
   const loaded = await withDeadline(
     "notices",
     () => mapLimit([
-      () => loadAudienceOptions(session),
-      () => getNoticeOverviewStats(session),
       () => listManagedNoticeHistory(session, filters),
       () => listNoticeDrafts(session),
     ]),
@@ -66,7 +103,7 @@ export default async function NoticesPage({
         title="Notice Management Centre did not load"
         description={
           loaded.reason === "timeout"
-            ? "Audience options, notice history and drafts exceeded the 8-second response deadline. Nothing was changed."
+            ? "Notice history and drafts exceeded the 8-second response deadline. Nothing was changed."
             : loaded.hint === "drift"
               ? "This deployment and the database schema do not agree. Nothing was changed."
               : loaded.hint === "database"
@@ -78,7 +115,9 @@ export default async function NoticesPage({
       />
     );
   }
-  const [options, stats, sent, drafts] = loaded.data;
+  const [sent, drafts] = loaded.data;
+  const [options, stats] = await Promise.all([optionsWork, statsWork]);
+  const degraded = options === EMPTY_OPTIONS || stats === EMPTY_STATS;
 
   return (
     <div className="space-y-7">
@@ -87,6 +126,13 @@ export default async function NoticesPage({
         title="Notices & Announcements"
         description="Create official announcements, reach the right GHS personnel and manage the notices you have sent."
       />
+      {degraded && (
+        <p className="rounded-control border border-hairline bg-surface-2 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+          Part of this page took too long to read, so the audience picker or the summary
+          figures may be incomplete. The notice history below is current and nothing was
+          changed — reload to try the rest again.
+        </p>
+      )}
       <NoticeManagementCentre
         role={session.role}
         senderName={session.name}

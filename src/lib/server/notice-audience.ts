@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { and, asc, eq, exists, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { db, type Db } from "@/db/index";
 import {
@@ -17,7 +18,7 @@ import {
   type NoticeAudience,
   type NoticeAudienceGroup,
 } from "@/lib/notice-audience";
-import { can } from "@/lib/rbac/capabilities";
+import { can, type Role } from "@/lib/rbac/capabilities";
 import type { Session } from "@/lib/server/session";
 import { NO_DISTRICT_MESSAGE } from "@/lib/server/district-scope";
 
@@ -476,27 +477,52 @@ export async function resolveNoticeAudience(
 }
 
 /** Directory-derived choices for the composer; never expose another region. */
+/**
+ * The reference half of the composer: districts, grades and directorates.
+ *
+ * These are reference data — they change when somebody is posted or a district
+ * is added, not between two renders — so they are cached rather than fetched on
+ * every visit. The notices screen is a dozen round trips away from its deadline
+ * on a cold Neon connection, and three of them were here. Geography and taxonomy
+ * actions already revalidate these tags.
+ */
+const loadComposerReference = unstable_cache(
+  async (role: Role, districtId: string | null) => {
+    const districtRows =
+      role === "SYSTEM_ADMIN"
+        ? await db
+            .select({ id: districts.id, name: districts.name })
+            .from(districts)
+            .innerJoin(regions, eq(regions.id, districts.regionId))
+            .where(eq(regions.code, LIVE_REGION.code))
+            .orderBy(asc(districts.name))
+        : [];
+
+    const scoped = role === "DISTRICT_HR" ? districtId : null;
+    const geographyScope = role === "SYSTEM_ADMIN" || role === "DISTRICT_HR";
+    const scopeSession = { role, districtId } as Session;
+    const [grades, directorates] = await Promise.all([
+      geographyScope ? validDirectoryValues(db, scopeSession, scoped, "grade") : Promise.resolve(new Set<string>()),
+      geographyScope ? validDirectoryValues(db, scopeSession, scoped, "directorate") : Promise.resolve(new Set<string>()),
+    ]);
+    return { districtRows, grades: [...grades], directorates: [...directorates] };
+  },
+  ["notice-composer-reference"],
+  { revalidate: 120, tags: ["taxonomy", "geography"] },
+);
+
 export async function getNoticeComposerOptions(session: Session): Promise<NoticeComposerOptions> {
-  let scopedDistrict: { id: string; name: string } | null = null;
-  if (session.role === "DISTRICT_HR") scopedDistrict = await districtForSender(db, session);
+  const scopedDistrict =
+    session.role === "DISTRICT_HR" ? await districtForSender(db, session) : null;
 
-  const districtRows = session.role === "SYSTEM_ADMIN"
-    ? await db
-        .select({ id: districts.id, name: districts.name })
-        .from(districts)
-        .innerJoin(regions, eq(regions.id, districts.regionId))
-        .where(eq(regions.code, LIVE_REGION.code))
-        .orderBy(asc(districts.name))
-    : scopedDistrict
-      ? [scopedDistrict]
-      : [];
-
-  const geographyScope = session.role === "SYSTEM_ADMIN" || session.role === "DISTRICT_HR";
-  const [grades, directorates, programmeRows] = await Promise.all([
-    geographyScope ? validDirectoryValues(db, session, scopedDistrict?.id ?? null, "grade") : Promise.resolve(new Set<string>()),
-    geographyScope ? validDirectoryValues(db, session, scopedDistrict?.id ?? null, "directorate") : Promise.resolve(new Set<string>()),
-    session.role === "FACILITATOR" || session.role === "SYSTEM_ADMIN"
-      ? (async () => {
+  const [reference, programmeRows] = await Promise.all([
+    session.role === "DISTRICT_HR" && !scopedDistrict
+      ? Promise.resolve({ districtRows: [], grades: [] as string[], directorates: [] as string[] })
+      : loadComposerReference(session.role, scopedDistrict?.id ?? null),
+    (async (): Promise<NoticeProgrammeFieldOption[]> => {
+          if (session.role !== "FACILITATOR" && session.role !== "SYSTEM_ADMIN") {
+            return [] as NoticeProgrammeFieldOption[];
+          }
           const activeFieldFilter = and(eq(programmeAreas.isArchived, false), eq(programmeFields.isArchived, false));
           let grantFilter: SQL | undefined;
           if (session.role === "FACILITATOR") {
@@ -524,9 +550,10 @@ export async function getNoticeComposerOptions(session: Session): Promise<Notice
             .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
             .where(and(activeFieldFilter, grantFilter))
             .orderBy(asc(programmeFields.name), asc(programmeAreas.name));
-        })()
-      : Promise.resolve([] as NoticeProgrammeFieldOption[]),
-  ]);
+        })(),
+  ] as const);
+
+  const districtRows = session.role === "DISTRICT_HR" && scopedDistrict ? [scopedDistrict] : reference.districtRows;
 
   const limitations = [
     "Facility and sub-district targeting is not available because staff directory locations are free-text rather than verified geography links.",
@@ -539,8 +566,8 @@ export async function getNoticeComposerOptions(session: Session): Promise<Notice
   return {
     regionName: LIVE_REGION.name,
     districts: districtRows,
-    grades: [...grades],
-    directorates: [...directorates],
+    grades: reference.grades,
+    directorates: reference.directorates,
     programmeFields: programmeRows.filter((field) =>
       !field.audienceRegion ||
       field.audienceRegion.trim() === LIVE_REGION.name ||
