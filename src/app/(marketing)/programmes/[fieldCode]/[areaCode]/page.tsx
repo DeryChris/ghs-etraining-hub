@@ -48,7 +48,9 @@ function ResourceCard({ training, areaName, fieldName, signedIn }: { training: P
         </div>
         <div className="mt-4 min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-            {training.attendeeCount !== null ? `${training.attendeeCount.toLocaleString("en-GB")} trained` : "Training"}
+            {held && training.attendeeCount !== null
+              ? `${training.attendeeCount.toLocaleString("en-GB")} attendees`
+              : "Training"}
           </p>
           <h3 className="mt-1 text-base font-semibold leading-snug text-ink">{training.title}</h3>
           {training.facilitatorName && (
@@ -71,7 +73,7 @@ function ResourceCard({ training, areaName, fieldName, signedIn }: { training: P
           <div className="flex gap-1.5">
             <dt className="sr-only">Date</dt>
             <dd>
-              <span className="font-semibold">Held:</span> {formatDate(training.organisedOn)}
+              <span className="font-semibold">Date:</span> {formatDate(training.organisedOn)}
             </dd>
           </div>
           {training.venue && (

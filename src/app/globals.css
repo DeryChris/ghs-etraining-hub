@@ -374,6 +374,44 @@
   background: var(--surface);
 }
 
+/* Reading previews use a right-side drawer on wider screens and fill the phone
+   screen. It remains a native modal, so the browser keeps focus and backdrop
+   behaviour while the page behind it stays in place. */
+.overlay-panel-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(100vw, 47.5rem);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+}
+
+.overlay-panel-drawer.overlay-panel-filled {
+  width: 100vw;
+  max-width: none;
+  box-shadow: none;
+}
+
+@media (min-width: 48rem) {
+  .overlay-panel-drawer:not(.overlay-panel-filled) {
+    border-inline-start: 1px solid var(--hairline);
+  }
+}
+
+@keyframes preview-drawer-in {
+  from { transform: translateX(1rem); }
+  to { transform: translateX(0); }
+}
+
+.overlay-panel-drawer[open] {
+  animation: preview-drawer-in 220ms var(--ease-out-quint);
+}
+
 /* Overlay panels (dialogs, drawers) get their own bar: a thin track inset from
    the rounded corner, a stable gutter so opening a panel does not shift the
    content sideways when the bar appears, and a thumb that goes primary on hover
@@ -408,6 +446,10 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .overlay-panel-drawer[open] {
+    animation: none;
   }
 }
 
