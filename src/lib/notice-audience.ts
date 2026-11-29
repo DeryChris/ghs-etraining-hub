@@ -8,10 +8,17 @@ const labelList = z
   .default([]);
 
 /**
- * Only relationships backed by the live directory are represented here.
- * `users.districtId`, `users.grade` and `users.directorate` are queryable fields.
- * Staff facility and sub-district columns are free text, not foreign keys, so
- * they deliberately are not targeting keys in this contract.
+ * Every relationship a notice can be addressed by, and only those that are
+ * stored as relationships.
+ *
+ * `users.districtId`, `users.grade` and `users.directorate` were the first three.
+ * Migration 0028 added two more: a person's facility and sub-district resolved
+ * against the establishment list (`users.facilityId`, `users.subDistrictId`), and
+ * the roster behind a training's head count (`training_participants`).
+ *
+ * Free text is never a targeting key. "Wa Regional Hospital" typed two ways is
+ * two facilities to a string comparison and one facility to a foreign key, and a
+ * notice that reaches half a hospital is worse than one that refuses to send.
  */
 export const noticeAudienceGroupSchema = z.discriminatedUnion("type", [
   z
@@ -35,6 +42,39 @@ export const noticeAudienceGroupSchema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("individuals"),
       userIds: uuidList,
+    })
+    .strict(),
+  /**
+   * A place: named facilities and/or whole sub-districts. Staff are matched by
+   * their resolved posting, so the audience is the establishment list's answer,
+   * not the spelling on the sheet.
+   */
+  z
+    .object({
+      type: z.literal("facility"),
+      facilityIds: uuidList,
+      subDistrictIds: uuidList,
+    })
+    .strict(),
+  /**
+   * An authorised unit: a directorate or service unit from the establishment
+   * list, addressed as a unit rather than as a building. Resolved through the
+   * same posting link, restricted to those two facility types.
+   */
+  z
+    .object({
+      type: z.literal("unit"),
+      facilityIds: uuidList,
+    })
+    .strict(),
+  /**
+   * The people on a training's roster. A training with no roster recorded
+   * resolves to nobody, and the composer says so before publication.
+   */
+  z
+    .object({
+      type: z.literal("training"),
+      trainingSessionIds: uuidList,
     })
     .strict(),
 ]);
@@ -61,6 +101,19 @@ export function normalizeNoticeAudience(input: NoticeAudience): NoticeAudience {
       if (group.type === "programme") {
         return { ...group, programmeFieldIds: [...new Set(group.programmeFieldIds)] };
       }
+      if (group.type === "facility") {
+        return {
+          ...group,
+          facilityIds: [...new Set(group.facilityIds)],
+          subDistrictIds: [...new Set(group.subDistrictIds)],
+        };
+      }
+      if (group.type === "unit") {
+        return { ...group, facilityIds: [...new Set(group.facilityIds)] };
+      }
+      if (group.type === "training") {
+        return { ...group, trainingSessionIds: [...new Set(group.trainingSessionIds)] };
+      }
       return { ...group, userIds: [...new Set(group.userIds)] };
     }),
   };
@@ -76,6 +129,9 @@ export function audienceGroupHasCriteria(group: NoticeAudienceGroup): boolean {
     );
   }
   if (group.type === "programme") return group.programmeFieldIds.length > 0;
+  if (group.type === "facility") return group.facilityIds.length > 0 || group.subDistrictIds.length > 0;
+  if (group.type === "unit") return group.facilityIds.length > 0;
+  if (group.type === "training") return group.trainingSessionIds.length > 0;
   return group.userIds.length > 0;
 }
 
@@ -85,8 +141,16 @@ export function audienceGroupAllowedForRole(
   group: NoticeAudienceGroup,
 ): boolean {
   if (role === "SYSTEM_ADMIN") return true;
-  if (role === "DISTRICT_HR") return group.type === "geography" || group.type === "individuals";
-  if (role === "FACILITATOR") return group.type === "programme";
+  if (role === "DISTRICT_HR")
+    return (
+      group.type === "geography" ||
+      group.type === "individuals" ||
+      group.type === "facility" ||
+      group.type === "unit" ||
+      group.type === "training"
+    );
+  /* A facilitator may reach the people they trained, and the cohorts they teach. */
+  if (role === "FACILITATOR") return group.type === "programme" || group.type === "training";
   return false;
 }
 
@@ -100,9 +164,9 @@ export function validateAudienceForRole(
   for (const group of audience.groups) {
     if (!audienceGroupAllowedForRole(role, group)) {
       if (role === "FACILITATOR")
-        return "Facilitators may target only Programme Fields assigned to them.";
+        return "Facilitators may target their Programme Fields and the people on the roster of a training they ran.";
       if (role === "DISTRICT_HR")
-        return "District administrators may target only their own district or people within it.";
+        return "District administrators may target only places, units and trainings inside their own district.";
       return "Your role cannot use that audience type.";
     }
 

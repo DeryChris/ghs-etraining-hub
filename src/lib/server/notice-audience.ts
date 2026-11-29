@@ -1,14 +1,18 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { and, asc, eq, exists, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { db, type Db } from "@/db/index";
 import {
   areaFacilitators,
   districts,
+  facilities,
   fieldFacilitators,
   programmeAreas,
   programmeFields,
   regions,
+  subDistricts,
+  trainingParticipants,
+  trainingSessions,
   users,
 } from "@/db/schema";
 import { LIVE_REGION } from "@/lib/ghs-constants";
@@ -40,12 +44,36 @@ export interface NoticeProgrammeFieldOption {
   audienceGrade: string | null;
 }
 
+export interface NoticeFacilityOption {
+  id: string;
+  name: string;
+  type: string;
+  subDistrictId: string | null;
+  subDistrictName: string | null;
+  districtName: string;
+}
+
+export interface NoticeTrainingOption {
+  id: string;
+  title: string;
+  organisedOn: string;
+  /** How many people are on the roster. Zero means the training reaches nobody yet. */
+  participantCount: number;
+}
+
 export interface NoticeComposerOptions {
   regionName: string;
   districts: NoticeDistrictOption[];
   grades: string[];
   directorates: string[];
   programmeFields: NoticeProgrammeFieldOption[];
+  /** Facilities staff are posted to, and the sub-districts that contain them. */
+  facilities: NoticeFacilityOption[];
+  subDistricts: NoticeDistrictOption[];
+  /** Directorates and service units, addressed as units rather than buildings. */
+  units: NoticeFacilityOption[];
+  /** Trainings whose roster can be addressed; the count is the roster size. */
+  trainings: NoticeTrainingOption[];
   canPickIndividuals: boolean;
   limitations: string[];
 }
@@ -100,6 +128,17 @@ export interface NoticeAudiencePreview {
 }
 
 const MAX_RECIPIENT_DETAILS = 200;
+
+/**
+ * The establishment-list types that are addressed as a unit rather than a site:
+ * a district health directorate, a regional service unit. Everything else is a
+ * place people are posted to.
+ */
+const UNIT_FACILITY_TYPES = ["DIRECTORATE", "SERVICE_UNIT"] as const;
+
+function isUnitType(type: string): boolean {
+  return (UNIT_FACILITY_TYPES as readonly string[]).includes(type);
+}
 
 function liveRegionUsers(reader: NoticeReader): SQL {
   const linkedDistrict = reader
@@ -230,6 +269,7 @@ async function resolveProgrammeFields(
 }
 
 function groupPredicates(
+  reader: NoticeReader,
   session: Session,
   districtId: string | null,
   audience: NoticeAudience,
@@ -256,6 +296,36 @@ function groupPredicates(
       continue;
     }
 
+    if (group.type === "facility") {
+      const facilityPredicate = group.facilityIds.length ? inArray(users.facilityId, group.facilityIds) : undefined;
+      const subDistrictPredicate = group.subDistrictIds.length
+        ? inArray(users.subDistrictId, group.subDistrictIds)
+        : undefined;
+      const predicate = or(facilityPredicate, subDistrictPredicate);
+      if (predicate) predicates.push(predicate);
+      continue;
+    }
+
+    if (group.type === "unit") {
+      predicates.push(inArray(users.facilityId, group.facilityIds));
+      continue;
+    }
+
+    if (group.type === "training") {
+      /* The roster, not the head count: a training with no recorded attendance reaches nobody. */
+      const roster = reader
+        .select({ one: sql`1` })
+        .from(trainingParticipants)
+        .where(
+          and(
+            eq(trainingParticipants.userId, users.id),
+            inArray(trainingParticipants.trainingId, group.trainingSessionIds),
+          ),
+        );
+      predicates.push(exists(roster));
+      continue;
+    }
+
     const fieldPredicates = group.programmeFieldIds.flatMap((id) => {
       const field = programmeById.get(id);
       if (!field) return [];
@@ -274,12 +344,19 @@ function groupPredicates(
   return predicates;
 }
 
+export interface AudienceLabels {
+  facilities: ReadonlyMap<string, string>;
+  subDistricts: ReadonlyMap<string, string>;
+  trainings: ReadonlyMap<string, string>;
+}
+
 function describeGroup(
   group: NoticeAudienceGroup,
   session: Session,
   district: { id: string; name: string } | null,
   districtsById: ReadonlyMap<string, string>,
   programmeById: ReadonlyMap<string, NoticeProgrammeFieldOption>,
+  labels: AudienceLabels,
 ): string {
   if (group.type === "geography") {
     const geography =
@@ -296,6 +373,24 @@ function describeGroup(
   }
 
   if (group.type === "individuals") return `${group.userIds.length} selected staff member${group.userIds.length === 1 ? "" : "s"}`;
+
+  const named = (ids: string[], map: ReadonlyMap<string, string>, fallback: string) =>
+    (ids.map((id) => map.get(id) ?? fallback).join(", ") || fallback);
+
+  if (group.type === "facility") {
+    const parts = [
+      group.facilityIds.length ? `facilities: ${named(group.facilityIds, labels.facilities, "selected facility")}` : null,
+      group.subDistrictIds.length
+        ? `sub-districts: ${named(group.subDistrictIds, labels.subDistricts, "selected sub-district")}`
+        : null,
+    ].filter((value): value is string => value !== null);
+    return parts.length ? parts.join(" · ") : "Facilities";
+  }
+
+  if (group.type === "unit") return `units: ${named(group.facilityIds, labels.facilities, "selected unit")}`;
+
+  if (group.type === "training")
+    return `training participants: ${named(group.trainingSessionIds, labels.trainings, "selected training")}`;
 
   const selected = group.programmeFieldIds.map((id) => programmeById.get(id)).filter((row): row is NoticeProgrammeFieldOption => Boolean(row));
   if (!selected.length) return "Programme Fields";
@@ -411,7 +506,74 @@ export async function resolveNoticeAudience(
       return { ok: false, message: "One or more selected people are no longer eligible or are outside your sending scope." };
   }
 
-  const predicates = groupPredicates(session, district?.id ?? null, audience, programmeById);
+  const labelFacilities = new Map<string, string>();
+  const labelSubDistricts = new Map<string, string>();
+  const labelTrainings = new Map<string, string>();
+
+  /* Places and units: must exist, must be in the live region, and must be the right kind. */
+  const placeIds = [...new Set(
+    audience.groups.flatMap((group) =>
+      group.type === "facility" ? group.facilityIds : group.type === "unit" ? group.facilityIds : [],
+    ),
+  )];
+  if (placeIds.length) {
+    const placeRows = await reader
+      .select({ id: facilities.id, name: facilities.name, type: facilities.type, districtId: facilities.districtId })
+      .from(facilities)
+      .innerJoin(districts, eq(districts.id, facilities.districtId))
+      .innerJoin(regions, eq(regions.id, districts.regionId))
+      .where(and(inArray(facilities.id, placeIds), eq(regions.code, LIVE_REGION.code)));
+    if (placeRows.length !== placeIds.length)
+      return { ok: false, message: "One or more selected facilities or units are outside the live Upper West service area." };
+    const unitIds = audience.groups.flatMap((group) => (group.type === "unit" ? group.facilityIds : []));
+    if (unitIds.some((id) => !isUnitType(placeRows.find((row) => row.id === id)?.type ?? "")))
+      return { ok: false, message: "An authorised unit must be a directorate or a service unit from the establishment list." };
+    if (session.role === "DISTRICT_HR" && placeRows.some((row) => row.districtId !== district?.id))
+      return { ok: false, message: "You may target only facilities and units inside your assigned district." };
+    for (const row of placeRows) labelFacilities.set(row.id, row.name);
+  }
+
+  const subDistrictIds = [...new Set(
+    audience.groups.flatMap((group) => (group.type === "facility" ? group.subDistrictIds : [])),
+  )];
+  if (subDistrictIds.length) {
+    const rows = await reader
+      .select({ id: subDistricts.id, name: subDistricts.name, districtId: subDistricts.districtId })
+      .from(subDistricts)
+      .innerJoin(districts, eq(districts.id, subDistricts.districtId))
+      .innerJoin(regions, eq(regions.id, districts.regionId))
+      .where(and(inArray(subDistricts.id, subDistrictIds), eq(regions.code, LIVE_REGION.code)));
+    if (rows.length !== subDistrictIds.length)
+      return { ok: false, message: "One or more selected sub-districts are outside the live Upper West service area." };
+    if (session.role === "DISTRICT_HR" && rows.some((row) => row.districtId !== district?.id))
+      return { ok: false, message: "You may target only sub-districts inside your assigned district." };
+    for (const row of rows) labelSubDistricts.set(row.id, row.name);
+  }
+
+  const trainingIds = [...new Set(
+    audience.groups.flatMap((group) => (group.type === "training" ? group.trainingSessionIds : [])),
+  )];
+  if (trainingIds.length) {
+    const rows = await reader
+      .select({
+        id: trainingSessions.id,
+        title: trainingSessions.title,
+        districtId: trainingSessions.districtId,
+        createdById: trainingSessions.createdById,
+        facilitatorId: trainingSessions.facilitatorId,
+      })
+      .from(trainingSessions)
+      .where(inArray(trainingSessions.id, trainingIds));
+    if (rows.length !== trainingIds.length)
+      return { ok: false, message: "One or more selected trainings no longer exist." };
+    if (session.role === "DISTRICT_HR" && rows.some((row) => row.districtId !== district?.id))
+      return { ok: false, message: "You may target only trainings held in your assigned district." };
+    if (session.role === "FACILITATOR" && rows.some((row) => row.createdById !== session.sub && row.facilitatorId !== session.sub))
+      return { ok: false, message: "Facilitators may target only trainings they facilitated." };
+    for (const row of rows) labelTrainings.set(row.id, row.title);
+  }
+
+  const predicates = groupPredicates(reader, session, district?.id ?? null, audience, programmeById);
   if (!predicates.length) return { ok: false, message: "Choose at least one valid audience group." };
 
   const rows = await reader
@@ -447,7 +609,14 @@ export async function resolveNoticeAudience(
     : [];
   const districtsById = new Map(districtOptions.map((row) => [row.id, row.name]));
   const audienceSummary = audience.groups
-    .map((group, index) => `Group ${index + 1}: ${describeGroup(group, session, district, districtsById, programmeById)}`)
+    .map(
+      (group, index) =>
+        `Group ${index + 1}: ${describeGroup(group, session, district, districtsById, programmeById, {
+          facilities: labelFacilities,
+          subDistricts: labelSubDistricts,
+          trainings: labelTrainings,
+        })}`,
+    )
     .join(" OR ");
   const breakdown = countBreakdown(rows);
   const canViewRecipientNames = can(session.role, "user.read_pii");
@@ -505,7 +674,56 @@ const loadComposerReference = unstable_cache(
       geographyScope ? validDirectoryValues(db, scopeSession, scoped, "grade") : Promise.resolve(new Set<string>()),
       geographyScope ? validDirectoryValues(db, scopeSession, scoped, "directorate") : Promise.resolve(new Set<string>()),
     ]);
-    return { districtRows, grades: [...grades], directorates: [...directorates] };
+    /*
+     * Places: the establishments staff are actually posted to. Cached with the
+     * rest of the reference data — a new CHPS compound is rare, and the composer
+     * cannot afford a scan of 435 facilities on every visit.
+     */
+    const placeRows = await db
+      .select({
+        id: facilities.id,
+        name: facilities.name,
+        type: facilities.type,
+        subDistrictId: facilities.subDistrictId,
+        subDistrictName: subDistricts.name,
+        districtName: districts.name,
+      })
+      .from(facilities)
+      .innerJoin(districts, eq(districts.id, facilities.districtId))
+      .innerJoin(regions, eq(regions.id, districts.regionId))
+      .leftJoin(subDistricts, eq(subDistricts.id, facilities.subDistrictId))
+      .where(
+        and(
+          eq(facilities.isActive, true),
+          eq(regions.code, LIVE_REGION.code),
+          role === "DISTRICT_HR" ? (districtId ? eq(facilities.districtId, districtId) : sql`false`) : undefined,
+        ),
+      )
+      .orderBy(asc(districts.name), asc(subDistricts.name), asc(facilities.name));
+
+    const subDistrictRows =
+      role === "DISTRICT_HR" && !districtId
+        ? []
+        : await db
+            .select({ id: subDistricts.id, name: subDistricts.name })
+            .from(subDistricts)
+            .innerJoin(districts, eq(districts.id, subDistricts.districtId))
+            .innerJoin(regions, eq(regions.id, districts.regionId))
+            .where(
+              and(
+                eq(regions.code, LIVE_REGION.code),
+                role === "DISTRICT_HR" && districtId ? eq(subDistricts.districtId, districtId) : undefined,
+              ),
+            )
+            .orderBy(asc(subDistricts.name));
+
+    return {
+      districtRows,
+      grades: [...grades],
+      directorates: [...directorates],
+      placeRows,
+      subDistrictRows,
+    };
   },
   ["notice-composer-reference"],
   { revalidate: 120, tags: ["taxonomy", "geography"] },
@@ -517,7 +735,13 @@ export async function getNoticeComposerOptions(session: Session): Promise<Notice
 
   const [reference, programmeRows] = await Promise.all([
     session.role === "DISTRICT_HR" && !scopedDistrict
-      ? Promise.resolve({ districtRows: [], grades: [] as string[], directorates: [] as string[] })
+      ? Promise.resolve({
+          districtRows: [] as { id: string; name: string }[],
+          grades: [] as string[],
+          directorates: [] as string[],
+          placeRows: [] as NoticeFacilityOption[],
+          subDistrictRows: [] as { id: string; name: string }[],
+        })
       : loadComposerReference(session.role, scopedDistrict?.id ?? null),
     (async (): Promise<NoticeProgrammeFieldOption[]> => {
           if (session.role !== "FACILITATOR" && session.role !== "SYSTEM_ADMIN") {
@@ -553,7 +777,36 @@ export async function getNoticeComposerOptions(session: Session): Promise<Notice
         })(),
   ] as const);
 
+  /*
+   * Trainings with a roster. Not cached: attendance is recorded during a session
+   * and the composer must not offer a roster that was entered a minute ago.
+   */
+  const trainingRows = await db
+    .select({
+      id: trainingSessions.id,
+      title: trainingSessions.title,
+      organisedOn: trainingSessions.organisedOn,
+      participantCount: sql<number>`count(${trainingParticipants.id})::int`,
+    })
+    .from(trainingSessions)
+    .leftJoin(trainingParticipants, eq(trainingParticipants.trainingId, trainingSessions.id))
+    .where(
+      and(
+        eq(trainingSessions.isArchived, false),
+        session.role === "FACILITATOR"
+          ? or(eq(trainingSessions.createdById, session.sub), eq(trainingSessions.facilitatorId, session.sub))
+          : undefined,
+        session.role === "DISTRICT_HR" && scopedDistrict
+          ? eq(trainingSessions.districtId, scopedDistrict.id)
+          : undefined,
+      ),
+    )
+    .groupBy(trainingSessions.id, trainingSessions.title, trainingSessions.organisedOn)
+    .orderBy(desc(trainingSessions.organisedOn))
+    .limit(200);
+
   const districtRows = session.role === "DISTRICT_HR" && scopedDistrict ? [scopedDistrict] : reference.districtRows;
+  const placeRows = reference.placeRows;
 
   const limitations = [
     "Facility and sub-district targeting is not available because staff directory locations are free-text rather than verified geography links.",
@@ -568,6 +821,15 @@ export async function getNoticeComposerOptions(session: Session): Promise<Notice
     districts: districtRows,
     grades: reference.grades,
     directorates: reference.directorates,
+    facilities: placeRows.filter((row) => !isUnitType(row.type)),
+    units: placeRows.filter((row) => isUnitType(row.type)),
+    subDistricts: reference.subDistrictRows,
+    trainings: trainingRows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      organisedOn: String(row.organisedOn),
+      participantCount: row.participantCount,
+    })),
     programmeFields: programmeRows.filter((field) =>
       !field.audienceRegion ||
       field.audienceRegion.trim() === LIVE_REGION.name ||

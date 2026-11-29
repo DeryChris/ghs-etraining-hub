@@ -32,6 +32,10 @@ const EMPTY_OPTIONS: NoticeComposerOptions = {
   grades: [],
   directorates: [],
   programmeFields: [],
+  facilities: [],
+  subDistricts: [],
+  units: [],
+  trainings: [],
   canPickIndividuals: false,
   limitations: [],
 };
