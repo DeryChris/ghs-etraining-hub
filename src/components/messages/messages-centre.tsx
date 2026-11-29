@@ -497,7 +497,7 @@ export function MessagesCentre({
         )}
       </header>
 
-      <div className="grid h-[calc(100dvh-15rem)] min-h-[360px] max-h-[820px] grid-cols-1 overflow-hidden rounded-card border border-hairline bg-surface shadow-panel md:h-[calc(100dvh-13rem)] md:grid-cols-[340px_minmax(0,1fr)] lg:grid-cols-[370px_minmax(0,1fr)]">
+      <div className="grid min-h-[clamp(360px,calc(100dvh-15rem),820px)] grid-cols-1 overflow-hidden rounded-card border border-hairline bg-surface shadow-panel md:min-h-[clamp(360px,calc(100dvh-13rem),820px)] md:grid-cols-[minmax(280px,36%)_minmax(0,1fr)] lg:grid-cols-[minmax(340px,36%)_minmax(0,1fr)]">
         <aside
           className={cn(
             "flex min-h-0 flex-col border-hairline md:border-r",
