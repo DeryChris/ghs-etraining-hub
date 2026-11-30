@@ -153,6 +153,25 @@ unchanged and never creates learner accounts, published materials or training se
 If the app is live and only the district/facility pickers are empty (`db:doctor` says *"No districts
 or facilities"*), run the geography command instead.
 
+### Suspending a whole facility type (for example every CHPS compound)
+
+`facilities.is_active = false` is the app's suspension: the facility is not offered for new staff
+postings or trainings, everything already recorded against it keeps it, and the geography page and
+the staff record label it *suspended*. The geography page does this one facility at a time; this
+script does it for the whole type, which is the only practical way at four hundred rows. It is
+scoped to the Upper West Region (other regions are reference data) and is idempotent:
+
+```powershell
+npm run facilities:chps -- --dry-run     # counts, districts and impact — writes nothing
+npm run facilities:chps                  # suspend every CHPS compound
+npm run facilities:chps -- --reactivate  # put them back
+```
+
+`--all-regions` includes the reference regions. Nothing is deleted and no posting or training is
+moved; the run prints how many staff and trainings still point at the affected facilities, so the
+change can be recorded. It writes no entry to the in-app audit chain — that chain records what a
+named person did inside the app, like every other maintenance script here.
+
 If the connection itself fails — `getaddrinfo ENOTFOUND`, `ECONNREFUSED`, `CONNECT_TIMEOUT`, or
 `read ECONNRESET` — run the doctor first. It checks both URLs, resolves the hosts, connects, and names the fix
 without changing anything:

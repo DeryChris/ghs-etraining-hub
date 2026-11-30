@@ -35,7 +35,8 @@
     "db:repair": "node scripts/db-repair.mjs",
     "db:apply": "node scripts/apply-sql.mjs",
     "user:password": "node --conditions=react-server --import tsx scripts/set-password.ts",
-    "staff:status": "node --conditions=react-server --import tsx scripts/staff-status.ts"
+    "staff:status": "node --conditions=react-server --import tsx scripts/staff-status.ts",
+    "facilities:chps": "node --conditions=react-server --import tsx scripts/suspend-chps-facilities.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1177.0",

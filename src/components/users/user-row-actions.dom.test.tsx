@@ -60,25 +60,29 @@ async function renderRow(
 ) {
   await act(async () =>
     root.render(
-      <UserRowActions
-        compact
-        userId="00000000-0000-0000-0000-000000000001"
-        fullName="Ama Mensah"
-        email="ama@example.gov.gh"
-        role="LEARNER"
-        region="Upper West"
-        grade="Midwife"
-        facility={overrides.facility === undefined ? "Wa Regional Hospital" : overrides.facility}
-        posting={overrides.posting}
-        districts={districts}
-        subDistricts={subDistricts}
-        facilities={facilities}
-        isActive
-        isUnitHead={false}
-        isSelf={false}
-        fields={[]}
-        grants={{ fieldIds: [], areaIds: [] }}
-      />,
+      /* The real row sits in a right-aligned table cell; keep that here, so any
+         style that leaks into the overlays shows up in the tests too. */
+      <div className="text-right">
+        <UserRowActions
+          compact
+          userId="00000000-0000-0000-0000-000000000001"
+          fullName="Ama Mensah"
+          email="ama@example.gov.gh"
+          role="LEARNER"
+          region="Upper West"
+          grade="Midwife"
+          facility={overrides.facility === undefined ? "Wa Regional Hospital" : overrides.facility}
+          posting={overrides.posting}
+          districts={districts}
+          subDistricts={subDistricts}
+          facilities={facilities}
+          isActive
+          isUnitHead={false}
+          isSelf={false}
+          fields={[]}
+          grants={{ fieldIds: [], areaIds: [] }}
+        />
+      </div>,
     ),
   );
 }
@@ -108,6 +112,15 @@ describe("UserRowActions compact menu", () => {
     expect(dialog).not.toBeNull();
     // The panel only renders its contents while open, so the title proves it opened.
     expect(dialog?.textContent).toContain("Edit details");
+  });
+
+  it("does not inherit the table cell's right alignment", async () => {
+    await renderRow();
+    await choose("View and edit details");
+
+    // Labels and hints were right-aligned inside a `text-right` cell while the
+    // inputs stayed left. The panel states its own alignment.
+    expect(document.querySelector("dialog")?.className).toContain("text-start");
   });
 
   it("edits the posting with the establishment lists, opened on today's place", async () => {
