@@ -165,6 +165,27 @@ describe("district card overlays", () => {
     expect(parent?.value).toBe("d-wa");
   });
 
+  it("asks before throwing away what was typed in a step", async () => {
+    await renderCard();
+    await clickButton("Manage district");
+    await clickButton("Add sub-district");
+
+    const input = openDialog()?.querySelector<HTMLInputElement>('input[name="name"]');
+    expect(input).toBeTruthy();
+    await act(async () => {
+      const field = input as HTMLInputElement;
+      field.value = "Wa Central";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    await clickButton("Cancel");
+    expect(openDialog()?.textContent).toContain("Leave without saving?");
+
+    await clickButton("Keep editing");
+    expect(openDialog()?.textContent).toContain("Sub-district name");
+    expect(openDialog()?.textContent).not.toContain("Leave without saving?");
+  });
+
   it("edits a facility in a focused step of the drawer", async () => {
     await renderCard();
     await clickButton("Manage district");
