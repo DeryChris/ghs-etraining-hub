@@ -49,6 +49,7 @@ export function CreateUserForm({
   subDistricts = [],
   facilities = [],
   lockedDistrict,
+  triggerLabel = "Add a staff member",
 }: {
   roles?: readonly StaffRole[];
   /** The establishment list, already narrowed to the caller's scope by the page. */
@@ -57,6 +58,8 @@ export function CreateUserForm({
   facilities?: readonly PostingFacility[];
   /** A district officer files people in their own district; the choice is fixed. */
   lockedDistrict?: { id: string; name: string } | null;
+  /** The words on the button that opens the overlay — the page header names the action. */
+  triggerLabel?: string;
 } = {}) {
   const [state, formAction, pending] = useActionState(createUserAction, INITIAL);
   const [role, setRole] = useState<StaffRole>("LEARNER");
@@ -75,7 +78,7 @@ export function CreateUserForm({
       trigger={({ open }) => (
         <Button type="button" onClick={open} className="w-full sm:w-auto">
           <UserPlus className="h-4 w-4" aria-hidden />
-          Add a staff member
+          {triggerLabel}
         </Button>
       )}
     >

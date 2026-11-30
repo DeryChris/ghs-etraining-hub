@@ -375,3 +375,22 @@ A notice can name a district. The audience filter gains a `district` key holding
 a row id, so a District HR officer sends to their own district — forced by the
 action, not chosen in the form — and `notification.broadcast` turns on for the
 role. See `0034-notices-name-a-district.md`.
+
+## ADR‑0035 — Geography shows one region; the reference data stays
+
+`/geography` is the administration surface for the Upper West Region, but the
+`regions` table holds the national set because it is shared reference data: staff
+postings, trainings and facilities already point at it, and the seed writes all
+sixteen. Showing sixteen region chips made a reference table look like a choice,
+so the page now reads through `listLiveGeography()` — a **read** filter on
+`LIVE_REGION.codes` — and offers no Add Region or Delete Region control.
+
+Nothing is removed, renamed or re-parented to achieve this. A region record has no
+"active" flag and none was invented (ADR‑0034's precedent: do not add a status
+column to a shared table to satisfy one screen); the live region is the existing
+`LIVE_REGION` constant. Counts on the page are computed from the rows it
+displays, so "11 districts · 75 sub-districts · 445 facilities" is the live
+region's tree and never a national total. District HR keeps their own district
+under the same filter (ADR‑0032). Management — districts, sub-districts,
+facilities — happens in overlays opened from the district cards, and the server
+actions are unchanged.

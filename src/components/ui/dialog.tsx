@@ -23,6 +23,7 @@ export function Dialog({
   allowFullscreen = false,
   presentation = "modal",
   bodyClassName,
+  onClosed,
 }: {
   trigger: (props: { open: () => void; expanded: boolean }) => ReactNode;
   title: string;
@@ -35,6 +36,13 @@ export function Dialog({
   presentation?: "modal" | "drawer";
   /** Overrides the body padding — a file viewer wants the frame, not a form's margins. */
   bodyClassName?: string;
+  /**
+   * Runs once the panel has actually closed, however it closed — Escape, the
+   * close button, the backdrop, or a `close()` from inside. A multi-step panel
+   * (the district drawer) resets to its first step here, so reopening it never
+   * lands the visitor halfway through the last thing they did.
+   */
+  onClosed?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -135,6 +143,7 @@ export function Dialog({
           setOpen(false);
           // Reopen at the panel's own size, not the last visitor's full screen.
           setFilled(false);
+          onClosed?.();
         }}
         onClick={(event) => {
           // A click on the backdrop lands on the dialog element itself.

@@ -143,6 +143,17 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
   choose; every selected key is cross-checked against its parent on the server. An attendee-count total
   is a sum of values entered on records marked Held, not a unique-person or service-reach measure.
 
+* **Geography & facilities (admin)** — the page is a map you can read, not a form you scroll.
+  One regional overview card (the live region only, with its counts and a menu holding
+  *view* and *edit* — never *delete*), four compact statistics, then the district directory as
+  cards: name, kind, capital, sub-district and facility counts, `Manage district →`, and a
+  three-dot menu for view/edit/delete. Opening a district slides a right-side drawer over the
+  page; adding or editing a sub-district or facility swaps the drawer body for one focused step
+  with a way back, rather than unfolding a form inside the page. Deletions are confirmed in the
+  overlay that will perform them and the server still refuses a district or region that has
+  children. The other regional records in the database are shared reference data: they are
+  filtered out of this page, never deleted to make it show one region (ADR‑0035).
+
 ## 5. Copy style
 
 * Sentence case, plain Ghanaian professional English, second person ("Download this SOP for
@@ -237,7 +248,9 @@ both learned from the staff directory's first table:
 
 Overlays obey the same logic: a menu or dialog must not be rendered *inside* a
 scrolling or clipped box, or it will be cut off by it. Menus portal to the document
-body and position against their trigger (`components/ui/row-menu.tsx`); dialogs use
-the native top layer (`components/ui/dialog.tsx`). `TableShell` is the wrapper a data
+body — or to the enclosing `<dialog>` when they are opened inside one, because a
+top-layer panel paints above everything in the body — and position against their
+trigger (`components/ui/row-menu.tsx`); dialogs use the native top layer
+(`components/ui/dialog.tsx`). `TableShell` is the wrapper a data
 table lives in, and `src/lib/table-layout.test.ts` fails the build if a table grows a
 fixed width or height again.

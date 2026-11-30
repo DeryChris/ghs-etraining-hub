@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogIn, Plus, UserCheck, UserX, Users } from "lucide-react";
+import { LogIn, UserCheck, UserX, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/ui/empty-state";
@@ -166,10 +166,26 @@ export default async function UsersPage({
             : "Staff accounts, platform access, roles and account activity across the Upper West Regional Health Directorate. Every change is capability-checked on the server and written to the audit trail."
         }
         actions={
-          <Link href="#add-staff" className={buttonClass({ variant: "primary" })}>
-            <Plus className="h-4 w-4" aria-hidden />
-            Add staff member
-          </Link>
+          /*
+           * The button and the overlay are the same control. It used to be a
+           * `#add-staff` link pointing at an inline <details> panel further down
+           * the page, while the actual form lived in a dialog with its own,
+           * separate button — so the header button only scrolled, and the thing
+           * it appeared to open was never opened. Nothing unfolds inline now:
+           * clicking this opens the form over the directory.
+           */
+          <CreateUserForm
+            roles={assignable}
+            districts={filterOptions.districts}
+            subDistricts={filterOptions.subDistricts}
+            facilities={filterOptions.facilities}
+            triggerLabel="Add staff member"
+            lockedDistrict={
+              scope.scoped && scope.districtId
+                ? { id: scope.districtId, name: scopedDistrict ?? "Your district" }
+                : null
+            }
+          />
         }
       />
 
@@ -227,31 +243,6 @@ export default async function UsersPage({
         ))}
       </section>
 
-      <details id="add-staff" className="group rounded-card border border-hairline bg-surface shadow-panel">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-          <span>
-            <span className="block text-sm font-bold text-ink">Add a staff member</span>
-            <span className="mt-0.5 block text-xs text-ink-muted">
-              Creates one account with the Staff role and a password chosen at first sign-in.
-            </span>
-          </span>
-          <span className="text-xs font-semibold text-primary group-open:hidden">Open</span>
-          <span className="hidden text-xs font-semibold text-ink-muted group-open:inline">Close</span>
-        </summary>
-        <div className="border-t border-hairline px-5 py-5">
-          <CreateUserForm
-            roles={assignable}
-            districts={filterOptions.districts}
-            subDistricts={filterOptions.subDistricts}
-            facilities={filterOptions.facilities}
-            lockedDistrict={
-              scope.scoped && scope.districtId
-                ? { id: scope.districtId, name: scopedDistrict ?? "Your district" }
-                : null
-            }
-          />
-        </div>
-      </details>
 
       {summary.learners === 0 && (
         <section
