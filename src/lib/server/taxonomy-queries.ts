@@ -272,7 +272,9 @@ export interface ClassificationOverview {
   /** Programme Fields, the stored `programme_areas` rows. */
   activeFields: number;
   archivedFields: number;
-  /** Distinct training records that name a classification at either level. */
+  /** Training register records on the books — the number of trainings created. */
+  trainings: number;
+  /** Of those, the ones that name a classification at either level. */
   classifiedTrainings: number;
   /** Of those, the ones filed on an area with no field — counted once, never twice. */
   directTrainings: number;
@@ -285,8 +287,9 @@ export interface ClassificationOverview {
  * "Archived" follows the same rule the directory does: a Programme Field is
  * archived when its own flag is set *or* when the Programme Area above it is, so
  * the two figures add up to the rows a person can find on the page instead of
- * disagreeing with it. Classified trainings are distinct records — a training
- * names one area and at most one field, and it is counted once either way.
+ * disagreeing with it. Trainings are the records on the books (archived ones are
+ * excluded, as everywhere else in the register); classified trainings are the
+ * distinct records that name an area or field, counted once whichever it is.
  */
 async function loadClassificationOverview(): Promise<ClassificationOverview> {
   const rows = await db.execute<Record<keyof ClassificationOverview, number>>(sql`
@@ -299,6 +302,7 @@ async function loadClassificationOverview(): Promise<ClassificationOverview> {
       (select count(*)::int from programme_areas a
         join programme_fields f on f.id = a.field_id
         where a.is_archived or f.is_archived) as "archivedFields",
+      (select count(*)::int from training_sessions where not is_archived) as "trainings",
       (select count(distinct id)::int from training_sessions
         where programme_field_id is not null or programme_area_id is not null) as "classifiedTrainings",
       (select count(*)::int from training_sessions
@@ -312,6 +316,7 @@ async function loadClassificationOverview(): Promise<ClassificationOverview> {
     archivedAreas: row?.archivedAreas ?? 0,
     activeFields: row?.activeFields ?? 0,
     archivedFields: row?.archivedFields ?? 0,
+    trainings: row?.trainings ?? 0,
     classifiedTrainings: row?.classifiedTrainings ?? 0,
     directTrainings: row?.directTrainings ?? 0,
     areasWithTrainings: row?.areasWithTrainings ?? 0,

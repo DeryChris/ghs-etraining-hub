@@ -173,6 +173,17 @@ describe("the Programme Area directory", () => {
     expect(toggle("Administration and Support Services").getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("lets a card be exactly as tall as its own contents", async () => {
+    await render();
+    await act(async () => toggle("Administration and Support Services").click());
+
+    // Grid items stretch to the tallest item in the row by default, which drew a
+    // tall empty card beside an expanded one — it looked as if both had opened.
+    const list = container.querySelector("ul.grid") as HTMLElement;
+    expect(list.className).toContain("items-start");
+    expect(card("Clinical Services").className).not.toContain("h-full");
+  });
+
   it("switches to the archived classifications", async () => {
     await render();
     const chip = [...container.querySelectorAll("button")].find((node) => node.textContent === "Archived");

@@ -227,6 +227,14 @@ describe("the summary sentence", () => {
     );
   });
 
+  it("counts the fields a collapsed card is holding back", () => {
+    const long = admin({
+      fields: Array.from({ length: 7 }, (_, index) => field(`Field ${index + 1}`, `PF-ADM-0${index + 1}`)),
+    });
+    // Four rows are drawn; seven exist, and the sentence above the directory says so.
+    expect(classificationSummary(buildClassificationView([long], {}), 1)).toBe("1 area · 7 fields");
+  });
+
   it("has an empty archived sentence", () => {
     expect(classificationSummary(buildClassificationView(areas(), { filter: "archived" }), 2)).toBe("Nothing archived");
   });

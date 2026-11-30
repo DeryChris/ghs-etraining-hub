@@ -185,7 +185,11 @@ export function buildClassificationView(
 
   return {
     entries,
-    fieldCount: entries.reduce((total, entry) => total + entry.fields.length, 0),
+    /*
+     * Every field the view holds, not just the rows drawn: a card that shows four
+     * of its seven fields is still seven fields in the sentence above it.
+     */
+    fieldCount: entries.reduce((total, entry) => total + entry.fields.length + entry.hiddenFieldCount, 0),
     archived,
   };
 }
@@ -200,7 +204,7 @@ export function classificationSummary(view: ClassificationView, totalAreas: numb
       : `${areas} archived area${areas === 1 ? "" : "s"} · ${fields} archived field${fields === 1 ? "" : "s"}`;
   }
   if (areas === totalAreas && fields >= 0) {
-    return `${areas} areas · ${fields} fields`;
+    return `${areas} area${areas === 1 ? "" : "s"} · ${fields} field${fields === 1 ? "" : "s"}`;
   }
   return `${areas} of ${totalAreas} areas · ${fields} field${fields === 1 ? "" : "s"} shown`;
 }
