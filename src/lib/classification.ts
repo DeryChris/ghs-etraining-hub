@@ -82,9 +82,6 @@ export const CLASSIFICATION_FILTERS: { value: ClassificationFilter; label: strin
   { value: "archived", label: "Archived" },
 ];
 
-/** How many child rows a collapsed card shows before "Show all". */
-export const FIELD_PREVIEW = 4;
-
 const normalise = (value: string): string => value.trim().toLowerCase().replace(/\s+/g, " ");
 
 function hit(value: string | null | undefined, query: string): boolean {
@@ -93,16 +90,12 @@ function hit(value: string | null | undefined, query: string): boolean {
 
 export interface ClassificationEntry {
   area: ClassificationArea;
-  /** The fields to render under this area, already narrowed by filter and archive state. */
+  /** The fields this view holds for the area, narrowed by filter and archive state. */
   fields: ClassificationField[];
   /** Ids of the fields the query named, for the highlight. */
   matchedFieldIds: string[];
   /** The area itself matched by name or code — it is shown because of its own name. */
   areaMatched: boolean;
-  /** Search results open themselves; the visitor does not have to hunt for the match. */
-  open: boolean;
-  /** How many more fields the card holds than it shows while collapsed. */
-  hiddenFieldCount: number;
 }
 
 export interface ClassificationView {
@@ -123,11 +116,10 @@ export interface ClassificationView {
  */
 export function buildClassificationView(
   areas: ClassificationArea[],
-  options: { query?: string | null; filter?: ClassificationFilter; expandAreaIds?: string[] } = {},
+  options: { query?: string | null; filter?: ClassificationFilter } = {},
 ): ClassificationView {
   const query = normalise(options.query ?? "");
   const filter = options.filter ?? "all";
-  const expandedIds = new Set(options.expandAreaIds ?? []);
   const archived = filter === "archived";
   const entries: ClassificationEntry[] = [];
 
@@ -164,32 +156,17 @@ export function buildClassificationView(
     if (query.length > 0 && !areaMatched && matchedFieldIds.length === 0) continue;
 
     const matched = new Set(matchedFieldIds);
-    const open = query.length > 0 && (areaMatched || matchedFieldIds.length > 0);
-    /*
-     * A search opens the card and shows every row: a match hidden behind
-     * "Show all" is a match that was not shown. Without a search the card stays
-     * compact, but never claims to hold only what it displays — the count and
-     * the "Show all" button say otherwise.
-     */
-    const visible = open || expandedIds.has(area.id) ? fields : fields.slice(0, FIELD_PREVIEW);
-
     entries.push({
       area,
-      fields: visible,
-      matchedFieldIds: visible.filter((field) => matched.has(field.id)).map((field) => field.id),
+      fields,
+      matchedFieldIds: fields.filter((field) => matched.has(field.id)).map((field) => field.id),
       areaMatched,
-      open,
-      hiddenFieldCount: Math.max(0, fields.length - visible.length),
     });
   }
 
   return {
     entries,
-    /*
-     * Every field the view holds, not just the rows drawn: a card that shows four
-     * of its seven fields is still seven fields in the sentence above it.
-     */
-    fieldCount: entries.reduce((total, entry) => total + entry.fields.length + entry.hiddenFieldCount, 0),
+    fieldCount: entries.reduce((total, entry) => total + entry.fields.length, 0),
     archived,
   };
 }

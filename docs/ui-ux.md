@@ -148,16 +148,19 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
   is a sum of values entered on records marked Held, not a unique-person or service-reach measure.
 
 * **Programme Areas & Programme Fields (admin)** — `/programme-fields` is a directory of ten parent
-  cards, two to a row on a desktop, each holding its child Programme Fields behind a toggle. Nothing
-  is expanded on arrival: a card states its code, how many Programme Fields are active inside it and
-  how many trainings are filed under it, and the fields come out one click later, four at a time with
-  *Show all* naming the rest. Each row carries name, code, training and people counts and one
-  three-dot menu (view, edit, people, archive/restore, delete) — never five buttons on a line.
-  **Search spans both levels**: typing a Programme Field reveals its parent, opens it, and marks the
-  row, because staff know the field and not the area it was filed under. The filter chips are *all
-  active*, *with fields*, *without fields*, *with trainings* and *archived*; the archived view shows
-  an archived area with the fields it would bring back. Four counters sit above the toolbar, all from
-  one statement, and a training is never counted twice — it names one area and at most one field.
+  cards, two to a row on a desktop. **A card is a summary, not a container that unfolds**: it states
+  its code, how many Programme Fields are active inside it and how many trainings are filed under it,
+  and the fields open in a right-side drawer — never inside the card, because a panel that grows in
+  place pushes its neighbours around and puts a form back into the middle of a list. The drawer holds
+  the counts, the description and one compact row per Programme Field (name, code, trainings, people)
+  with a single three-dot menu: view, edit, people, archive/restore, delete. Never five buttons on a
+  line, and never a dialog held *inside* the menu that opens it.
+  **Search spans both levels**: typing a Programme Field reveals its parent card and names the
+  matching fields on it, and choosing one opens the drawer at that row; staff know the field, not the
+  area it was filed under. The filter chips are *all active*, *with fields*, *without fields*, *with
+  trainings* and *archived*; the archived view shows an archived area with the fields it would bring
+  back. Four counters sit above the toolbar, all from one statement, and a training is never counted
+  twice — it names one area and at most one field.
   Archiving is derived from the pair (`lib/classification.ts`): an archived area takes its fields out
   of every picker with it, and restoring it returns the fields that were not retired on their own.
   Every archive and delete is confirmed in the overlay that performs it, and the server re-checks
