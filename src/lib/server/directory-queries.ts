@@ -42,6 +42,7 @@ export interface DirectoryRow {
   facility: string | null;
   /** The resolved posting (migration 0028). Null when the sheet's spelling matched no facility. */
   districtId: string | null;
+  subDistrictId: string | null;
   facilityId: string | null;
   facilityName: string | null;
   districtName: string | null;
@@ -147,6 +148,14 @@ export async function listDirectory(input: DirectoryFilters & { page?: number })
       district: users.district,
       facility: users.facility,
       districtId: users.districtId,
+      /*
+       * The three posting ids, so the details overlay can open on the person's
+       * current place instead of an empty form. The sub-district was the missing
+       * one: without it the editor could show a district and a facility but not
+       * the row in between, and an account created before the establishment
+       * selects existed could never be fully re-linked.
+       */
+      subDistrictId: users.subDistrictId,
       facilityId: users.facilityId,
       facilityName: facilities.name,
       districtName: districts.name,

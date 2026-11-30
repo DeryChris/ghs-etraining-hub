@@ -26,6 +26,7 @@ import { LIVE_REGION } from "@/lib/ghs-constants";
 import { canonicalStaffId, isValidStaffId, sameStaffId } from "@/lib/staff-id";
 import { staffIdMatches } from "@/lib/server/staff-id-sql";
 import { roleForStaffRole, staffRoleOf, STAFF_ROLE_VALUES } from "@/lib/rbac/capabilities";
+import { postingEditDecision } from "@/lib/posting";
 import { createPasswordResetToken, hashPassword } from "@/lib/server/auth";
 import type { Session } from "@/lib/server/session";
 import { randomBytes } from "node:crypto";
@@ -716,6 +717,8 @@ export async function resetUserPasswordAction(
 
 /* ── Details ───────────────────────────────────────────────────────────────── */
 
+const optionalId = z.string().uuid().optional().or(z.literal("").transform(() => undefined));
+
 const detailsInput = z
   .object({
     userId: z.string().uuid(),
@@ -724,8 +727,16 @@ const detailsInput = z
     email: z.union([z.string().trim().toLowerCase().email("Enter a valid e-mail address."), z.literal("")]),
     phone: z.string().trim().max(32).optional().or(z.literal("")),
     grade: z.string().trim().max(80).optional().or(z.literal("")),
-    facility: z.string().trim().max(120).optional().or(z.literal("")),
-    region: z.string().trim().max(60).optional().or(z.literal("")),
+    /*
+     * The posting is chosen, not typed. The free-text `facility` and `region`
+     * columns this form used to write are exactly what left accounts holding a
+     * place no filter could resolve: a district named one way here and another
+     * way on the establishment list. The ids are resolved against the rows and
+     * the names are written from those rows, so the two cannot disagree.
+     */
+    districtId: optionalId,
+    subDistrictId: optionalId,
+    facilityId: optionalId,
   })
   .strict();
 
@@ -739,8 +750,9 @@ export async function updateUserDetailsAction(
     email: field(formData, "email"),
     phone: field(formData, "phone"),
     grade: field(formData, "grade"),
-    facility: field(formData, "facility"),
-    region: field(formData, "region"),
+    districtId: field(formData, "districtId"),
+    subDistrictId: field(formData, "subDistrictId"),
+    facilityId: field(formData, "facilityId"),
   });
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the details and try again." };
@@ -754,11 +766,51 @@ export async function updateUserDetailsAction(
   if (districtRefusal) return { ok: false, message: districtRefusal };
 
   const [target] = await db
-    .select({ id: users.id, fullName: users.fullName, email: users.email })
+    .select({
+      id: users.id,
+      fullName: users.fullName,
+      email: users.email,
+      region: users.region,
+      districtId: users.districtId,
+      subDistrictId: users.subDistrictId,
+      facilityId: users.facilityId,
+    })
     .from(users)
     .where(eq(users.id, parsed.data.userId))
     .limit(1);
   if (!target) return { ok: false, message: "That person is no longer in the directory." };
+
+  /*
+   * A district officer files people in their own district. Their form shows the
+   * district fixed, and the server holds that boundary whether or not the form
+   * did: a posted district that is not theirs is refused rather than silently
+   * overridden, so nobody wonders where the person went.
+   */
+  const scope = districtScopeOf(session);
+  if (scope.scoped && !scope.districtId) return { ok: false, message: NO_DISTRICT_MESSAGE };
+  const chosenDistrictId = parsed.data.districtId ?? null;
+  if (scope.scoped && chosenDistrictId && chosenDistrictId !== scope.districtId) {
+    return { ok: false, message: "That district is not yours, so you cannot post somebody there." };
+  }
+
+  const posting = await resolvePosting({
+    districtId: scope.scoped ? scope.districtId : chosenDistrictId,
+    subDistrictId: parsed.data.subDistrictId ?? null,
+    facilityId: parsed.data.facilityId ?? null,
+    facilityName: null,
+  });
+  if (!posting.ok) return { ok: false, message: posting.message };
+
+  /*
+   * Saving the rest of the record must not quietly erase a posting the form did
+   * not touch: an account whose place came from the payroll sheet has free text
+   * and no id, and that text is the only clue back to the facility row. The rule
+   * lives in `postingEditDecision`, where it is tested.
+   */
+  const { write: writesPosting } = postingEditDecision(
+    { districtId: target.districtId, subDistrictId: target.subDistrictId, facilityId: target.facilityId },
+    { districtId: posting.districtId, subDistrictId: posting.subDistrictId, facilityId: posting.facilityId },
+  );
 
   try {
     await db.transaction(async (tx) => {
@@ -769,9 +821,19 @@ export async function updateUserDetailsAction(
           email: parsed.data.email || null,
           phone: parsed.data.phone || null,
           grade: parsed.data.grade || null,
-          facility: parsed.data.facility || null,
-          region: parsed.data.region || null,
           updatedAt: new Date(),
+          ...(writesPosting
+            ? {
+                districtId: posting.districtId,
+                district: posting.districtName,
+                subDistrictId: posting.subDistrictId,
+                subDistrict: posting.subDistrictName,
+                facilityId: posting.facilityId,
+                facility: posting.facilityName,
+                // The region is a fact of the district, not a second opinion.
+                region: posting.districtId ? LIVE_REGION.name : target.region,
+              }
+            : {}),
         })
         .where(eq(users.id, target.id));
       await logAudit(
@@ -780,7 +842,18 @@ export async function updateUserDetailsAction(
           action: "USER_DETAILS_UPDATED",
           entity: "user",
           entityId: target.id,
-          metadata: { from: target.email, to: parsed.data.email || null },
+          metadata: {
+            from: target.email,
+            to: parsed.data.email || null,
+            ...(writesPosting
+              ? {
+                  posting: {
+                    from: { districtId: target.districtId, subDistrictId: target.subDistrictId, facilityId: target.facilityId },
+                    to: { districtId: posting.districtId, subDistrictId: posting.subDistrictId, facilityId: posting.facilityId },
+                  },
+                }
+              : {}),
+          },
         },
         tx,
       );

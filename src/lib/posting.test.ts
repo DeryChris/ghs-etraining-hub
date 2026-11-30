@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { facilitiesFor, subDistrictsFor, validatePostingSelection } from "./posting";
+import { facilitiesFor, postingEditDecision, subDistrictsFor, validatePostingSelection } from "./posting";
 
 const districts = [
   { id: "d-wa", name: "Wa Municipal" },
@@ -77,5 +77,36 @@ describe("validatePostingSelection", () => {
     expect(validatePostingSelection({ districtId: "d-wa", subDistrictId: "s-ghost", facilityId: null }, lists)).toContain(
       "not in the establishment list",
     );
+  });
+});
+
+describe("editing a posting", () => {
+  const none = { districtId: null, subDistrictId: null, facilityId: null };
+
+  it("writes a posting that has just been chosen", () => {
+    expect(postingEditDecision(none, { districtId: "d-wa", subDistrictId: null, facilityId: null })).toEqual({
+      write: true,
+      clearsLinkedPosting: false,
+    });
+  });
+
+  it("rewrites a posting that was already linked", () => {
+    expect(
+      postingEditDecision(
+        { districtId: "d-wa", subDistrictId: "s-wa", facilityId: "f-hosp" },
+        { districtId: "d-wa", subDistrictId: "s-wa", facilityId: "f-chps" },
+      ),
+    ).toEqual({ write: true, clearsLinkedPosting: false });
+  });
+
+  it("clears a linked posting that the form emptied", () => {
+    expect(postingEditDecision({ districtId: "d-wa", subDistrictId: null, facilityId: "f-hosp" }, none)).toEqual({
+      write: true,
+      clearsLinkedPosting: true,
+    });
+  });
+
+  it("leaves the payroll sheet's unlinked text alone when no posting is chosen", () => {
+    expect(postingEditDecision(none, none)).toEqual({ write: false, clearsLinkedPosting: false });
   });
 });

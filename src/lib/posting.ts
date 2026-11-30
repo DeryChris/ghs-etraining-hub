@@ -96,3 +96,28 @@ export function validatePostingSelection(
 
   return null;
 }
+
+/**
+ * When an edit should rewrite the posting columns at all.
+ *
+ * Accounts created before the establishment selects existed carry the payroll
+ * sheet's free text with no id behind it. Opening their details and saving a new
+ * telephone number must not quietly delete the only clue to where they work:
+ *
+ *   · a posting is chosen now (or a linked one is emptied) → write it;
+ *   · nothing is chosen and nothing was linked → leave the row's columns alone,
+ *     free text included.
+ *
+ * A cleared posting is written as empty rather than left behind, because the
+ * form opened on the current values — an empty submit is a decision.
+ */
+export function postingEditDecision(
+  current: PostingSelection,
+  next: PostingSelection,
+): { write: boolean; clearsLinkedPosting: boolean } {
+  const hadLinks = Boolean(current.districtId || current.subDistrictId || current.facilityId);
+  const hasLinks = Boolean(next.districtId || next.subDistrictId || next.facilityId);
+  if (hasLinks) return { write: true, clearsLinkedPosting: false };
+  if (hadLinks) return { write: true, clearsLinkedPosting: true };
+  return { write: false, clearsLinkedPosting: false };
+}

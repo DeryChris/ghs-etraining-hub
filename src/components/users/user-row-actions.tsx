@@ -22,9 +22,18 @@ import {
   type UserActionState,
 } from "@/lib/server/actions/users";
 import { SITE } from "@/lib/site";
+import {
+  facilitiesFor,
+  subDistrictsFor,
+  type PostingDistrict,
+  type PostingFacility,
+  type PostingSubDistrict,
+} from "@/lib/posting";
 
 const INITIAL: UserActionState = { ok: false, message: null };
 const INITIAL_CREDENTIALS: CredentialState = { ok: false, message: null };
+/** A person with no posting recorded — the shape most payroll rows arrive in. */
+const EMPTY_POSTING = { districtId: null, subDistrictId: null, facilityId: null } as const;
 
 export interface FieldOption {
   id: string;
@@ -63,6 +72,11 @@ export function UserRowActions({
   fields,
   grants,
   assignableRoles = STAFF_ROLE_VALUES,
+  districts = [],
+  subDistricts = [],
+  facilities = [],
+  lockedDistrict = null,
+  posting = EMPTY_POSTING,
   compact = false,
 }: {
   userId: string;
@@ -79,6 +93,14 @@ export function UserRowActions({
   grants: { fieldIds: string[]; areaIds: string[] };
   /** What the signed-in person may hand out. A district HR cannot mint admins. */
   assignableRoles?: readonly StaffRole[];
+  /** The establishment list, already narrowed to the caller's scope by the page. */
+  districts?: readonly PostingDistrict[];
+  subDistricts?: readonly PostingSubDistrict[];
+  facilities?: readonly PostingFacility[];
+  /** A district officer cannot post somebody outside their own district. */
+  lockedDistrict?: { id: string; name: string } | null;
+  /** Where the person is filed today, so the editor opens on it rather than blank. */
+  posting?: { districtId: string | null; subDistrictId: string | null; facilityId: string | null };
   /**
    * Draw one menu instead of four buttons.
    *
@@ -126,6 +148,11 @@ export function UserRowActions({
           grade={grade}
           facility={facility}
           assignableRoles={assignableRoles}
+          districts={districts}
+          subDistricts={subDistricts}
+          facilities={facilities}
+          lockedDistrict={lockedDistrict}
+          posting={posting}
         />
         <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} />
       </div>
@@ -171,6 +198,11 @@ export function UserRowActions({
         grade={grade}
         facility={facility}
         assignableRoles={assignableRoles}
+        districts={districts}
+        subDistricts={subDistricts}
+        facilities={facilities}
+        lockedDistrict={lockedDistrict}
+        posting={posting}
         trigger={({ open }) => {
           openDetails.current = open;
           return null;
@@ -451,6 +483,11 @@ function DetailsDialog({
   grade,
   facility,
   assignableRoles,
+  districts,
+  subDistricts,
+  facilities,
+  lockedDistrict,
+  posting,
   trigger,
 }: {
   userId: string;
@@ -460,8 +497,14 @@ function DetailsDialog({
   isUnitHead: boolean;
   region: string | null;
   grade: string | null;
+  /** The payroll sheet's spelling of the facility, when there is one. */
   facility: string | null;
   assignableRoles: readonly StaffRole[];
+  districts: readonly PostingDistrict[];
+  subDistricts: readonly PostingSubDistrict[];
+  facilities: readonly PostingFacility[];
+  lockedDistrict: { id: string; name: string } | null;
+  posting: { districtId: string | null; subDistrictId: string | null; facilityId: string | null };
   trigger?: (props: { open: () => void; expanded: boolean }) => ReactNode;
 }) {
   const currentRole = staffRoleOf({ role, unitHead: isUnitHead });
@@ -473,6 +516,21 @@ function DetailsDialog({
   const roleChoices = [...new Set<StaffRole>([...assignableRoles, currentRole])];
   const [details, detailsAction, pendingDetails] = useActionState<UserActionState, FormData>(updateUserDetailsAction, INITIAL);
   const [roleState, roleAction] = useActionState(changeUserRoleAction, INITIAL);
+
+  /*
+   * The posting opens on where the person is filed today. The three ids are what
+   * the filter, the notice audience and the district boundary actually match on,
+   * so this form edits those — not the free-text columns that used to be typed
+   * here and left accounts no filter could find.
+   */
+  const [districtId, setDistrictId] = useState(posting.districtId ?? lockedDistrict?.id ?? "");
+  const [subDistrictId, setSubDistrictId] = useState(posting.subDistrictId ?? "");
+  const [facilityId, setFacilityId] = useState(posting.facilityId ?? "");
+
+  const subDistrictOptions = subDistrictsFor(districtId || null, subDistricts);
+  const facilityOptions = facilitiesFor(districtId || null, subDistrictId || null, facilities);
+  /** Text left over from the payroll sheet: a clue, not a selection. */
+  const unlinkedText = !posting.facilityId && facility ? facility : null;
 
   return (
     <Dialog
@@ -490,8 +548,9 @@ function DetailsDialog({
       }
     >
       <div className="space-y-6">
-        <form action={detailsAction} data-draft={`details-${userId}`} className="space-y-3">
+        <form action={detailsAction} data-draft={`details-${userId}`} className="space-y-4">
           <input type="hidden" name="userId" value={userId} />
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor={`name-${userId}`} className={labelClass}>
@@ -512,25 +571,113 @@ function DetailsDialog({
                 className={inputClass}
               />
             </div>
-            <div>
-              <label htmlFor={`region-${userId}`} className={labelClass}>
-                Region
-              </label>
-              <input id={`region-${userId}`} name="region" defaultValue={region ?? ""} className={inputClass} />
-            </div>
-            <div>
+            <div className="sm:col-span-2">
               <label htmlFor={`grade-${userId}`} className={labelClass}>
                 Grade
               </label>
-              <input id={`grade-${userId}`} name="grade" defaultValue={grade ?? ""} className={inputClass} />
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor={`facility-${userId}`} className={labelClass}>
-                Facility
-              </label>
-              <input id={`facility-${userId}`} name="facility" defaultValue={facility ?? ""} className={inputClass} />
+              <input
+                id={`grade-${userId}`}
+                name="grade"
+                defaultValue={grade ?? ""}
+                placeholder="Nurse, Midwife, Pharmacist…"
+                className={inputClass}
+              />
             </div>
           </div>
+
+          <fieldset className="space-y-3 rounded-control border border-hairline bg-surface-2/40 p-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Posting
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor={`district-${userId}`} className={labelClass}>
+                  District
+                </label>
+                {lockedDistrict ? (
+                  <>
+                    <p className="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink">
+                      {lockedDistrict.name}
+                    </p>
+                    <input type="hidden" name="districtId" value={lockedDistrict.id} />
+                    <p className={hintClass}>Your district is enforced on the server.</p>
+                  </>
+                ) : (
+                  <>
+                    <Select
+                      id={`district-${userId}`}
+                      name="districtId"
+                      value={districtId}
+                      placeholder="Posting not recorded"
+                      options={[
+                        { value: "", label: "Posting not recorded" },
+                        ...districts.map((row) => ({ value: row.id, label: row.name })),
+                      ]}
+                      onChange={(next) => {
+                        setDistrictId(next);
+                        // A sub-district and a facility belong to a district; changing it clears both.
+                        setSubDistrictId("");
+                        setFacilityId("");
+                      }}
+                    />
+                    <p className={hintClass}>The district boundary a filter or notice matches on.</p>
+                  </>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor={`sub-district-${userId}`} className={labelClass}>
+                  Sub-district
+                </label>
+                <Select
+                  id={`sub-district-${userId}`}
+                  name="subDistrictId"
+                  value={subDistrictId}
+                  placeholder={districtId ? "Not recorded" : "Choose a district first"}
+                  disabled={!districtId || subDistrictOptions.length === 0}
+                  options={[
+                    { value: "", label: districtId ? "Not recorded" : "Choose a district first" },
+                    ...subDistrictOptions.map((row) => ({ value: row.id, label: row.name })),
+                  ]}
+                  onChange={(next) => {
+                    setSubDistrictId(next);
+                    // The facility may sit outside the new sub-district.
+                    setFacilityId("");
+                  }}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor={`facility-${userId}`} className={labelClass}>
+                  Facility or unit
+                </label>
+                <Select
+                  id={`facility-${userId}`}
+                  name="facilityId"
+                  value={facilityId}
+                  placeholder={districtId ? "Not recorded" : "Choose a district first"}
+                  disabled={!districtId || facilityOptions.length === 0}
+                  searchable={facilityOptions.length > 8}
+                  options={[
+                    { value: "", label: districtId ? "Not recorded" : "Choose a district first" },
+                    ...facilityOptions.map((row) => ({ value: row.id, label: row.name })),
+                  ]}
+                  onChange={setFacilityId}
+                />
+                <p className={hintClass}>
+                  From the establishment list — this is what a facility filter, a notice and the district boundary
+                  match on. Region follows the district: {region || "Upper West"}.
+                </p>
+                {unlinkedText && (
+                  <p className="mt-1.5 rounded-control border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-ink">
+                    The staff sheet records “{unlinkedText}”, which is not linked to the establishment list. Choose the
+                    district, sub-district and facility to link it. Saving without a posting leaves that text as it is.
+                  </p>
+                )}
+              </div>
+            </div>
+          </fieldset>
+
           <Button type="submit" className="w-full" disabled={pendingDetails} aria-busy={pendingDetails}>
             {pendingDetails && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {pendingDetails ? "Saving…" : "Save details"}
