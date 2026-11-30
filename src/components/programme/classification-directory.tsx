@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Archive,
   ArchiveRestore,
-  ChevronDown,
+  ChevronRight,
   Info,
   Layers,
   Pencil,
@@ -36,31 +36,33 @@ import {
 } from "@/lib/classification";
 
 /*
- * The Programme Area directory: ten parent cards, each holding its Programme
- * Fields behind a toggle.
+ * The Programme Area directory.
  *
- * The page used to print all forty-one fields under ten always-open headings,
- * which is why it took four screens to answer "what is in Administration and
- * Support Services". Everything here keeps the parent visible and the children
- * one click away — and about the search, which is the part staff actually use:
- * they know the field, not the area it was filed under, so a hit on a child
- * brings its parent up open and marks the row.
+ * Ten parent cards, two to a row on a desk, and nothing expands inside them: a
+ * card is a summary with a menu, and the Programme Fields it holds live in a
+ * right-side drawer that slides over the page. Expanding a card pushed the ones
+ * beside and below it around, changed the page's height by several screens, and
+ * put a form's worth of controls back into the middle of a list the moment it was
+ * opened. A drawer is the same information in a place of its own, and it closes
+ * with everything it opened.
  *
- * Server actions are imported directly, as the training form does. Panels are
- * rendered by the card, never by the row menu that opens them: the menu unmounts
- * the moment an item is chosen, and a panel inside it would go with it.
+ * The search is the part staff actually use: they know the field, not the area it
+ * was filed under, so a hit on a child brings up its parent card with the matching
+ * fields named on it, each one opening the drawer at that row.
+ *
+ * Server actions are passed in by the page (see `ClassificationActions`) rather
+ * than imported here, so this file holds no server graph and the click tests can
+ * stub every write. Panels are rendered by the card, never by the row menu that
+ * opens them: the menu unmounts the moment an item is chosen.
  */
 
 type Assignable = { id: string; fullName: string; staffId: string };
 
-/**
- * The writes this directory performs, handed in by the page.
- *
- * Names follow the public vocabulary: `createField` adds a child Programme Field
- * (a `programme_areas` row), `createArea` adds a parent Programme Area. Passing
- * them in rather than importing the `"use server"` module keeps the browser
- * bundle free of the server graph and lets the click tests below stub every one.
- */
+/** Which panel an area card currently has open. One at a time, by construction. */
+type AreaPanel = "fields" | "edit" | "addField" | "archive" | "remove" | null;
+/** The same, for one Programme Field row inside the drawer. */
+type FieldPanel = "details" | "edit" | "people" | "archive" | "remove" | null;
+
 export interface ClassificationActions {
   createArea: (formData: FormData) => void | Promise<void>;
   createField: (formData: FormData) => void | Promise<void>;
@@ -81,10 +83,6 @@ function useActions(): ClassificationActions {
   if (!actions) throw new Error("ClassificationDirectory must provide its actions.");
   return actions;
 }
-
-/** Which panel a card or row currently has open. One at a time, by construction. */
-type AreaPanel = "details" | "edit" | "addField" | "archive" | "remove" | null;
-type FieldPanel = "details" | "edit" | "people" | "archive" | "remove" | null;
 
 const many = (n: number, one: string, plural = `${one}s`) => `${n} ${n === 1 ? one : plural}`;
 
@@ -128,7 +126,6 @@ function MenuDivider() {
   return <div role="separator" className="my-1 border-t border-hairline" />;
 }
 
-
 export function ClassificationDirectory({
   areas,
   assignable,
@@ -145,32 +142,15 @@ export function ClassificationDirectory({
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ClassificationFilter>("all");
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
-    focusAreaId ? { [focusAreaId]: true } : {},
-  );
-  const [showAll, setShowAll] = useState<Record<string, boolean>>({});
 
-  /*
-   * Back from an action: the anchor carries whatever was acted on — a Programme
-   * Field row or the Programme Area itself — so look for the row first and fall
-   * back to the card.
-   */
+  // Back from an action on a row: the card it belongs to is on screen, and its
+  // drawer is the thing that opens.
   useEffect(() => {
-    if (!focusFieldId) return;
-    const target =
-      document.getElementById(`field-${focusFieldId}`) ?? document.getElementById(`area-${focusFieldId}`);
-    target?.scrollIntoView({ block: "center" });
-  }, [focusFieldId]);
+    if (!focusAreaId) return;
+    document.getElementById(`area-${focusAreaId}`)?.scrollIntoView({ block: "center" });
+  }, [focusAreaId]);
 
-  const view = useMemo(
-    () =>
-      buildClassificationView(areas, {
-        query,
-        filter,
-        expandAreaIds: Object.keys(showAll).filter((id) => showAll[id]),
-      }),
-    [areas, query, filter, showAll],
-  );
+  const view = useMemo(() => buildClassificationView(areas, { query, filter }), [areas, query, filter]);
 
   const narrowed = query.trim().length > 0 || filter !== "all";
   const clearAll = () => {
@@ -180,119 +160,107 @@ export function ClassificationDirectory({
 
   return (
     <ActionsContext.Provider value={actions}>
-    <section aria-label="Programme Areas" className="space-y-4">
-      <div className="rounded-card border border-hairline bg-surface p-3 shadow-panel sm:p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              aria-hidden
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search programme areas or fields..."
-              aria-label="Search programme areas or fields"
-              className={`${inputClass} h-11 pl-10 pr-10`}
-            />
-            {query.length > 0 && (
+      <section aria-label="Programme Areas" className="space-y-4">
+        <div className="rounded-card border border-hairline bg-surface p-3 shadow-panel sm:p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                aria-hidden
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search programme areas or fields..."
+                aria-label="Search programme areas or fields"
+                className={`${inputClass} h-11 pl-10 pr-10`}
+              />
+              {query.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-ink-muted hover:bg-surface-2 hover:text-ink"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter classifications">
+              {CLASSIFICATION_FILTERS.map((option) => {
+                const active = filter === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setFilter(option.value)}
+                    aria-pressed={active}
+                    className={buttonClass({
+                      variant: active ? "primary" : "ghost",
+                      size: "sm",
+                      className: active ? "" : "border border-hairline",
+                    })}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-hairline pt-3">
+            <p className="text-xs text-ink-muted" aria-live="polite">
+              {classificationSummary(view, areas.length)}
+            </p>
+            {narrowed && (
               <button
                 type="button"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-ink-muted hover:bg-surface-2 hover:text-ink"
+                onClick={clearAll}
+                className={buttonClass({ variant: "ghost", size: "sm", className: "ml-auto" })}
               >
-                <X className="h-4 w-4" aria-hidden />
+                Clear all
               </button>
             )}
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter classifications">
-            {CLASSIFICATION_FILTERS.map((option) => {
-              const active = filter === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setFilter(option.value)}
-                  aria-pressed={active}
-                  className={buttonClass({
-                    variant: active ? "primary" : "ghost",
-                    size: "sm",
-                    className: active ? "" : "border border-hairline",
-                  })}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
+        {view.entries.length === 0 ? (
+          <div className="rounded-card border border-dashed border-hairline bg-surface p-8 text-center">
+            <h2 className="text-base font-bold text-ink">
+              {view.archived ? "No archived classifications" : "No matching classifications found"}
+            </h2>
+            <p className="mx-auto mt-1 max-w-prose text-sm text-ink-muted">
+              {view.archived
+                ? "Archived Programme Areas and Programme Fields appear here. Archiving keeps them on the trainings already filed under them."
+                : "Try a different name or code — searching a Programme Field also finds the Programme Area it belongs to."}
+            </p>
+            {narrowed && (
+              <button
+                type="button"
+                onClick={clearAll}
+                className={buttonClass({ variant: "secondary", size: "sm", className: "mt-4" })}
+              >
+                Clear search
+              </button>
+            )}
           </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-hairline pt-3">
-          <p className="text-xs text-ink-muted" aria-live="polite">
-            {classificationSummary(view, areas.length)}
-          </p>
-          {narrowed && (
-            <button
-              type="button"
-              onClick={clearAll}
-              className={buttonClass({ variant: "ghost", size: "sm", className: "ml-auto" })}
-            >
-              Clear all
-            </button>
-          )}
-        </div>
-      </div>
-
-      {view.entries.length === 0 ? (
-        <div className="rounded-card border border-dashed border-hairline bg-surface p-8 text-center">
-          <h2 className="text-base font-bold text-ink">
-            {view.archived ? "No archived classifications" : "No matching classifications found"}
-          </h2>
-          <p className="mx-auto mt-1 max-w-prose text-sm text-ink-muted">
-            {view.archived
-              ? "Archived Programme Areas and Programme Fields appear here. Archiving keeps them on the trainings already filed under them."
-              : "Try a different name or code — searching a Programme Field also finds the Programme Area it belongs to."}
-          </p>
-          {narrowed && (
-            <button
-              type="button"
-              onClick={clearAll}
-              className={buttonClass({ variant: "secondary", size: "sm", className: "mt-4" })}
-            >
-              Clear search
-            </button>
-          )}
-        </div>
-      ) : (
-        /*
-         * `items-start` is the whole point of the two-column layout being
-         * readable: grid items stretch to the tallest card in the row by default,
-         * so opening one card drew a tall empty box beside it that looked like its
-         * neighbour had expanded too. Each card is now exactly as tall as it is.
-         */
-        <ul className="grid items-start gap-4 lg:grid-cols-2">
-          {view.entries.map((entry) => {
-            const isOpen = expanded[entry.area.id] ?? entry.open;
-            return (
+        ) : (
+          <ul className="grid items-start gap-4 lg:grid-cols-2">
+            {view.entries.map((entry) => (
               <li key={entry.area.id}>
                 <AreaCard
                   entry={entry}
                   assignable={assignable}
-                  open={isOpen}
-                  onToggle={() =>
-                    setExpanded((current) => ({ ...current, [entry.area.id]: !isOpen }))
-                  }
-                  onShowAll={() => setShowAll((current) => ({ ...current, [entry.area.id]: true }))}
+                  initiallyOpen={entry.area.id === focusAreaId}
+                  focusFieldId={entry.area.id === focusAreaId ? (focusFieldId ?? null) : null}
                 />
               </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
+            ))}
+          </ul>
+        )}
+      </section>
     </ActionsContext.Provider>
   );
 }
@@ -300,25 +268,41 @@ export function ClassificationDirectory({
 function AreaCard({
   entry,
   assignable,
-  open,
-  onToggle,
-  onShowAll,
+  initiallyOpen,
+  focusFieldId,
 }: {
   entry: ClassificationEntry;
   assignable: Assignable[];
-  open: boolean;
-  onToggle: () => void;
-  onShowAll: () => void;
+  /** The drawer opens itself once, when an action sent the administrator here. */
+  initiallyOpen: boolean;
+  focusFieldId: string | null;
 }) {
   const area = entry.area;
-  const [panel, setPanel] = useState<AreaPanel>(null);
-  const panelId = `area-panel-${area.id}`;
+  const [panel, setPanel] = useState<AreaPanel>(initiallyOpen ? "fields" : null);
+  /** The row to bring into view the next time the drawer opens — a ref, because
+   *  it is an instruction to the DOM, not something the page renders. */
+  const scrollTo = useRef<string | null>(initiallyOpen ? focusFieldId : null);
+
   const activeFields = area.fields.filter((field) => fieldState(field, area.isArchived) === "active").length;
   const archivedFields = area.fields.filter((field) => field.isArchived).length;
   /** An archived area is described by what it holds, not by what is active inside it. */
   const fieldCount = area.isArchived ? area.fields.length : activeFields;
-  const totalShown = entry.fields.length + entry.hiddenFieldCount;
   const canDelete = area.fields.length === 0 && area.trainingCount === 0;
+  const matchedFields = entry.fields.filter((field) => entry.matchedFieldIds.includes(field.id));
+
+  // An anchor for one row of a long drawer: open it, then bring the row into view.
+  useEffect(() => {
+    if (panel !== "fields") return;
+    const id = scrollTo.current;
+    if (!id) return;
+    scrollTo.current = null;
+    document.getElementById(`field-${id}`)?.scrollIntoView({ block: "center" });
+  }, [panel]);
+
+  const openAt = (fieldId?: string) => {
+    scrollTo.current = fieldId ?? null;
+    setPanel("fields");
+  };
 
   return (
     <article
@@ -328,36 +312,22 @@ function AreaCard({
       }`}
     >
       <div className="flex items-start gap-2 p-4">
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-controls={panelId}
-          className="flex min-w-0 flex-1 items-start gap-3 rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <FieldTileIcon code={area.code} size={38} className="mt-0.5 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-[11px] font-semibold tracking-wide text-ink-muted">{area.code}</p>
-            <h2 className="mt-0.5 flex flex-wrap items-center gap-2 text-base font-bold text-ink">
-              {area.name}
-              {area.isArchived && <Badge variant="warn">Archived</Badge>}
-            </h2>
-            <p className="mt-1 text-xs text-ink-muted">
-              {many(fieldCount, "Programme Field")} · {many(area.trainingCount, "training")}
-              {area.directTrainingCount > 0 && ` · ${area.directTrainingCount} on the area itself`}
-            </p>
-          </div>
-          <ChevronDown
-            className={`mt-1.5 h-4 w-4 shrink-0 text-ink-muted transition-transform duration-fast ${
-              open ? "rotate-180" : ""
-            }`}
-            aria-hidden
-          />
-        </button>
+        <FieldTileIcon code={area.code} size={38} className="mt-0.5 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[11px] font-semibold tracking-wide text-ink-muted">{area.code}</p>
+          <h2 className="mt-0.5 flex flex-wrap items-center gap-2 text-base font-bold text-ink">
+            {area.name}
+            {area.isArchived && <Badge variant="warn">Archived</Badge>}
+          </h2>
+          <p className="mt-1 text-xs text-ink-muted">
+            {many(fieldCount, "Programme Field")} · {many(area.trainingCount, "training")}
+            {area.directTrainingCount > 0 && ` · ${area.directTrainingCount} on the area itself`}
+          </p>
+        </div>
 
         <RowMenu label={`Actions for ${area.name}`}>
-          <MenuItem icon={<Info className="h-4 w-4" aria-hidden />} onSelect={() => setPanel("details")}>
-            View area details
+          <MenuItem icon={<Layers className="h-4 w-4" aria-hidden />} onSelect={() => openAt()}>
+            View Programme Fields
           </MenuItem>
           <MenuItem icon={<Pencil className="h-4 w-4" aria-hidden />} onSelect={() => setPanel("edit")}>
             Edit Programme Area
@@ -396,59 +366,143 @@ function AreaCard({
         </RowMenu>
       </div>
 
-      {open && (
-        <div id={panelId} className="space-y-2 border-t border-hairline p-4">
-          <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-            <Layers className="h-3.5 w-3.5" aria-hidden />
-            Programme Fields
-            <span className="font-normal normal-case tracking-normal">({totalShown} shown)</span>
-          </h3>
-
-          {entry.fields.length === 0 ? (
-            <p className="rounded-control border border-dashed border-hairline px-3 py-4 text-sm text-ink-muted">
-              {area.fields.length === 0
-                ? "This Programme Area does not have any child fields yet."
-                : archivedFields === area.fields.length
-                  ? "Every Programme Field in this Programme Area is archived. They are listed under Archived."
-                  : "No Programme Fields of this Programme Area match the filter."}
-            </p>
-          ) : (
-            <ul className="space-y-1.5">
-              {entry.fields.map((field) => (
-                <FieldRow
-                  key={field.id}
-                  area={area}
-                  field={field}
-                  matched={entry.matchedFieldIds.includes(field.id)}
-                  assignable={assignable}
-                />
-              ))}
-            </ul>
-          )}
-
-          {entry.hiddenFieldCount > 0 && (
+      {matchedFields.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline px-4 py-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Found</span>
+          {matchedFields.slice(0, 4).map((field) => (
             <button
+              key={field.id}
               type="button"
-              onClick={onShowAll}
-              className="w-full rounded-control border border-dashed border-hairline px-3 py-2 text-xs font-semibold text-ink-muted hover:border-primary/40 hover:text-ink"
+              onClick={() => openAt(field.id)}
+              className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/10"
             >
-              Show all {entry.fields.length + entry.hiddenFieldCount} fields
+              {field.name}
             </button>
+          ))}
+          {matchedFields.length > 4 && (
+            <span className="text-xs text-ink-muted">+{matchedFields.length - 4} more</span>
           )}
-
-          <button
-            type="button"
-            onClick={() => setPanel("addField")}
-            className="flex w-full items-center justify-center gap-2 rounded-control border border-dashed border-hairline px-3 py-2 text-sm font-semibold text-ink-muted transition-colors duration-fast hover:border-primary/40 hover:text-ink"
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            Add Programme Field
-          </button>
         </div>
       )}
 
+      <div className="border-t border-hairline px-4 py-2">
+        <button
+          type="button"
+          onClick={() => openAt()}
+          className="flex w-full items-center justify-between gap-2 rounded-control px-1 py-1.5 text-sm font-semibold text-ink transition-colors duration-fast hover:text-primary"
+        >
+          <span className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-ink-muted" aria-hidden />
+            View {many(fieldCount, "Programme Field")}
+          </span>
+          <ChevronRight className="h-4 w-4 text-ink-muted" aria-hidden />
+        </button>
+      </div>
+
+      <AreaFieldsDrawer
+        area={area}
+        entry={entry}
+        assignable={assignable}
+        open={panel === "fields"}
+        onOpenChange={(next) => setPanel(next ? "fields" : null)}
+        archivedFields={archivedFields}
+        onAddField={() => setPanel("addField")}
+      />
       <AreaOverlays area={area} panel={panel} onPanelChange={setPanel} canDelete={canDelete} />
     </article>
+  );
+}
+
+function AreaFieldsDrawer({
+  area,
+  entry,
+  assignable,
+  open,
+  onOpenChange,
+  archivedFields,
+  onAddField,
+}: {
+  area: ClassificationArea;
+  entry: ClassificationEntry;
+  assignable: Assignable[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  archivedFields: number;
+  onAddField: () => void;
+}) {
+  const peopleCount = area.fields.reduce((total, field) => total + field.people.length, 0);
+
+  return (
+    <Dialog
+      size="md"
+      presentation="drawer"
+      title={area.name}
+      description={`Programme Area · ${area.code}`}
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      <div className="space-y-4">
+        <dl className="grid grid-cols-2 gap-2">
+          {[
+            { label: "Programme Fields", value: String(area.fields.length) },
+            { label: "Trainings", value: String(area.trainingCount) },
+            { label: "Filed on the area itself", value: String(area.directTrainingCount) },
+            { label: "People assigned", value: String(peopleCount) },
+          ].map((row) => (
+            <div key={row.label} className="rounded-control border border-hairline bg-surface-2/50 px-3 py-2">
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{row.label}</dt>
+              <dd className="mt-1 text-sm font-semibold text-ink">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {area.description && <p className="text-sm leading-relaxed text-ink-muted">{area.description}</p>}
+
+        {area.isArchived && (
+          <p className="rounded-control border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn">
+            This Programme Area is archived, so nothing inside it can be chosen for a new training. Restoring the area
+            brings back the fields that were not retired on their own.
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-2 border-t border-hairline pt-4">
+          <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            <Layers className="h-3.5 w-3.5" aria-hidden />
+            Programme Fields ({entry.fields.length})
+          </h3>
+          <button
+            type="button"
+            onClick={onAddField}
+            className="flex items-center gap-1.5 rounded-control px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/10"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Add
+          </button>
+        </div>
+
+        {entry.fields.length === 0 ? (
+          <p className="rounded-control border border-dashed border-hairline px-3 py-4 text-sm text-ink-muted">
+            {area.fields.length === 0
+              ? "This Programme Area does not have any child fields yet."
+              : archivedFields === area.fields.length
+                ? "Every Programme Field in this Programme Area is archived. They are listed under Archived."
+                : "No Programme Fields of this Programme Area match the filter."}
+          </p>
+        ) : (
+          <ul className="space-y-1.5">
+            {entry.fields.map((field) => (
+              <FieldRow
+                key={field.id}
+                area={area}
+                field={field}
+                matched={entry.matchedFieldIds.includes(field.id)}
+                assignable={assignable}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </Dialog>
   );
 }
 
@@ -464,7 +518,6 @@ function AreaOverlays({
   canDelete: boolean;
 }) {
   const actions = useActions();
-  const peopleCount = area.fields.reduce((total, field) => total + field.people.length, 0);
   /** Open state and change handler for one of this card's panels. */
   const control = (key: Exclude<AreaPanel, null>) => ({
     open: panel === key,
@@ -473,52 +526,6 @@ function AreaOverlays({
 
   return (
     <>
-      <Dialog
-        size="md"
-        presentation="drawer"
-        title={area.name}
-        description={`Programme Area · ${area.code}`}
-        {...control("details")}
-      >
-        <div className="space-y-4">
-          <dl className="grid grid-cols-2 gap-3">
-            {[
-              { label: "Status", value: area.isArchived ? "Archived" : "Active" },
-              { label: "Programme Fields", value: String(area.fields.length) },
-              { label: "Trainings classified", value: String(area.trainingCount) },
-              { label: "Filed on the area itself", value: String(area.directTrainingCount) },
-              { label: "People assigned to its fields", value: String(peopleCount) },
-            ].map((row) => (
-              <div key={row.label} className="rounded-control border border-hairline bg-surface-2/50 px-3 py-2">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{row.label}</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {area.description && <p className="text-sm leading-relaxed text-ink-muted">{area.description}</p>}
-
-          <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Programme Fields</h3>
-            {area.fields.length === 0 ? (
-              <p className="mt-2 text-sm text-ink-muted">This Programme Area does not have any child fields yet.</p>
-            ) : (
-              <ul className="mt-2 space-y-1">
-                {area.fields.map((field) => (
-                  <li
-                    key={field.id}
-                    className="flex items-center justify-between gap-2 rounded-control border border-hairline px-3 py-2 text-sm"
-                  >
-                    <span className="min-w-0 truncate text-ink">{field.name}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-ink-muted">{field.code}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </Dialog>
-
       <ActionDialog
         size="sm"
         title="Edit Programme Area"
@@ -604,12 +611,7 @@ function AreaOverlays({
             <label htmlFor={`new-field-description-${area.id}`} className={labelClass}>
               Description
             </label>
-            <input
-              id={`new-field-description-${area.id}`}
-              name="description"
-              maxLength={280}
-              className={inputClass}
-            />
+            <input id={`new-field-description-${area.id}`} name="description" maxLength={280} className={inputClass} />
           </div>
           <p className={hintClass}>Leave the code empty and the next free {area.code}-NN is generated for you.</p>
           <button type="submit" className={buttonClass({ size: "sm" })}>
@@ -619,7 +621,6 @@ function AreaOverlays({
       </ActionDialog>
 
       <ConfirmAction
-        {...control("archive")}
         title={area.isArchived ? "Restore Programme Area?" : "Archive Programme Area?"}
         description={
           area.isArchived
@@ -630,13 +631,15 @@ function AreaOverlays({
         action={actions.archiveArea}
         fields={{ id: area.id, archived: area.isArchived ? "false" : "true" }}
         variant={area.isArchived ? "secondary" : "danger"}
+        {...control("archive")}
       >
         <div className="space-y-2 text-sm leading-relaxed text-ink-muted">
           <p>
             {area.isArchived ? (
               <>
-                Restoring brings back {many(area.fields.filter((field) => !field.isArchived).length, "Programme Field")}.
-                A field that was archived on its own stays archived.
+                Restoring brings back{" "}
+                {many(area.fields.filter((field) => !field.isArchived).length, "Programme Field")}. A field that was
+                archived on its own stays archived.
               </>
             ) : (
               <>
@@ -654,12 +657,12 @@ function AreaOverlays({
 
       {canDelete && (
         <ConfirmAction
-          {...control("remove")}
           title={`Delete ${area.name}?`}
           description="This removes the Programme Area from the database. It is only offered because nothing refers to it."
           confirmLabel="Delete Programme Area"
           action={actions.deleteArea}
           fields={{ id: area.id }}
+          {...control("remove")}
         >
           <p className="rounded-control border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
             Nothing is filed under it and it holds no Programme Fields, so no training loses a classification. Unlike
@@ -708,10 +711,7 @@ function FieldRow({
             {field.name}
             {matched && <Badge variant="success">Matched</Badge>}
             {isArchived && (
-              <Badge
-                variant="warn"
-                title={archivedWithArea ? "Its Programme Area is archived" : undefined}
-              >
+              <Badge variant="warn" title={archivedWithArea ? "Its Programme Area is archived" : undefined}>
                 {archivedWithArea ? "Archived with its area" : "Archived"}
               </Badge>
             )}
@@ -769,33 +769,33 @@ function FieldRow({
       </div>
 
       <Dialog
-        size="md"
-        presentation="drawer"
+        size="sm"
         title={field.name}
         description={`Programme Field · ${field.code}`}
         {...control("details")}
       >
-        <div className="space-y-4">
-          <dl className="grid grid-cols-2 gap-3">
-            {[
-              { label: "Programme Area", value: `${area.name} (${area.code})` },
-              { label: "Status", value: state === "active" ? "Active" : state === "archived" ? "Archived" : "Archived with its area" },
-              { label: "Trainings", value: String(field.trainingCount) },
-              { label: "Files", value: String(field.fileCount) },
-              { label: "People", value: String(field.people.length) },
-            ].map((row) => (
-              <div key={row.label} className="rounded-control border border-hairline bg-surface-2/50 px-3 py-2">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{row.label}</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-          {field.description && <p className="text-sm leading-relaxed text-ink-muted">{field.description}</p>}
-          <p className="text-xs leading-relaxed text-ink-muted">
-            Trainings filed under this field keep it even after it is archived: archiving removes it from the training
-            form, not from the records.
-          </p>
-        </div>
+        <dl className="grid grid-cols-2 gap-2">
+          {[
+            { label: "Programme Area", value: area.name },
+            {
+              label: "Status",
+              value: state === "active" ? "Active" : state === "archived" ? "Archived" : "Archived with its area",
+            },
+            { label: "Trainings", value: String(field.trainingCount) },
+            { label: "Files", value: String(field.fileCount) },
+            { label: "People", value: String(field.people.length) },
+          ].map((row) => (
+            <div key={row.label} className="rounded-control border border-hairline bg-surface-2/50 px-3 py-2">
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{row.label}</dt>
+              <dd className="mt-1 text-sm font-semibold text-ink">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {field.description && <p className="mt-3 text-sm leading-relaxed text-ink-muted">{field.description}</p>}
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+          Trainings filed under this field keep it even after it is archived: archiving removes it from the training
+          form, not from the records.
+        </p>
       </Dialog>
 
       <ActionDialog
@@ -844,8 +844,7 @@ function FieldRow({
       </ActionDialog>
 
       <Dialog
-        size="md"
-        presentation="drawer"
+        size="sm"
         title={`People assigned to ${field.name}`}
         description={`Programme Field · ${field.code}`}
         {...control("people")}
@@ -913,7 +912,6 @@ function FieldRow({
       </Dialog>
 
       <ConfirmAction
-        {...control("archive")}
         title={isArchived ? "Restore Programme Field?" : "Archive Programme Field?"}
         description={
           isArchived
@@ -924,21 +922,24 @@ function FieldRow({
         action={actions.archiveField}
         fields={{ id: field.id, fieldId: area.id, archived: isArchived ? "false" : "true" }}
         variant={isArchived ? "secondary" : "danger"}
+        {...control("archive")}
       >
         <p className="rounded-control border border-hairline bg-surface-2/50 px-3 py-2 text-sm text-ink-muted">
           {many(field.trainingCount, "training")} already filed under it ·{" "}
-          {isArchived ? "restoring only affects what may be chosen from now on." : "nothing is deleted, and it can be restored."}
+          {isArchived
+            ? "restoring only affects what may be chosen from now on."
+            : "nothing is deleted, and it can be restored."}
         </p>
       </ConfirmAction>
 
       {canDelete && (
         <ConfirmAction
-          {...control("remove")}
           title={`Delete ${field.name}?`}
           description="This removes the Programme Field from the database. It is only offered because nothing refers to it."
           confirmLabel="Delete Programme Field"
           action={actions.deleteField}
           fields={{ id: field.id, fieldId: area.id }}
+          {...control("remove")}
         >
           <p className="rounded-control border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
             No training is filed under it and nobody is assigned to it, so nothing loses a classification. Unlike

@@ -4,12 +4,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 /**
- * The directory's two promises, as clicks: a card starts folded, and searching a
- * field the administrator knows by name brings up the Programme Area they do not.
+ * The directory's promises, as clicks: a card is a summary and nothing unfolds
+ * inside it, the Programme Fields open in a drawer, and searching a field the
+ * administrator knows by name brings up the Programme Area they do not.
  *
- * Both are the kind of thing a type check cannot see — a toggle that changes no
- * state, or a search that filters rows but leaves the parent shut — so they are
- * checked here. The server actions are stubs: this is about what the page shows.
+ * Both are the kind of thing a type check cannot see — a card that quietly grew
+ * a panel, or a search that filtered rows but left the parent nowhere — so they
+ * are checked here. The server actions are stubs: this is about what is shown.
  */
 
 import { ClassificationDirectory, type ClassificationActions } from "./classification-directory";
@@ -73,6 +74,8 @@ beforeAll(() => {
     this.removeAttribute("open");
     this.dispatchEvent(new Event("close"));
   };
+  // jsdom has no layout, so it has no scrolling either.
+  Element.prototype.scrollIntoView = () => undefined;
 });
 
 beforeEach(() => {
@@ -88,9 +91,7 @@ afterEach(async () => {
 });
 
 async function render() {
-  await act(async () =>
-    root.render(<ClassificationDirectory areas={areas} assignable={[]} actions={actions} />),
-  );
+  await act(async () => root.render(<ClassificationDirectory areas={areas} assignable={[]} actions={actions} />));
 }
 
 function card(name: string): HTMLElement {
@@ -99,10 +100,15 @@ function card(name: string): HTMLElement {
   return (heading as HTMLElement).closest("article") as HTMLElement;
 }
 
-function toggle(name: string): HTMLButtonElement {
-  const button = card(name).querySelector('button[aria-expanded]');
-  expect(button, `toggle for ${name}`).not.toBeNull();
-  return button as HTMLButtonElement;
+function button(name: string, within: ParentNode = container): HTMLButtonElement {
+  const found = [...within.querySelectorAll("button")].find((node) => node.textContent?.includes(name));
+  expect(found, `button ${name}`).toBeTruthy();
+  return found as HTMLButtonElement;
+}
+
+/** The panel the browser has been told to show. */
+function openPanel(): HTMLElement | null {
+  return document.querySelector("dialog[open]") as HTMLElement | null;
 }
 
 async function type(value: string) {
@@ -116,23 +122,31 @@ async function type(value: string) {
 }
 
 describe("the Programme Area directory", () => {
-  it("starts folded, showing the counts and no child rows", async () => {
+  it("shows a card per area with its counts and no child rows", async () => {
     await render();
 
-    expect(card("Administration and Support Services").textContent).toContain("5 Programme Fields");
-    expect(card("Administration and Support Services").textContent).toContain("2 trainings");
-    expect(toggle("Administration and Support Services").getAttribute("aria-expanded")).toBe("false");
+    const admin = card("Administration and Support Services");
+    expect(admin.textContent).toContain("5 Programme Fields");
+    expect(admin.textContent).toContain("2 trainings");
     expect(container.textContent).not.toContain("Biomedical Equipment");
+    expect(openPanel()).toBeNull();
   });
 
-  it("opens a card when its header is clicked", async () => {
+  it("opens the Programme Fields in a drawer instead of unfolding the card", async () => {
     await render();
-    await act(async () => toggle("Administration and Support Services").click());
+    await act(async () => button("View 5 Programme Fields", card("Administration and Support Services")).click());
 
-    expect(toggle("Administration and Support Services").getAttribute("aria-expanded")).toBe("true");
-    expect(container.textContent).toContain("Biomedical Equipment");
-    // Five fields is more than the preview, and the rest are named by a button.
-    expect(container.textContent).toContain("Show all 5 fields");
+    const drawer = openPanel();
+    expect(drawer).not.toBeNull();
+    expect(drawer?.textContent).toContain("Programme Area · PF-ADM");
+    expect(drawer?.textContent).toContain("Biomedical Equipment");
+    expect(drawer?.textContent).toContain("Estate Management");
+    expect(drawer?.textContent).toContain("Records Management");
+
+    // Every row is inside the panel; nothing unfolded into the card itself.
+    const rows = [...container.querySelectorAll('li[id^="field-"]')];
+    expect(rows).toHaveLength(5);
+    expect(rows.every((row) => row.closest("dialog"))).toBe(true);
   });
 
   it("reveals the parent of a field the visitor searched for", async () => {
@@ -140,15 +154,12 @@ describe("the Programme Area directory", () => {
     await type("biomedical");
 
     const admin = card("Administration and Support Services");
-    expect(admin, "the parent card is shown").toBeTruthy();
-    expect(toggle("Administration and Support Services").getAttribute("aria-expanded")).toBe("true");
-
-    // The match is on screen, marked, and every sibling is there for context.
-    expect(admin.textContent).toContain("Biomedical Equipment");
-    expect(admin.textContent).toContain("Matched");
-    expect(admin.textContent).toContain("Estate Management");
-    // The other Programme Area does not match and is not shown.
+    expect(admin.textContent).toContain("Found");
     expect(container.textContent).not.toContain("Clinical Services");
+
+    await act(async () => button("Biomedical Equipment", admin).click());
+    expect(openPanel()?.textContent).toContain("Biomedical Equipment");
+    expect(openPanel()?.textContent).toContain("Matched");
   });
 
   it("finds an area by its code", async () => {
@@ -164,31 +175,24 @@ describe("the Programme Area directory", () => {
     await type("radiography");
 
     expect(container.textContent).toContain("No matching classifications found");
-
-    const clear = [...container.querySelectorAll("button")].find((node) => node.textContent === "Clear search");
-    expect(clear).toBeTruthy();
-    await act(async () => (clear as HTMLButtonElement).click());
+    await act(async () => button("Clear search").click());
 
     expect(container.textContent).toContain("Administration and Support Services");
-    expect(toggle("Administration and Support Services").getAttribute("aria-expanded")).toBe("false");
+    expect(openPanel()).toBeNull();
   });
 
   it("lets a card be exactly as tall as its own contents", async () => {
     await render();
-    await act(async () => toggle("Administration and Support Services").click());
 
     // Grid items stretch to the tallest item in the row by default, which drew a
-    // tall empty card beside an expanded one — it looked as if both had opened.
+    // tall empty card beside a taller one — it looked as if both had opened.
     const list = container.querySelector("ul.grid") as HTMLElement;
     expect(list.className).toContain("items-start");
-    expect(card("Clinical Services").className).not.toContain("h-full");
   });
 
   it("switches to the archived classifications", async () => {
     await render();
-    const chip = [...container.querySelectorAll("button")].find((node) => node.textContent === "Archived");
-    expect(chip).toBeTruthy();
-    await act(async () => (chip as HTMLButtonElement).click());
+    await act(async () => button("Archived").click());
 
     expect(container.textContent).toContain("No archived classifications");
   });

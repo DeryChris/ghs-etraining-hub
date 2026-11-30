@@ -75,7 +75,6 @@ describe("search across the hierarchy", () => {
 
     expect(view.entries).toHaveLength(1);
     expect(view.entries[0].area.name).toBe("Administration and Support Services");
-    expect(view.entries[0].open).toBe(true);
     expect(view.entries[0].matchedFieldIds).toEqual(["id-PF-ADM-01"]);
   });
 
@@ -114,39 +113,16 @@ describe("search across the hierarchy", () => {
     expect(view.fieldCount).toBe(0);
   });
 
-  it("keeps the compact preview when there is no search", () => {
+  it("hands over every field of the area, so an overlay lists all of them", () => {
     const long = admin({
       fields: Array.from({ length: 7 }, (_, index) => field(`Field ${index + 1}`, `PF-ADM-0${index + 1}`)),
     });
-    const view = buildClassificationView([long], {});
 
-    expect(view.entries[0].fields).toHaveLength(4);
-    expect(view.entries[0].hiddenFieldCount).toBe(3);
-    expect(view.entries[0].open).toBe(false);
-  });
-
-  it("shows a match that sits past the preview without being searched for it", () => {
-    const long = admin({
-      fields: Array.from({ length: 7 }, (_, index) => field(`Field ${index + 1}`, `PF-ADM-0${index + 1}`)),
-    });
-    const view = buildClassificationView([long], { query: "field 7" });
-
-    expect(view.entries[0].fields).toHaveLength(7);
-    expect(view.entries[0].matchedFieldIds).toEqual(["id-PF-ADM-07"]);
-    expect(view.entries[0].hiddenFieldCount).toBe(0);
-  });
-});
-
-describe("showing everything a card holds", () => {
-  it("returns every field of a card the visitor expanded", () => {
-    const long = admin({
-      fields: Array.from({ length: 7 }, (_, index) => field(`Field ${index + 1}`, `PF-ADM-0${index + 1}`)),
-    });
-    const view = buildClassificationView([long], { expandAreaIds: [long.id] });
-
-    expect(view.entries[0].fields).toHaveLength(7);
-    expect(view.entries[0].hiddenFieldCount).toBe(0);
-    expect(view.entries[0].open).toBe(false);
+    expect(buildClassificationView([long], {}).entries[0].fields).toHaveLength(7);
+    expect(buildClassificationView([long], { query: "field 7" }).entries[0].fields).toHaveLength(7);
+    expect(buildClassificationView([long], { query: "field 7" }).entries[0].matchedFieldIds).toEqual([
+      "id-PF-ADM-07",
+    ]);
   });
 });
 
@@ -227,11 +203,10 @@ describe("the summary sentence", () => {
     );
   });
 
-  it("counts the fields a collapsed card is holding back", () => {
+  it("counts every field, however many an area holds", () => {
     const long = admin({
       fields: Array.from({ length: 7 }, (_, index) => field(`Field ${index + 1}`, `PF-ADM-0${index + 1}`)),
     });
-    // Four rows are drawn; seven exist, and the sentence above the directory says so.
     expect(classificationSummary(buildClassificationView([long], {}), 1)).toBe("1 area · 7 fields");
   });
 
