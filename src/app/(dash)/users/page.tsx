@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataUnavailable } from "@/components/ui/data-unavailable";
+import { TableShell } from "@/components/ui/table-shell";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
 import { CreateUserForm } from "@/components/users/create-user-form";
 import { DirectoryFilters } from "@/components/users/directory-filters";
@@ -291,8 +292,7 @@ npm run staff:status`}
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-hairline bg-surface shadow-panel">
-          <table className="w-full min-w-[980px] border-collapse text-sm">
+        <TableShell label="Staff directory">
             <caption className="sr-only">
               Staff directory, {firstOnPage}–{lastOnPage} of {directory.total}
             </caption>
@@ -300,9 +300,9 @@ npm run staff:status`}
               <tr className="border-b border-hairline text-left text-[11px] uppercase tracking-[0.14em] text-ink-muted">
                 <th scope="col" className="px-5 py-3 font-semibold">Person</th>
                 <th scope="col" className="px-4 py-3 font-semibold">Role</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Posting</th>
+                <th scope="col" className="hidden px-4 py-3 font-semibold md:table-cell">Posting</th>
                 <th scope="col" className="px-4 py-3 font-semibold">Account</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Last sign-in</th>
+                <th scope="col" className="hidden px-4 py-3 font-semibold md:table-cell">Last sign-in</th>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
@@ -322,9 +322,13 @@ npm run staff:status`}
                           {initials(row.fullName)}
                         </span>
                         <div className="min-w-0">
-                          <p className="font-semibold text-ink">{row.fullName}</p>
+                          <p className="font-semibold text-ink break-words">{row.fullName}</p>
                           {row.email && <p className="truncate text-xs text-ink-muted">{row.email}</p>}
                           <p className="mt-0.5 font-mono text-xs text-ink-muted">{row.staffId}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-ink-muted md:hidden">
+                            {posting ?? "Posting not recorded"}
+                            {districtLabel ? ` · ${districtLabel}` : ""} · {formatSignIn(row.lastLoginAt)}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -333,7 +337,7 @@ npm run staff:status`}
                         {STAFF_ROLE_LABELS[staffRoleOf({ role: row.role, unitHead: row.isUnitHead })]}
                       </Badge>
                     </td>
-                    <td className="px-4 py-4">
+                    <td className="hidden px-4 py-4 md:table-cell">
                       <p className="text-ink">{posting ?? "Posting not recorded"}</p>
                       <p className="text-xs text-ink-muted">
                         {districtLabel ? `${districtLabel} · Upper West` : "District not recorded"}
@@ -344,7 +348,7 @@ npm run staff:status`}
                       <Badge variant={row.isActive ? "success" : "danger"}>{row.isActive ? "Active" : "Deactivated"}</Badge>
                       {!row.lastLoginAt && <p className="mt-1.5 text-xs text-ink-muted">Never signed in</p>}
                     </td>
-                    <td className="px-4 py-4">
+                    <td className="hidden px-4 py-4 md:table-cell">
                       <p className="text-ink">{formatSignIn(row.lastLoginAt)}</p>
                       <p className="text-xs text-ink-muted">
                         {row.lastLoginAt ? "Successful sign-in" : `Added ${formatDate(row.createdAt)}`}
@@ -374,8 +378,7 @@ npm run staff:status`}
                 );
               })}
             </tbody>
-          </table>
-        </div>
+        </TableShell>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
