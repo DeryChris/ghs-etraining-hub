@@ -1040,7 +1040,7 @@ export function MessagesCentre({
 
       {composeOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setComposeOpen(false);
@@ -1053,7 +1053,7 @@ export function MessagesCentre({
             aria-labelledby="compose-title"
             aria-describedby="compose-description"
             onKeyDown={handleDialogKeyDown}
-            className="max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-card border border-hairline bg-surface p-5 shadow-lift sm:max-h-[calc(100dvh-2rem)] sm:rounded-card"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-hairline bg-surface p-5 shadow-lift"
             style={{
               paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
             }}

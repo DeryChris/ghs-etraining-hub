@@ -57,7 +57,6 @@ export function LibraryTrainingCard({
     <Dialog
       size="lg"
       allowFullscreen
-      presentation="drawer"
       title={title}
       trigger={({ open, expanded }) => (
         <a

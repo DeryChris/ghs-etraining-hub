@@ -73,7 +73,9 @@ identity.
 
 `ui/`: `button` (primary/secondary/ghost/destructive, 36/44 px heights, loading state that
 preserves width), `badge`, `card`, `stat`, `input`, `textarea`, `select`, `checkbox`, `dialog`
-(focus trap, Esc, restore focus), `tabs`, `table` (sortable, sticky header, empty row),
+(a panel centred in both axes — `size` sets the width, `allowFullscreen` gives it the screen, and
+there is deliberately no edge-anchored variant; focus trap, Esc, restore focus), `tabs`, `table`
+(sortable, sticky header, empty row),
 `skeleton`, `toast`, `tooltip`, `empty-state`, `progress-bar`, `priority-chip`, `state-chip`.
 
 `layout/`: `app-shell`, `learner-shell`, `sidebar`, `header`, `nav-icons`, `notification-center`,
@@ -106,6 +108,13 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
   the Complaint Hub. `/register` verifies a GHS Staff ID against the available staff directory and
   lets an eligible person claim an unclaimed account, then enter contact details and a password. It
   is not a connection to HRIMS or open registration for arbitrary visitors (ADR‑0030).
+* **Every overlay is centred.** Forms, confirmations, details, the district management panel, a
+  training preview and the notification list all open as a floating card in the middle of the page
+  (`components/ui/dialog.tsx`). Nothing slides in from an edge: an edge-anchored panel reads as part
+  of the page rather than as something on top of it, it covers the content you were deciding about,
+  and on a desk it leaves a strip of unusable page beside it. The only things that follow a trigger
+  are menus — the account menu, a dropdown, a row's three-dot menu — because a menu's position is what
+  tells you which control it belongs to. Anything with a title, a form or a body of text is centred.
 * **Search bars collapse** — one search box, always visible; the rest of the filters behind a
   native `<details>` that says how many are set (`components/ui/filter-bar.tsx`). The fields are
   still submitted while it is shut, because they stay in the DOM.
@@ -150,13 +159,13 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
 * **Programme Areas & Programme Fields (admin)** — `/programme-fields` is a directory of ten parent
   cards, two to a row on a desktop. **A card is a summary, not a container that unfolds**: it states
   its code, how many Programme Fields are active inside it and how many trainings are filed under it,
-  and the fields open in a right-side drawer — never inside the card, because a panel that grows in
-  place pushes its neighbours around and puts a form back into the middle of a list. The drawer holds
+  and the fields open in a centred panel over the page — never inside the card, because a panel that
+  grows in place pushes its neighbours around and puts a form back into the middle of a list. It holds
   the counts, the description and one compact row per Programme Field (name, code, trainings, people)
   with a single three-dot menu: view, edit, people, archive/restore, delete. Never five buttons on a
   line, and never a dialog held *inside* the menu that opens it.
   **Search spans both levels**: typing a Programme Field reveals its parent card and names the
-  matching fields on it, and choosing one opens the drawer at that row; staff know the field, not the
+  matching fields on it, and choosing one opens the panel at that row; staff know the field, not the
   area it was filed under. The filter chips are *all active*, *with fields*, *without fields*, *with
   trainings* and *archived*; the archived view shows an archived area with the fields it would bring
   back. Four counters sit above the toolbar, all from one statement, and a training is never counted
@@ -170,8 +179,8 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
   One regional overview card (the live region only, with its counts and a menu holding
   *view* and *edit* — never *delete*), four compact statistics, then the district directory as
   cards: name, kind, capital, sub-district and facility counts, `Manage district →`, and a
-  three-dot menu for view/edit/delete. Opening a district slides a right-side drawer over the
-  page; adding or editing a sub-district or facility swaps the drawer body for one focused step
+  three-dot menu for view/edit/delete. Opening a district opens a centred panel over the page;
+  adding or editing a sub-district or facility swaps the panel body for one focused step
   with a way back, rather than unfolding a form inside the page; leaving a step you have typed in
   asks once before discarding it. Deletions are confirmed in the
   overlay that will perform them and the server still refuses a district or region that has
@@ -262,7 +271,7 @@ both learned from the staff directory's first table:
 * **No fixed height on a table, list or card that holds records.** A `max-h` either
   scrolls a page of results into a letterbox or clips the last row. Let the page grow;
   the document already scrolls. Bounded heights are reserved for regions that are
-  genuinely viewports — a notification drawer, a dropdown list, a file preview,
+  genuinely viewports — a notifications list, a dropdown list, a file preview,
   a picker with hundreds of options — and those regions scroll on their own.
 * **No fixed pixel width on a table.** `min-w-[980px]` forces a horizontal scrollbar
   on a laptop that had room for the columns, because the number was chosen for a

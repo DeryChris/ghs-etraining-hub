@@ -434,8 +434,7 @@ function AreaFieldsDrawer({
 
   return (
     <Dialog
-      size="md"
-      presentation="drawer"
+      size="lg"
       title={area.name}
       description={`Programme Area · ${area.code}`}
       open={open}

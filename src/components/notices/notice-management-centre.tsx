@@ -1401,8 +1401,8 @@ function NoticeDetailsDialog({
   onConfirmWithdraw: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="notice-detail-title" className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-card border border-hairline bg-surface shadow-panel sm:rounded-card">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="notice-detail-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-card border border-hairline bg-surface shadow-panel">
         <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-hairline bg-surface/95 px-4 py-4 backdrop-blur sm:px-6">
           <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">Notice details</p><h2 id="notice-detail-title" className="mt-1 text-xl font-bold text-ink">{notice.title}</h2></div>
           <button type="button" aria-label="Close notice details" onClick={onClose} className="rounded-control p-2 text-ink-muted hover:bg-surface-2"><X className="h-5 w-5" aria-hidden /></button>

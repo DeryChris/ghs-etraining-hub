@@ -145,7 +145,6 @@ export function DistrictDrawer({
   return (
     <Dialog
       size="xl"
-      presentation="drawer"
       title={header.title}
       description={header.description}
       trigger={trigger}
