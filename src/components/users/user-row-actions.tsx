@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Check, Copy, KeyRound, Loader2, Settings2, UserPen } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, MoreHorizontal, Settings2, UserPen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -62,6 +62,7 @@ export function UserRowActions({
   fields,
   grants,
   assignableRoles = STAFF_ROLE_VALUES,
+  compact = false,
 }: {
   userId: string;
   fullName: string;
@@ -77,6 +78,16 @@ export function UserRowActions({
   grants: { fieldIds: string[]; areaIds: string[] };
   /** What the signed-in person may hand out. A district HR cannot mint admins. */
   assignableRoles?: readonly StaffRole[];
+  /**
+   * Draw one menu instead of four buttons.
+   *
+   * A directory of six thousand rows does not have room for four prominent
+   * controls per person, and a destructive one among them is a mis-click waiting
+   * to happen. Compact mode keeps every action — and every permission check —
+   * and hides them behind a single menu, with the account-closing control
+   * separated from the rest.
+   */
+  compact?: boolean;
 }) {
   if (isSelf) {
     return (
@@ -87,12 +98,8 @@ export function UserRowActions({
     );
   }
 
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <ResetPasswordDialog userId={userId} fullName={fullName} />
-
-      {role !== "LEARNER" && <AccessDialog userId={userId} fullName={fullName} fields={fields} grants={grants} />}
-
+  const actions = (
+    <>
       <DetailsDialog
         userId={userId}
         fullName={fullName}
@@ -105,8 +112,49 @@ export function UserRowActions({
         assignableRoles={assignableRoles}
       />
 
-      <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} />
-    </div>
+      {role !== "LEARNER" && <AccessDialog userId={userId} fullName={fullName} fields={fields} grants={grants} />}
+
+      <ResetPasswordDialog userId={userId} fullName={fullName} />
+    </>
+  );
+
+  if (!compact) {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ResetPasswordDialog userId={userId} fullName={fullName} />
+        {role !== "LEARNER" && <AccessDialog userId={userId} fullName={fullName} fields={fields} grants={grants} />}
+        <DetailsDialog
+          userId={userId}
+          fullName={fullName}
+          email={email ?? ""}
+          role={role}
+          isUnitHead={isUnitHead}
+          region={region}
+          grade={grade}
+          facility={facility}
+          assignableRoles={assignableRoles}
+        />
+        <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} />
+      </div>
+    );
+  }
+
+  return (
+    <details className="relative inline-block text-left">
+      <summary
+        aria-label={`Account actions for ${fullName}`}
+        className="inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-ink-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
+      >
+        <MoreHorizontal className="h-4 w-4" aria-hidden />
+      </summary>
+      <div className="absolute right-0 z-30 mt-1 w-60 space-y-1 rounded-card border border-hairline bg-surface p-1.5 shadow-panel">
+        <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">{actions}</div>
+        <div className="my-1 border-t border-hairline" />
+        <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">
+          <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} />
+        </div>
+      </div>
+    </details>
   );
 }
 
@@ -214,6 +262,16 @@ function AccessDialog({
   grants: { fieldIds: string[]; areaIds: string[] };
   /** What the signed-in person may hand out. A district HR cannot mint admins. */
   assignableRoles?: readonly StaffRole[];
+  /**
+   * Draw one menu instead of four buttons.
+   *
+   * A directory of six thousand rows does not have room for four prominent
+   * controls per person, and a destructive one among them is a mis-click waiting
+   * to happen. Compact mode keeps every action — and every permission check —
+   * and hides them behind a single menu, with the account-closing control
+   * separated from the rest.
+   */
+  compact?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<UserActionState, FormData>(setUserAccessAction, INITIAL);
   const [openField, setOpenField] = useState<string | null>(null);

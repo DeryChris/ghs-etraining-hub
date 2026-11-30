@@ -1,7 +1,8 @@
 import "server-only";
-import { and, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/index";
-import { areaFacilitators, fieldFacilitators, users } from "@/db/schema";
+import { areaFacilitators, districts, facilities, fieldFacilitators, regions, users } from "@/db/schema";
+import { LIVE_REGION } from "@/lib/ghs-constants";
 import type { Role, StaffRole } from "@/lib/rbac/capabilities";
 import { districtUserFilter, type DistrictScope } from "@/lib/server/district-scope";
 import { escapeLike } from "@/lib/server/query-utils";
@@ -31,6 +32,11 @@ export interface DirectoryRow {
   /** The district as spelled on the staff sheet. `districtId` is the boundary. */
   district: string | null;
   facility: string | null;
+  /** The resolved posting (migration 0028). Null when the sheet's spelling matched no facility. */
+  districtId: string | null;
+  facilityId: string | null;
+  facilityName: string | null;
+  districtName: string | null;
   isActive: boolean;
   isUnitHead: boolean;
   lastLoginAt: Date | null;
@@ -48,7 +54,19 @@ export interface DirectoryFilters {
   status: DirectoryStatus | null;
   /** The four management lenses the Users tab is split into. */
   group?: DirectoryGroup | null;
+  /**
+   * Narrows within the caller's scope; it can never widen it. The district scope
+   * filter is still applied underneath, so a district officer passing somebody
+   * else's district gets nothing rather than a glimpse.
+   */
+  districtId?: string | null;
+  /** A resolved facility (users.facility_id). Staff with no resolution do not match. */
+  facilityId?: string | null;
+  /** Account activity, which is not the same thing as account status. */
+  signIn?: DirectorySignIn | null;
 }
+
+export type DirectorySignIn = "never" | "signed-in";
 
 export interface DirectoryPage {
   items: DirectoryRow[];
@@ -80,6 +98,13 @@ function filters(input: DirectoryFilters): SQL | undefined {
       : undefined,
     roleFilter(input.role),
     input.status ? eq(users.isActive, input.status === "active") : undefined,
+    input.districtId ? eq(users.districtId, input.districtId) : undefined,
+    input.facilityId ? eq(users.facilityId, input.facilityId) : undefined,
+    input.signIn === "never"
+      ? isNull(users.lastLoginAt)
+      : input.signIn === "signed-in"
+        ? isNotNull(users.lastLoginAt)
+        : undefined,
     input.group === "admins"
       ? eq(users.role, "SYSTEM_ADMIN")
       : /* Plain staff: the role with no programme duty attached. */
@@ -113,18 +138,69 @@ export async function listDirectory(input: DirectoryFilters & { page?: number })
       grade: users.grade,
       district: users.district,
       facility: users.facility,
+      districtId: users.districtId,
+      facilityId: users.facilityId,
+      facilityName: facilities.name,
+      districtName: districts.name,
       isActive: users.isActive,
       isUnitHead: users.isUnitHead,
       lastLoginAt: users.lastLoginAt,
       createdAt: users.createdAt,
     })
     .from(users)
+    /* Left joins: an unresolved posting is a blank, never a missing person. */
+    .leftJoin(facilities, eq(facilities.id, users.facilityId))
+    .leftJoin(districts, eq(districts.id, users.districtId))
     .where(where)
     .orderBy(desc(users.isActive), users.fullName)
     .limit(DIRECTORY_PAGE_SIZE)
     .offset((page - 1) * DIRECTORY_PAGE_SIZE);
 
   return { items: rows, total, page, pageCount, pageSize: DIRECTORY_PAGE_SIZE };
+}
+
+export interface DirectoryFilterOptions {
+  districts: { id: string; name: string }[];
+  facilities: { id: string; name: string; districtName: string | null }[];
+}
+
+/**
+ * The choices the filter panel offers, already trimmed to the caller's scope.
+ *
+ * Facilities come from the establishment list and are matched through the
+ * resolved posting, so a facility that nobody has been linked to still filters
+ * correctly to nobody — the panel says so rather than hiding the choice.
+ */
+export async function getDirectoryFilterOptions(scope?: DistrictScope): Promise<DirectoryFilterOptions> {
+  const [districtRows, facilityRows] = await Promise.all([
+    db
+      .select({ id: districts.id, name: districts.name })
+      .from(districts)
+      .innerJoin(regions, eq(regions.id, districts.regionId))
+      .where(
+        and(
+          eq(regions.code, LIVE_REGION.code),
+          scope?.scoped && scope.districtId ? eq(districts.id, scope.districtId) : undefined,
+        ),
+      )
+      .orderBy(asc(districts.name)),
+    db
+      .select({ id: facilities.id, name: facilities.name, districtName: districts.name })
+      .from(facilities)
+      .innerJoin(districts, eq(districts.id, facilities.districtId))
+      .innerJoin(regions, eq(regions.id, districts.regionId))
+      .where(
+        and(
+          eq(regions.code, LIVE_REGION.code),
+          eq(facilities.isActive, true),
+          scope?.scoped && scope.districtId ? eq(facilities.districtId, scope.districtId) : undefined,
+        ),
+      )
+      .orderBy(asc(districts.name), asc(facilities.name))
+      .limit(600),
+  ]);
+
+  return { districts: districtRows, facilities: facilityRows };
 }
 
 export interface DirectorySummary {
