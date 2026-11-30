@@ -147,6 +147,22 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
   choose; every selected key is cross-checked against its parent on the server. An attendee-count total
   is a sum of values entered on records marked Held, not a unique-person or service-reach measure.
 
+* **Programme Areas & Programme Fields (admin)** — `/programme-fields` is a directory of ten parent
+  cards, two to a row on a desktop, each holding its child Programme Fields behind a toggle. Nothing
+  is expanded on arrival: a card states its code, how many Programme Fields are active inside it and
+  how many trainings are filed under it, and the fields come out one click later, four at a time with
+  *Show all* naming the rest. Each row carries name, code, training and people counts and one
+  three-dot menu (view, edit, people, archive/restore, delete) — never five buttons on a line.
+  **Search spans both levels**: typing a Programme Field reveals its parent, opens it, and marks the
+  row, because staff know the field and not the area it was filed under. The filter chips are *all
+  active*, *with fields*, *without fields*, *with trainings* and *archived*; the archived view shows
+  an archived area with the fields it would bring back. Four counters sit above the toolbar, all from
+  one statement, and a training is never counted twice — it names one area and at most one field.
+  Archiving is derived from the pair (`lib/classification.ts`): an archived area takes its fields out
+  of every picker with it, and restoring it returns the fields that were not retired on their own.
+  Every archive and delete is confirmed in the overlay that performs it, and the server re-checks
+  parentage, archives and dependencies before writing. Creating and editing happen in overlays for
+  the same reason they do everywhere else: the page is for reading the structure.
 * **Geography & facilities (admin)** — the page is a map you can read, not a form you scroll.
   One regional overview card (the live region only, with its counts and a menu holding
   *view* and *edit* — never *delete*), four compact statistics, then the district directory as

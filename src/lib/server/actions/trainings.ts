@@ -63,27 +63,57 @@ interface References {
 
 type Resolved = { ok: true; refs: References } | { ok: false; message: string };
 
-async function resolveReferences(input: {
-  year: number;
-  programmeFieldId: string;
-  programmeAreaId: string;
-  regionId: string;
-  districtId?: string;
-  subDistrictId?: string;
-  facilityId?: string;
-  startsOn: string;
-  endsOn?: string;
-  durationText?: string;
-}): Promise<Resolved> {
+async function resolveReferences(
+  input: {
+    year: number;
+    programmeFieldId: string;
+    programmeAreaId: string;
+    regionId: string;
+    districtId?: string;
+    subDistrictId?: string;
+    facilityId?: string;
+    startsOn: string;
+    endsOn?: string;
+    durationText?: string;
+  },
+  /**
+   * Editing a record that already names an archived classification keeps it: the
+   * pickers no longer offer it, but the record's own history is not a choice the
+   * administrator is making again. Choosing a *different* archived one is always
+   * refused, whatever brought the request here.
+   */
+  options: { allowArchived?: boolean } = {},
+): Promise<Resolved> {
   // 1. The area must belong to the field that was chosen with it.
   const [area] = await db
-    .select({ fieldId: programmeAreas.fieldId })
+    .select({
+      fieldId: programmeAreas.fieldId,
+      isArchived: programmeAreas.isArchived,
+      name: programmeAreas.name,
+      areaName: programmeFields.name,
+      areaArchived: programmeFields.isArchived,
+    })
     .from(programmeAreas)
+    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
     .where(eq(programmeAreas.id, input.programmeAreaId))
     .limit(1);
   if (!area) return { ok: false, message: "That programme field no longer exists." };
   if (area.fieldId !== input.programmeFieldId) {
     return { ok: false, message: "That programme field belongs to a different programme area." };
+  }
+  /*
+   * The dropdowns only list active classifications, so this is not about the
+   * dropdowns: it is the rule that a new record cannot be filed under something
+   * that has been retired. The pair counts — a field inside an archived area is
+   * unavailable even though its own flag is clear.
+   */
+  if (!options.allowArchived && (area.isArchived || area.areaArchived)) {
+    return {
+      ok: false,
+      message: area.areaArchived
+        ? `“${area.name}” sits inside the archived Programme Area “${area.areaName}”. Choose an active Programme Field.`
+        : `“${area.name}” is archived and cannot classify a new training. Choose an active Programme Field.`,
+    };
   }
 
   // 2. The district must belong to the region.
@@ -306,15 +336,22 @@ export async function updateTrainingAction(
   }
 
   const [existing] = await db
-    .select({ reviewState: trainingSessions.reviewState })
+    .select({
+      reviewState: trainingSessions.reviewState,
+      programmeFieldId: trainingSessions.programmeFieldId,
+      programmeAreaId: trainingSessions.programmeAreaId,
+    })
     .from(trainingSessions)
     .where(eq(trainingSessions.id, parsed.data.trainingId))
     .limit(1);
   // A rejected entry that is edited is a resubmission, not a silent edit: the
   // unit head sees it again rather than a changed record they already refused.
   const resubmit = existing?.reviewState === "REJECTED";
+  const keepsItsClassification =
+    existing?.programmeFieldId === parsed.data.programmeFieldId &&
+    existing?.programmeAreaId === parsed.data.programmeAreaId;
 
-  const resolved = await resolveReferences(parsed.data);
+  const resolved = await resolveReferences(parsed.data, { allowArchived: keepsItsClassification });
   if (!resolved.ok) return { ok: false, message: resolved.message };
 
   try {

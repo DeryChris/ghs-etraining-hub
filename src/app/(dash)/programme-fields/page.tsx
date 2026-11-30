@@ -1,17 +1,14 @@
-import { Layers } from "lucide-react";
+import { Archive, GraduationCap, Layers, ListTree } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
-import { ListEmptyState } from "@/components/ui/empty-state";
-import { FieldTileIcon } from "@/components/ui/field-tile-icon";
-import { hintClass, inputClass, labelClass } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { ActionDialog } from "@/components/ui/action-dialog";
+import { buttonClass } from "@/components/ui/button";
+import { DataUnavailable } from "@/components/ui/data-unavailable";
+import { ListEmptyState } from "@/components/ui/empty-state";
+import { hintClass, inputClass, labelClass } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
-import { DataUnavailable } from "@/components/ui/data-unavailable";
+import { ClassificationDirectory } from "@/components/programme/classification-directory";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
-import { Stat } from "@/components/ui/stat";
 import {
   assignAreaFacilitatorAction,
   createProgrammeAreaAction,
@@ -26,10 +23,12 @@ import {
 } from "@/lib/server/actions/taxonomy";
 import { requireRole } from "@/lib/server/rbac";
 import {
-  getReferenceTotals,
+  getClassificationOverview,
   listAssignableFacilitators,
   listProgrammeTaxonomy,
+  type ClassificationOverview,
 } from "@/lib/server/taxonomy-queries";
+import type { ClassificationArea } from "@/lib/classification";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +36,67 @@ export const metadata = { title: "Programme Areas" };
 
 function first(value: string | string[] | undefined): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/*
+ * The four numbers, as compact cards rather than a strip of small print: they
+ * are the answer to "how big is this thing", not a dashboard. Each one comes from
+ * `getClassificationOverview`, one statement, and none of them counts the same
+ * training twice — a record names one area and at most one field inside it.
+ */
+function OverviewCards({ overview }: { overview: ClassificationOverview }) {
+  const cards = [
+    {
+      icon: ListTree,
+      value: overview.activeAreas,
+      label: "Programme Areas",
+      note: overview.archivedAreas > 0 ? `${overview.archivedAreas} archived` : "all in use",
+    },
+    {
+      icon: Layers,
+      value: overview.activeFields,
+      label: "Programme Fields",
+      note: overview.archivedFields > 0 ? `${overview.archivedFields} archived` : "in the areas above",
+    },
+    {
+      icon: GraduationCap,
+      value: overview.classifiedTrainings,
+      label: "Trainings classified",
+      note:
+        overview.directTrainings > 0
+          ? `${overview.directTrainings} on an area itself`
+          : `${overview.areasWithTrainings} areas in use`,
+    },
+    {
+      icon: Archive,
+      value: overview.archivedAreas + overview.archivedFields,
+      label: "Archived",
+      note: `${overview.archivedAreas} area${overview.archivedAreas === 1 ? "" : "s"} · ${overview.archivedFields} field${overview.archivedFields === 1 ? "" : "s"}`,
+    },
+  ];
+
+  return (
+    <section aria-label="Classification totals" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {cards.map((card) => {
+        const Icon = card.icon;
+        return (
+          <div
+            key={card.label}
+            className="flex items-start gap-3 rounded-card border border-hairline bg-surface p-4 shadow-panel"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
+              <Icon className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xl font-bold leading-tight text-ink">{card.value}</p>
+              <p className="text-xs font-semibold text-ink">{card.label}</p>
+              <p className="mt-0.5 text-[11px] text-ink-muted">{card.note}</p>
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
 }
 
 export default async function ProgrammeFieldsPage({
@@ -52,7 +112,7 @@ export default async function ProgrammeFieldsPage({
   const focusField = first(query.field);
 
   const loaded = await withDeadline("programme-fields", () =>
-    mapLimit([listProgrammeTaxonomy, getReferenceTotals, listAssignableFacilitators]),
+    mapLimit([listProgrammeTaxonomy, getClassificationOverview, listAssignableFacilitators]),
   );
   if (!loaded.ok) {
     return (
@@ -63,549 +123,153 @@ export default async function ProgrammeFieldsPage({
       />
     );
   }
-  const [fields, totals, assignable] = loaded.data;
-  const classified = fields.reduce(
-    (total, field) => total + field.trainingCount,
-    0,
-  );
+  const [taxonomy, overview, assignable] = loaded.data;
+
+  // The stored names are legacy: `programme_fields` holds the parent Programme
+  // Areas. The page speaks the public vocabulary from here down.
+  const areas: ClassificationArea[] = taxonomy.map((area) => ({
+    id: area.id,
+    code: area.code,
+    name: area.name,
+    description: area.description,
+    isArchived: area.isArchived,
+    directTrainingCount: area.directTrainingCount,
+    trainingCount: area.trainingCount,
+    fields: area.areas.map((field) => ({
+      id: field.id,
+      code: field.code,
+      name: field.name,
+      description: field.description,
+      isArchived: field.isArchived,
+      trainingCount: field.trainingCount,
+      fileCount: field.fileCount,
+      people: field.facilitators,
+    })),
+  }));
+  /*
+   * The actions send the administrator back with `?field=<id>`: the row they
+   * changed, or the Programme Area itself for an area-level action. Either way
+   * the card is opened and the row scrolled to.
+   */
+  const focusArea = focusField
+    ? (areas.find((area) => area.id === focusField) ??
+      areas.find((area) => area.fields.some((field) => field.id === focusField)) ??
+      null)
+    : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         eyebrow="Administration"
         title="Programme Areas"
-        description="The vocabulary every training plan is written in: a Programme Area (Administration and Support Services) and the Programme Fields inside it (Biomedical Equipment). GHS supplied the first list; this page is where it is corrected. Programme Fields and Programme Areas are archived rather than deleted once a training refers to them."
+        description="Organise the Programme Areas and the specialised fields inside them — the vocabulary every training activity in the Upper West Region is classified with."
+        actions={
+          <ActionDialog
+            label={
+              <>
+                <span aria-hidden>+</span> Add Programme Area
+              </>
+            }
+            title="Add Programme Area"
+            description="Create a parent category for organising related Programme Fields."
+            variant="primary"
+            buttonSize="md"
+          >
+            <form action={createProgrammeFieldAction} className="grid gap-3">
+              <div>
+                <label htmlFor="new-area-name" className={labelClass}>
+                  Programme Area name <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="new-area-name"
+                  name="name"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  placeholder="Enter programme area name"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="new-area-code" className={labelClass}>
+                  Programme Area code
+                </label>
+                <input
+                  id="new-area-code"
+                  name="code"
+                  maxLength={24}
+                  placeholder="Enter a unique code, or leave it empty"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="new-area-description" className={labelClass}>
+                  Description
+                </label>
+                <input id="new-area-description" name="description" maxLength={280} className={inputClass} />
+              </div>
+              <p className={hintClass}>
+                Leave the code empty and one is generated from the name. Codes are stable: they appear in exports and
+                cannot be edited afterwards.
+              </p>
+              <button type="submit" className={buttonClass()}>
+                Create Programme Area
+              </button>
+            </form>
+          </ActionDialog>
+        }
       />
 
       <Notice notice={notice} error={error} />
 
-      <section
-        aria-label="Taxonomy totals"
-        className="grid gap-4 rounded-card border border-hairline bg-surface p-6 shadow-panel sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <Stat value={totals.fields} label="Programme Areas" />
-        <Stat value={totals.areas} label="Programme Fields" />
-        <Stat value={classified} label="Trainings classified" />
-        <Stat
-          value={fields.filter((field) => field.isArchived).length}
-          label="Archived Programme Areas"
-        />
-      </section>
+      <OverviewCards overview={overview} />
 
-      <ActionDialog
-        label="Add a programme area"
-        title="Add a programme area"
-        description="A Programme Area is the top level of the training vocabulary and becomes a tile on the library page, so the name should read the way the service says it."
-        variant="primary"
-        buttonSize="md"
-        className="w-full sm:w-auto"
-      >
-        <form
-          action={createProgrammeFieldAction}
-          className="grid gap-3 md:grid-cols-2"
-        >
-          <div>
-            <label htmlFor="new-field-name" className={labelClass}>
-              Name <span className="text-danger">*</span>
-            </label>
-            <input
-              id="new-field-name"
-              name="name"
-              required
-              minLength={2}
-              maxLength={120}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="new-field-code" className={labelClass}>
-              Code
-            </label>
-            <input
-              id="new-field-code"
-              name="code"
-              maxLength={24}
-              placeholder="Generated"
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="new-field-description" className={labelClass}>
-              Description
-            </label>
-            <input
-              id="new-field-description"
-              name="description"
-              maxLength={280}
-              className={inputClass}
-            />
-          </div>
-          <button type="submit" className={buttonClass()}>
-            Add Programme Area
-          </button>
-        </form>
-      </ActionDialog>
-
-      {fields.length === 0 ? (
+      {areas.length === 0 ? (
         <ListEmptyState
           title="No Programme Areas yet"
-          description="Add the first Programme Area with the button above, or run the seeder to load the list GHS supplied."
+          description="Create a Programme Area to begin organising the Programme Fields used to classify training records."
         />
       ) : (
-        <ul className="space-y-4">
-          {fields.map((field) => (
-            <li key={field.id}>
-              <article
-                id={`field-${field.id}`}
-                className={`rounded-card border bg-surface shadow-panel ${
-                  focusField === field.id
-                    ? "border-primary/50"
-                    : "border-hairline"
-                }`}
-              >
-                <header className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <FieldTileIcon code={field.code} size={38} className="mt-0.5" />
-                    <div className="min-w-0">
-                    <p className="font-mono text-[11px] font-semibold tracking-wide text-ink-muted">
-                      {field.code}
-                    </p>
-                    <h2 className="mt-1 flex flex-wrap items-center gap-2 text-base font-bold text-ink">
-                      {field.name}
-                      {field.isArchived && (
-                        <Badge variant="warn">Archived</Badge>
-                      )}
-                    </h2>
-                    {field.description && (
-                      <p className="mt-1 text-sm text-ink-muted">
-                        {field.description}
-                      </p>
-                    )}
-                    <p className="mt-1 text-xs text-ink-muted">
-                      {field.areaCount} programme field
-                      {field.areaCount === 1 ? "" : "s"} · {field.trainingCount}{" "}
-                      training{field.trainingCount === 1 ? "" : "s"} filed here
-                    </p>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <form action={setProgrammeFieldArchivedAction}>
-                      <input type="hidden" name="id" value={field.id} />
-                      <input
-                        type="hidden"
-                        name="archived"
-                        value={field.isArchived ? "false" : "true"}
-                      />
-                      <button
-                        type="submit"
-                        className={buttonClass({
-                          variant: "secondary",
-                          size: "sm",
-                        })}
-                      >
-                        {field.isArchived ? "Restore" : "Archive"}
-                      </button>
-                    </form>
-                    <form action={deleteProgrammeFieldAction}>
-                      <input type="hidden" name="id" value={field.id} />
-                      <button
-                        type="submit"
-                        className={buttonClass({
-                          variant: "danger",
-                          size: "sm",
-                        })}
-                      >
-                        Delete
-                      </button>
-                    </form>
-                  </div>
-                </header>
-
-                <ActionDialog
-                  label="Edit Programme Area"
-                  title="Edit this Programme Area"
-                  description="The code is fixed: it appears in exports and is the seeder's natural key."
-                  size="sm"
-                >
-                  <form
-                    action={updateProgrammeFieldAction}
-                    className="grid gap-3"
-                  >
-                    <input type="hidden" name="id" value={field.id} />
-                    <div>
-                      <label
-                        htmlFor={`field-name-${field.id}`}
-                        className={labelClass}
-                      >
-                        Name
-                      </label>
-                      <input
-                        id={`field-name-${field.id}`}
-                        name="name"
-                        required
-                        minLength={2}
-                        maxLength={120}
-                        defaultValue={field.name}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`field-description-${field.id}`}
-                        className={labelClass}
-                      >
-                        Description
-                      </label>
-                      <input
-                        id={`field-description-${field.id}`}
-                        name="description"
-                        maxLength={280}
-                        defaultValue={field.description ?? ""}
-                        className={inputClass}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className={buttonClass({ variant: "secondary" })}
-                    >
-                      Save Programme Area
-                    </button>
-                  </form>
-                  <p className={hintClass}>
-                    The code <span className="font-mono">{field.code}</span> is
-                    stable and cannot be edited: it appears in exports and in
-                    the seeder&apos;s natural key.
-                  </p>
-                </ActionDialog>
-
-                <div className="border-t border-hairline p-5">
-                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    <Layers className="h-3.5 w-3.5" aria-hidden />
-                    Programme Fields
-                  </h3>
-
-                  {field.areas.length === 0 ? (
-                    <p className="mt-2 text-sm text-ink-muted">
-                      No Programme Fields in this Programme Area yet.
-                    </p>
-                  ) : (
-                    <ul className="mt-3 space-y-2">
-                      {field.areas.map((area) => (
-                        <li
-                          key={area.id}
-                          className="rounded-control border border-hairline bg-surface-2/40 px-3 py-2"
-                        >
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="min-w-0">
-                              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
-                                {area.name}
-                                {area.isArchived && (
-                                  <Badge variant="warn">Archived</Badge>
-                                )}
-                              </p>
-                              <p className="text-xs text-ink-muted">
-                                <span className="font-mono">{area.code}</span> ·{" "}
-                                {area.trainingCount} training
-                                {area.trainingCount === 1 ? "" : "s"} ·{" "}
-                                {area.fileCount} file
-                                {area.fileCount === 1 ? "" : "s"}
-                              </p>
-                            </div>
-                            <div className="flex shrink-0 flex-wrap items-center gap-2">
-                              <ActionDialog label="Edit" title="Edit this Programme Field" size="sm">
-                                <form
-                                  action={updateProgrammeAreaAction}
-                                  data-draft={`area-${area.id}`}
-                                  className="grid gap-3"
-                                >
-                                  <input
-                                    type="hidden"
-                                    name="id"
-                                    value={area.id}
-                                  />
-                                  <input
-                                    type="hidden"
-                                    name="fieldId"
-                                    value={field.id}
-                                  />
-                                  <div>
-                                    <label
-                                      htmlFor={`area-name-${area.id}`}
-                                      className={labelClass}
-                                    >
-                                      Name
-                                    </label>
-                                    <input
-                                      id={`area-name-${area.id}`}
-                                      name="name"
-                                      required
-                                      minLength={2}
-                                      maxLength={120}
-                                      defaultValue={area.name}
-                                      className={inputClass}
-                                    />
-                                  </div>
-                                  <div>
-                                    <label
-                                      htmlFor={`area-description-${area.id}`}
-                                      className={labelClass}
-                                    >
-                                      Description
-                                    </label>
-                                    <input
-                                      id={`area-description-${area.id}`}
-                                      name="description"
-                                      maxLength={280}
-                                      defaultValue={area.description ?? ""}
-                                      className={inputClass}
-                                    />
-                                  </div>
-                                  <button
-                                    type="submit"
-                                    className={buttonClass({
-                                      variant: "secondary",
-                                      size: "sm",
-                                    })}
-                                  >
-                                    Save Programme Field
-                                  </button>
-                                </form>
-                              </ActionDialog>
-                              <ActionDialog
-                                label={`People (${area.facilitators.length})`}
-                                title={`Who can author in ${area.name}`}
-                                description="This assigns material-authoring scope in this Programme Field. The Trainings register has separate role permissions."
-                                size="sm"
-                              >
-                                <div className="space-y-2">
-                                  {area.facilitators.length > 0 && (
-                                    <ul className="space-y-1">
-                                      {area.facilitators.map((person) => (
-                                        <li
-                                          key={person.id}
-                                          className="flex items-center justify-between gap-2 text-xs"
-                                        >
-                                          <span className="min-w-0 truncate text-ink">
-                                            {person.fullName}{" "}
-                                            <span className="font-mono text-ink-muted">
-                                              {person.staffId}
-                                            </span>
-                                          </span>
-                                          <form
-                                            action={
-                                              unassignAreaFacilitatorAction
-                                            }
-                                          >
-                                            <input
-                                              type="hidden"
-                                              name="id"
-                                              value={person.id}
-                                            />
-                                            <input
-                                              type="hidden"
-                                              name="fieldId"
-                                              value={field.id}
-                                            />
-                                            <button
-                                              type="submit"
-                                              className="rounded px-1.5 py-0.5 text-xs font-semibold text-danger"
-                                            >
-                                              Remove
-                                            </button>
-                                          </form>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  )}
-                                  <form
-                                    action={assignAreaFacilitatorAction}
-                                    data-draft={`area-people-${area.id}`}
-                                    className="flex flex-col gap-2 sm:flex-row sm:items-end"
-                                  >
-                                    <input
-                                      type="hidden"
-                                      name="areaId"
-                                      value={area.id}
-                                    />
-                                    <input
-                                      type="hidden"
-                                      name="fieldId"
-                                      value={field.id}
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                      <label
-                                        htmlFor={`area-person-${area.id}`}
-                                        className={labelClass}
-                                      >
-                                        Assign a facilitator to this Programme Field
-                                      </label>
-                                      <Select
-                                        id={`area-person-${area.id}`}
-                                        name="userId"
-                                        required
-                                        searchable
-                                        placeholder="Choose a person…"
-                                        options={assignable.map((person) => ({
-                                          value: person.id,
-                                          label: person.fullName,
-                                          hint: person.staffId,
-                                        }))}
-                                      />
-                                    </div>
-                                    <button
-                                      type="submit"
-                                      className={buttonClass({
-                                        variant: "secondary",
-                                        size: "sm",
-                                      })}
-                                    >
-                                      Assign
-                                    </button>
-                                  </form>
-                                  <p className={hintClass}>
-                                    Assigned facilitators can author material in
-                                    this Programme Field. Training records use separate role permissions.
-                                  </p>
-                                </div>
-                              </ActionDialog>
-                              <form action={setProgrammeAreaArchivedAction}>
-                                <input
-                                  type="hidden"
-                                  name="id"
-                                  value={area.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="fieldId"
-                                  value={field.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="archived"
-                                  value={area.isArchived ? "false" : "true"}
-                                />
-                                <button
-                                  type="submit"
-                                  className={buttonClass({
-                                    variant: "secondary",
-                                    size: "sm",
-                                  })}
-                                >
-                                  {area.isArchived ? "Restore" : "Archive"}
-                                </button>
-                              </form>
-                              <form action={deleteProgrammeAreaAction}>
-                                <input
-                                  type="hidden"
-                                  name="id"
-                                  value={area.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="fieldId"
-                                  value={field.id}
-                                />
-                                <button
-                                  type="submit"
-                                  className={buttonClass({
-                                    variant: "danger",
-                                    size: "sm",
-                                  })}
-                                >
-                                  Delete
-                                </button>
-                              </form>
-                            </div>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <ActionDialog
-                      label="Add a Programme Field"
-                      title={`Add a Programme Field under ${field.name}`}
-                      description="Programme Fields are what a training is filed under inside the Programme Area."
-                      variant="ghost"
-                      className="border border-dashed border-hairline text-ink-muted"
-                    >
-                    <form
-                      action={createProgrammeAreaAction}
-                      className="grid gap-3"
-                    >
-                      <input type="hidden" name="fieldId" value={field.id} />
-                      <div>
-                        <label
-                          htmlFor={`new-area-name-${field.id}`}
-                          className={labelClass}
-                        >
-                          Programme Field name <span className="text-danger">*</span>
-                        </label>
-                        <input
-                          id={`new-area-name-${field.id}`}
-                          name="name"
-                          required
-                          minLength={2}
-                          maxLength={120}
-                          className={inputClass}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`new-area-code-${field.id}`}
-                          className={labelClass}
-                        >
-                          Code
-                        </label>
-                        <input
-                          id={`new-area-code-${field.id}`}
-                          name="code"
-                          maxLength={24}
-                          placeholder="Generated"
-                          className={inputClass}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`new-area-description-${field.id}`}
-                          className={labelClass}
-                        >
-                          Description
-                        </label>
-                        <input
-                          id={`new-area-description-${field.id}`}
-                          name="description"
-                          maxLength={280}
-                          className={inputClass}
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className={buttonClass({ variant: "secondary" })}
-                      >
-                        Add Programme Field
-                      </button>
-                    </form>
-                  </ActionDialog>
-                </div>
-              </article>
-            </li>
-          ))}
-        </ul>
+        <ClassificationDirectory
+          areas={areas}
+          assignable={assignable}
+          focusAreaId={focusArea?.id ?? null}
+          focusFieldId={focusField}
+          /*
+           * The directory is a client component, so the server actions are handed
+           * to it as references. The names are the public vocabulary: a `field` is
+           * a child Programme Field (`programme_areas`), an `area` is the parent.
+           */
+          actions={{
+            createArea: createProgrammeFieldAction,
+            createField: createProgrammeAreaAction,
+            updateArea: updateProgrammeFieldAction,
+            updateField: updateProgrammeAreaAction,
+            archiveArea: setProgrammeFieldArchivedAction,
+            archiveField: setProgrammeAreaArchivedAction,
+            deleteArea: deleteProgrammeFieldAction,
+            deleteField: deleteProgrammeAreaAction,
+            assignPerson: assignAreaFacilitatorAction,
+            unassignPerson: unassignAreaFacilitatorAction,
+          }}
+        />
       )}
 
-      <p className="text-xs text-ink-muted">
-        Archived Programme Fields and Programme Areas disappear from the training form but stay
-        on the trainings already filed under them. Nothing here is deleted while a
-        training refers to it.{" "}
-        <Link
-          href="/trainings"
-          className="font-semibold text-primary hover:underline"
-        >
-          See Trainings
-        </Link>
-        .
-      </p>
+      <section className="rounded-card border border-hairline bg-surface p-4 text-xs leading-relaxed text-ink-muted shadow-panel">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink">How archiving works here</h2>
+        <p className="mt-1.5">
+          A Programme Area is the parent; the Programme Fields inside it are what a training is filed under. Archiving
+          either one takes it out of the training form without touching a single record: the trainings already filed
+          keep their classification and still show it. Archiving a Programme Area takes its fields out of the form with
+          it, because a field cannot be available inside an archived area — restoring the area brings back the fields
+          that were not retired on their own. Deleting is offered only where nothing refers to the record; otherwise
+          archive it.{" "}
+          <Link href="/trainings" className="font-semibold text-primary hover:underline">
+            See Trainings
+          </Link>
+          .
+        </p>
+      </section>
     </div>
   );
 }

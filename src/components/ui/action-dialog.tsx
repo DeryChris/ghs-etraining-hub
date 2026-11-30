@@ -24,10 +24,12 @@ export function ActionDialog({
   buttonSize = "sm",
   icon,
   className,
+  open,
+  onOpenChange,
   children,
 }: {
-  /** The words on the button that opens the panel. */
-  label: ReactNode;
+  /** The words on the button that opens the panel. Unused when `trigger` is given. */
+  label?: ReactNode;
   title: string;
   description?: string;
   size?: "sm" | "md" | "lg";
@@ -36,6 +38,14 @@ export function ActionDialog({
   icon?: ReactNode;
   /** Replaces the default button styling — used for the dashed "add" affordances. */
   className?: string;
+  /**
+   * Controlled mode: the caller holds the state because something outside this
+   * component opens the panel — an item in a row menu, say. Menus must not own
+   * the panels they open (a menu unmounts on click and the panel goes with it),
+   * so the card renders the panel and passes its state down here.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
   return (
@@ -43,12 +53,22 @@ export function ActionDialog({
       size={size}
       title={title}
       description={description}
-      trigger={({ open }) => (
-        <button type="button" onClick={open} className={cn(buttonClass({ variant, size: buttonSize }), className)}>
-          {icon}
-          {label}
-        </button>
-      )}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={
+        open === undefined
+          ? ({ open: openPanel }) => (
+              <button
+                type="button"
+                onClick={openPanel}
+                className={cn(buttonClass({ variant, size: buttonSize }), className)}
+              >
+                {icon}
+                {label}
+              </button>
+            )
+          : undefined
+      }
     >
       {children}
     </Dialog>

@@ -63,11 +63,14 @@ export interface ProgrammeFieldRow {
   isArchived: boolean;
   areas: ProgrammeAreaRow[];
   areaCount: number;
+  /** Trainings filed on the area itself, with no Programme Field chosen. */
+  directTrainingCount: number;
+  /** Distinct trainings: those filed under its fields, plus the direct ones. */
   trainingCount: number;
 }
 
 const loadProgrammeTaxonomy = async (): Promise<ProgrammeFieldRow[]> => {
-  const [fields, areas, usage, assignments, fileCounts] = await Promise.all(
+  const [fields, areas, usage, directUsage, assignments, fileCounts] = await Promise.all(
     [
       db
         .select()
@@ -85,6 +88,25 @@ const loadProgrammeTaxonomy = async (): Promise<ProgrammeFieldRow[]> => {
         .from(trainingSessions)
         .where(sql`${trainingSessions.programmeAreaId} is not null`)
         .groupBy(trainingSessions.programmeAreaId),
+      /*
+       * Trainings classified to the area with no field chosen. A record has one
+       * area, so these are counted separately from the per-field totals and added
+       * once — the area's figure is "everything under it", not "fields plus
+       * everything under it".
+       */
+      db
+        .select({
+          fieldId: trainingSessions.programmeFieldId,
+          n: sql<number>`count(*)::int`,
+        })
+        .from(trainingSessions)
+        .where(
+          and(
+            sql`${trainingSessions.programmeFieldId} is not null`,
+            sql`${trainingSessions.programmeAreaId} is null`,
+          ),
+        )
+        .groupBy(trainingSessions.programmeFieldId),
       db
         .select({
           id: areaFacilitators.id,
@@ -108,6 +130,7 @@ const loadProgrammeTaxonomy = async (): Promise<ProgrammeFieldRow[]> => {
   );
 
   const perArea = new Map(usage.map((row) => [row.areaId, row.n]));
+  const perAreaDirect = new Map(directUsage.map((row) => [row.fieldId ?? "", row.n]));
   const perAreaFiles = new Map(
     fileCounts.map((row) => [row.areaId, row.n]),
   );
@@ -141,6 +164,7 @@ const loadProgrammeTaxonomy = async (): Promise<ProgrammeFieldRow[]> => {
         fileCount: perAreaFiles.get(area.id) ?? 0,
         facilitators: facilitatorsByArea.get(area.id) ?? [],
       }));
+    const directTrainingCount = perAreaDirect.get(field.id) ?? 0;
     return {
       id: field.id,
       code: field.code,
@@ -150,10 +174,10 @@ const loadProgrammeTaxonomy = async (): Promise<ProgrammeFieldRow[]> => {
       isArchived: field.isArchived,
       areas: fieldAreas,
       areaCount: fieldAreas.length,
-      trainingCount: fieldAreas.reduce(
-        (total, area) => total + area.trainingCount,
-        0,
-      ),
+      directTrainingCount,
+      trainingCount:
+        fieldAreas.reduce((total, area) => total + area.trainingCount, 0) +
+        directTrainingCount,
     };
   });
 };
@@ -238,6 +262,68 @@ export const listProgrammeFieldOptions = unstable_cache(loadProgrammeFieldOption
   revalidate: 30,
   tags: ["taxonomy"],
 });
+
+/* ── Classification counters ────────────────────────────────────────────── */
+
+export interface ClassificationOverview {
+  /** Programme Areas, the stored `programme_fields` rows. */
+  activeAreas: number;
+  archivedAreas: number;
+  /** Programme Fields, the stored `programme_areas` rows. */
+  activeFields: number;
+  archivedFields: number;
+  /** Distinct training records that name a classification at either level. */
+  classifiedTrainings: number;
+  /** Of those, the ones filed on an area with no field — counted once, never twice. */
+  directTrainings: number;
+  areasWithTrainings: number;
+}
+
+/**
+ * The four numbers at the top of the page, in one statement.
+ *
+ * "Archived" follows the same rule the directory does: a Programme Field is
+ * archived when its own flag is set *or* when the Programme Area above it is, so
+ * the two figures add up to the rows a person can find on the page instead of
+ * disagreeing with it. Classified trainings are distinct records — a training
+ * names one area and at most one field, and it is counted once either way.
+ */
+async function loadClassificationOverview(): Promise<ClassificationOverview> {
+  const rows = await db.execute<Record<keyof ClassificationOverview, number>>(sql`
+    select
+      (select count(*)::int from programme_fields where not is_archived) as "activeAreas",
+      (select count(*)::int from programme_fields where is_archived) as "archivedAreas",
+      (select count(*)::int from programme_areas a
+        join programme_fields f on f.id = a.field_id
+        where not a.is_archived and not f.is_archived) as "activeFields",
+      (select count(*)::int from programme_areas a
+        join programme_fields f on f.id = a.field_id
+        where a.is_archived or f.is_archived) as "archivedFields",
+      (select count(distinct id)::int from training_sessions
+        where programme_field_id is not null or programme_area_id is not null) as "classifiedTrainings",
+      (select count(*)::int from training_sessions
+        where programme_field_id is not null and programme_area_id is null) as "directTrainings",
+      (select count(distinct programme_field_id)::int from training_sessions
+        where programme_field_id is not null) as "areasWithTrainings"
+  `);
+  const row = rows[0];
+  return {
+    activeAreas: row?.activeAreas ?? 0,
+    archivedAreas: row?.archivedAreas ?? 0,
+    activeFields: row?.activeFields ?? 0,
+    archivedFields: row?.archivedFields ?? 0,
+    classifiedTrainings: row?.classifiedTrainings ?? 0,
+    directTrainings: row?.directTrainings ?? 0,
+    areasWithTrainings: row?.areasWithTrainings ?? 0,
+  };
+}
+
+/** Cleared by every taxonomy write, like the tree it summarises. */
+export const getClassificationOverview = unstable_cache(
+  loadClassificationOverview,
+  ["classification-overview"],
+  { revalidate: 30, tags: ["taxonomy"] },
+);
 
 /* ── Geography ──────────────────────────────────────────────────────────── */
 

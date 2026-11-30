@@ -233,7 +233,22 @@ export async function setProgrammeFieldArchivedAction(
     return backTo(PATH, { error: "That programme area could not be found." });
 
   let failure: string | null = null;
+  let childCount = 0;
   try {
+    /*
+     * Archiving an area does not rewrite its children. Their state is read as a
+     * pair (see `@/lib/classification`): while the area is archived, everything
+     * inside it is unavailable for new records, and restoring the area brings
+     * back exactly the fields that were not archived on their own. Rewriting the
+     * children here would make a restore guess which of them were retired before
+     * the area was — and get it wrong in either direction.
+     */
+    const [childRow] = await db
+      .select({ n: count() })
+      .from(programmeAreas)
+      .where(eq(programmeAreas.fieldId, id));
+    childCount = childRow?.n ?? 0;
+
     await db.transaction(async (tx) => {
       await tx
         .update(programmeFields)
@@ -247,6 +262,7 @@ export async function setProgrammeFieldArchivedAction(
             : "PROGRAMME_FIELD_RESTORED",
           entity: "programme_field",
           entityId: id,
+          metadata: { fields: childCount },
         },
         tx,
       );
@@ -263,10 +279,11 @@ export async function setProgrammeFieldArchivedAction(
   revalidatePath(PATH);
   revalidatePath("/trainings");
   revalidateTag("taxonomy", "max");
+  const fields = childCount === 1 ? "1 Programme Field" : `${childCount} Programme Fields`;
   return backTo(PATH, {
     notice: archived
-      ? "Archived. It stays on past trainings but is no longer offered on a new plan."
-      : "Restored — it is offered on new plans again.",
+      ? `Archived with its ${fields}. Past trainings keep them; a new plan no longer offers them.`
+      : `Restored, with the ${fields} that were still active under it.`,
   });
 }
 
@@ -286,9 +303,20 @@ export async function deleteProgrammeFieldAction(
       .select({ n: count() })
       .from(programmeAreas)
       .where(eq(programmeAreas.fieldId, id));
+    /*
+     * A training can name the area without naming a field inside it (older rows
+     * and the importer both left it that way). Deleting the area would blank that
+     * reference, which is the classification history the archive exists to keep.
+     */
+    const [used] = await db
+      .select({ n: count() })
+      .from(trainingSessions)
+      .where(eq(trainingSessions.programmeFieldId, id));
 
     if ((areas?.n ?? 0) > 0) {
       failure = `This Programme Area still contains ${areas?.n} Programme Field${areas?.n === 1 ? "" : "s"}. Move or delete those first, or archive the Programme Area instead.`;
+    } else if ((used?.n ?? 0) > 0) {
+      failure = `${used?.n} training${used?.n === 1 ? " is" : "s are"} filed under this Programme Area. Archive it instead — deleting would blank the classification on ${used?.n === 1 ? "that record" : "those records"}.`;
     } else {
       await db.transaction(async (tx) => {
         await tx.delete(programmeFields).where(eq(programmeFields.id, id));
@@ -457,23 +485,42 @@ export async function setProgrammeAreaArchivedAction(
   const anchor = fieldId ? `?field=${fieldId}` : "";
   let failure: string | null = null;
   try {
-    await db.transaction(async (tx) => {
-      await tx
-        .update(programmeAreas)
-        .set({ isArchived: archived, updatedAt: new Date() })
-        .where(eq(programmeAreas.id, id));
-      await logAudit(
-        {
-          actor: auth.actor,
-          action: archived
-            ? "PROGRAMME_AREA_ARCHIVED"
-            : "PROGRAMME_AREA_RESTORED",
-          entity: "programme_area",
-          entityId: id,
-        },
-        tx,
-      );
-    });
+    /*
+     * Two rows, one state. A field cannot be "active" inside an archived area —
+     * the pickers read the pair, so such a row would be a field that says it is
+     * available and is never offered. Restoring the area is the one way back, and
+     * it restores the fields that were not retired individually.
+     */
+    const [parent] = await db
+      .select({ name: programmeFields.name, isArchived: programmeFields.isArchived })
+      .from(programmeAreas)
+      .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
+      .where(eq(programmeAreas.id, id))
+      .limit(1);
+
+    if (!parent) {
+      failure = "That programme field could not be found.";
+    } else if (!archived && parent.isArchived) {
+      failure = `“${parent.name}” is archived, so nothing inside it can be available. Restore the Programme Area first.`;
+    } else {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(programmeAreas)
+          .set({ isArchived: archived, updatedAt: new Date() })
+          .where(eq(programmeAreas.id, id));
+        await logAudit(
+          {
+            actor: auth.actor,
+            action: archived
+              ? "PROGRAMME_AREA_ARCHIVED"
+              : "PROGRAMME_AREA_RESTORED",
+            entity: "programme_area",
+            entityId: id,
+          },
+          tx,
+        );
+      });
+    }
   } catch (error) {
     log.error({ event: "programme_area.archive_failed", err: String(error) });
     failure = failureMessage(
@@ -489,7 +536,7 @@ export async function setProgrammeAreaArchivedAction(
   return backTo(PATH + anchor, {
     notice: archived
       ? "Archived. Existing trainings keep it; new plans no longer offer it."
-      : "Restored.",
+      : "Restored — it is offered on new plans again.",
   });
 }
 
@@ -511,9 +558,15 @@ export async function deleteProgrammeAreaAction(
       .select({ n: count() })
       .from(trainingSessions)
       .where(eq(trainingSessions.programmeAreaId, id));
+    const [assigned] = await db
+      .select({ n: count() })
+      .from(areaFacilitators)
+      .where(eq(areaFacilitators.areaId, id));
 
     if ((used?.n ?? 0) > 0) {
-      failure = `${used?.n} training(s) are filed under this Programme Field. Archive it instead — deleting would orphan their records.`;
+      failure = `${used?.n} training${used?.n === 1 ? " is" : "s are"} filed under this Programme Field. Archive it instead — deleting would orphan ${used?.n === 1 ? "that record" : "those records"}.`;
+    } else if ((assigned?.n ?? 0) > 0) {
+      failure = `${assigned?.n} ${assigned?.n === 1 ? "person is" : "people are"} assigned to author in this Programme Field. Remove ${assigned?.n === 1 ? "that assignment" : "those assignments"}, or archive the field instead.`;
     } else {
       await db.transaction(async (tx) => {
         await tx.delete(programmeAreas).where(eq(programmeAreas.id, id));
