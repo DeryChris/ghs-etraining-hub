@@ -149,7 +149,14 @@ export function Dialog({
           // A click on the backdrop lands on the dialog element itself.
           if (event.target === ref.current) setOpen(false);
         }}
-        className={`overlay-panel ${panelFrame} overflow-hidden bg-surface p-0 text-ink backdrop:bg-ink/45 backdrop:backdrop-blur-[3px]`}
+        /*
+         * `text-start` is not decoration. A dialog is mounted where its trigger
+         * lives, so it inherits that container's text alignment — the row menu's
+         * overlays sit in `<td class="text-right">`, which right-aligned every
+         * label and hint inside them while the inputs stayed left. The panel
+         * states its own alignment so no ancestor can do that again.
+         */
+        className={`overlay-panel ${panelFrame} overflow-hidden bg-surface p-0 text-start text-ink backdrop:bg-ink/45 backdrop:backdrop-blur-[3px]`}
       >
         {open && (
           /*

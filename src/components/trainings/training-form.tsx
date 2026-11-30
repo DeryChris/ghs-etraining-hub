@@ -110,10 +110,18 @@ export function TrainingForm({
   const areas = useMemo(() => fields.find((field) => field.id === fieldId)?.areas ?? [], [fieldId, fields]);
   const region = useMemo(() => geography.find((row) => row.id === regionId), [geography, regionId]);
   const district = useMemo(() => region?.districts.find((row) => row.id === districtId), [region, districtId]);
-  const facilities = useMemo(
-    () => (district?.facilities ?? []).filter((facility) => facility.isActive),
-    [district],
-  );
+  /*
+   * Only active units are offered — a suspended facility must not be given to a
+   * new training. The venue this record already names is kept in the list even if
+   * it has since been suspended, otherwise opening an old record to correct its
+   * date would silently drop the venue on save.
+   */
+  const facilities = useMemo(() => {
+    const all = district?.facilities ?? [];
+    const active = all.filter((facility) => facility.isActive);
+    const current = all.find((facility) => facility.id === start.facilityId);
+    return current && !current.isActive ? [...active, current] : active;
+  }, [district, start.facilityId]);
 
   // A district can hold fifty units now that the whole establishment list is in
   // the database, most of them CHPS compounds. Once a sub-district is chosen its
@@ -380,7 +388,7 @@ export function TrainingForm({
                 ...facilityGroups.flatMap((group) =>
                   group.items.map((facility) => ({
                     value: facility.id,
-                    label: facility.name,
+                    label: facility.isActive ? facility.name : `${facility.name} (suspended)`,
                     group: group.label ?? undefined,
                   })),
                 ),

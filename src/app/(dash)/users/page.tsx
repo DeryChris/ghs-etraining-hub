@@ -355,7 +355,8 @@ npm run staff:status`}
                         {row.lastLoginAt ? "Successful sign-in" : `Added ${formatDate(row.createdAt)}`}
                       </p>
                     </td>
-                    <td className="px-4 py-4 text-right">
+                    {/* The buttons align with `justify-end`; `text-right` here would also cascade into the row's dialogs. */}
+                    <td className="px-4 py-4">
                       <div className="flex justify-end">
                         <UserRowActions
                           compact

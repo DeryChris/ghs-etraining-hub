@@ -531,6 +531,15 @@ function DetailsDialog({
   const facilityOptions = facilitiesFor(districtId || null, subDistrictId || null, facilities);
   /** Text left over from the payroll sheet: a clue, not a selection. */
   const unlinkedText = !posting.facilityId && facility ? facility : null;
+  /*
+   * The establishment list the page passes in holds *active* facilities only, so
+   * a person posted to a suspended one — every CHPS compound, for now — would open
+   * this form on an empty select and lose their posting on the next save. The
+   * current value stays in the list, labelled, until somebody chooses another.
+   */
+  const suspendedFacilityId = posting.facilityId && !facilities.some((row) => row.id === posting.facilityId)
+    ? posting.facilityId
+    : null;
 
   return (
     <Dialog
@@ -660,6 +669,9 @@ function DetailsDialog({
                   searchable={facilityOptions.length > 8}
                   options={[
                     { value: "", label: districtId ? "Not recorded" : "Choose a district first" },
+                    ...(suspendedFacilityId
+                      ? [{ value: suspendedFacilityId, label: `${facility ?? "Current facility"} (suspended)` }]
+                      : []),
                     ...facilityOptions.map((row) => ({ value: row.id, label: row.name })),
                   ]}
                   onChange={setFacilityId}
@@ -668,6 +680,12 @@ function DetailsDialog({
                   From the establishment list — this is what a facility filter, a notice and the district boundary
                   match on. Region follows the district: {region || "Upper West"}.
                 </p>
+                {suspendedFacilityId && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    This facility is suspended, so it is not offered for new records. It stays on this person’s record
+                    until you choose another place.
+                  </p>
+                )}
                 {unlinkedText && (
                   <p className="mt-1.5 rounded-control border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-ink">
                     The staff sheet records “{unlinkedText}”, which is not linked to the establishment list. Choose the
