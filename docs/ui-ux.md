@@ -149,7 +149,8 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
   cards: name, kind, capital, sub-district and facility counts, `Manage district →`, and a
   three-dot menu for view/edit/delete. Opening a district slides a right-side drawer over the
   page; adding or editing a sub-district or facility swaps the drawer body for one focused step
-  with a way back, rather than unfolding a form inside the page. Deletions are confirmed in the
+  with a way back, rather than unfolding a form inside the page; leaving a step you have typed in
+  asks once before discarding it. Deletions are confirmed in the
   overlay that will perform them and the server still refuses a district or region that has
   children. The other regional records in the database are shared reference data: they are
   filtered out of this page, never deleted to make it show one region (ADR‑0035).

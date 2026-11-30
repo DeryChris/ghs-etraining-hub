@@ -156,7 +156,7 @@ export function DistrictDrawer({
     >
       {({ close }) => (
         <div className="space-y-6">
-          {pane.kind !== "overview" && (
+          {(pane.kind === "toggle" || pane.kind === "remove") && (
             <button
               type="button"
               onClick={() => setPane({ kind: "overview" })}
@@ -503,8 +503,13 @@ function SubDistrictStep({
   onCancel: () => void;
 }) {
   const idPrefix = record ? `sub-${record.id}` : "sub-new";
+  const [dirty, setDirty] = useState(false);
   return (
-    <form action={record ? actions.updateSubDistrict : actions.createSubDistrict} className="space-y-4">
+    <form
+      action={record ? actions.updateSubDistrict : actions.createSubDistrict}
+      onInput={() => setDirty(true)}
+      className="space-y-4"
+    >
       {record && <input type="hidden" name="id" value={record.id} />}
       <input type="hidden" name="districtId" value={district.id} />
       <input type="hidden" name="regionId" value={regionId} />
@@ -530,7 +535,7 @@ function SubDistrictStep({
         />
         <p className={hintClass}>Spell it the way the district writes it — this is the name the rest of the app offers.</p>
       </div>
-      <StepButtons onCancel={onCancel} submitLabel={record ? "Save sub-district" : "Add sub-district"} />
+      <StepFooter dirty={dirty} onCancel={onCancel} submitLabel={record ? "Save sub-district" : "Add sub-district"} />
     </form>
   );
 }
@@ -549,8 +554,13 @@ function FacilityStep({
   onCancel: () => void;
 }) {
   const idPrefix = record ? `facility-${record.id}` : "facility-new";
+  const [dirty, setDirty] = useState(false);
   return (
-    <form action={record ? actions.updateFacility : actions.createFacility} className="space-y-4">
+    <form
+      action={record ? actions.updateFacility : actions.createFacility}
+      onInput={() => setDirty(true)}
+      className="space-y-4"
+    >
       {record && <input type="hidden" name="id" value={record.id} />}
       <input type="hidden" name="districtId" value={district.id} />
       <input type="hidden" name="regionId" value={regionId} />
@@ -590,6 +600,7 @@ function FacilityStep({
             name="type"
             defaultValue={record?.type ?? "HEALTH_CENTRE"}
             options={FACILITY_TYPES.map((type) => ({ value: type, label: FACILITY_TYPE_LABELS[type] }))}
+            onChange={() => setDirty(true)}
           />
         </div>
         <div>
@@ -604,6 +615,7 @@ function FacilityStep({
               value: ownership,
               label: FACILITY_OWNERSHIP_LABELS[ownership],
             }))}
+            onChange={() => setDirty(true)}
           />
         </div>
       </div>
@@ -618,6 +630,7 @@ function FacilityStep({
           defaultValue={record?.subDistrictId ?? ""}
           placeholder="— none —"
           options={[{ value: "", label: "— none —" }, ...district.subDistricts.map((sub) => ({ value: sub.id, label: sub.name }))]}
+          onChange={() => setDirty(true)}
         />
         <p className={hintClass}>
           {district.subDistricts.length === 0
@@ -626,7 +639,7 @@ function FacilityStep({
         </p>
       </div>
 
-      <StepButtons onCancel={onCancel} submitLabel={record ? "Save facility" : "Add facility"} />
+      <StepFooter dirty={dirty} onCancel={onCancel} submitLabel={record ? "Save facility" : "Add facility"} />
     </form>
   );
 }
@@ -665,11 +678,45 @@ function ConfirmStep({
   );
 }
 
-function StepButtons({ onCancel, submitLabel }: { onCancel: () => void; submitLabel: string }) {
+/**
+ * Save, or leave — but not by accident.
+ *
+ * A step is a real form: somebody may have typed a facility's name before
+ * deciding they are in the wrong district. Cancel therefore does not silently
+ * drop what they typed; it asks once, in place, and "Keep editing" puts them
+ * back in the field they were in.
+ */
+function StepFooter({
+  submitLabel,
+  dirty,
+  onCancel,
+}: {
+  submitLabel: string;
+  dirty: boolean;
+  onCancel: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+
+  if (asking) {
+    return (
+      <div className="space-y-2 rounded-control border border-warn/40 bg-warn/10 px-3 py-3">
+        <p className="text-sm font-medium text-ink">Leave without saving? What you typed here is not stored yet.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="danger" size="sm" onClick={onCancel}>
+            Discard changes
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setAsking(false)}>
+            Keep editing
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap gap-2 pt-1">
       <SubmitButton pendingLabel="Saving…">{submitLabel}</SubmitButton>
-      <Button type="button" variant="secondary" onClick={onCancel}>
+      <Button type="button" variant="secondary" onClick={() => (dirty ? setAsking(true) : onCancel())}>
         Cancel
       </Button>
     </div>
