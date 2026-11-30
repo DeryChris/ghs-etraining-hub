@@ -365,7 +365,26 @@ npm run staff:status`}
                           role={row.role}
                           region={row.region}
                           grade={row.grade}
-                          facility={row.facilityName ?? row.facility}
+                          facility={row.facility}
+                          /*
+                           * The posting ids are what the filters match on, so the
+                           * editor opens on them — and on the sub-district too,
+                           * which is what a row created before the establishment
+                           * selects existed never had.
+                           */
+                          posting={{
+                            districtId: row.districtId,
+                            subDistrictId: row.subDistrictId,
+                            facilityId: row.facilityId,
+                          }}
+                          districts={filterOptions.districts}
+                          subDistricts={filterOptions.subDistricts}
+                          facilities={filterOptions.facilities}
+                          lockedDistrict={
+                            scope.scoped && scope.districtId
+                              ? { id: scope.districtId, name: scopedDistrict ?? "Your district" }
+                              : null
+                          }
                           isActive={row.isActive}
                           isUnitHead={row.isUnitHead}
                           isSelf={isSelf}

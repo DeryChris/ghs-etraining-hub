@@ -48,7 +48,16 @@ afterEach(async () => {
   container.remove();
 });
 
-async function renderRow() {
+const districts = [{ id: "d-wa", name: "Wa Municipal" }];
+const subDistricts = [{ id: "s-wa", districtId: "d-wa", name: "Wa Central" }];
+const facilities = [{ id: "f-hosp", districtId: "d-wa", subDistrictId: "s-wa", name: "Wa Regional Hospital" }];
+
+async function renderRow(
+  overrides: {
+    facility?: string | null;
+    posting?: { districtId: string | null; subDistrictId: string | null; facilityId: string | null };
+  } = {},
+) {
   await act(async () =>
     root.render(
       <UserRowActions
@@ -59,7 +68,11 @@ async function renderRow() {
         role="LEARNER"
         region="Upper West"
         grade="Midwife"
-        facility="Wa Regional Hospital"
+        facility={overrides.facility === undefined ? "Wa Regional Hospital" : overrides.facility}
+        posting={overrides.posting}
+        districts={districts}
+        subDistricts={subDistricts}
+        facilities={facilities}
         isActive
         isUnitHead={false}
         isSelf={false}
@@ -95,6 +108,30 @@ describe("UserRowActions compact menu", () => {
     expect(dialog).not.toBeNull();
     // The panel only renders its contents while open, so the title proves it opened.
     expect(dialog?.textContent).toContain("Edit details");
+  });
+
+  it("edits the posting with the establishment lists, opened on today's place", async () => {
+    await renderRow({ posting: { districtId: "d-wa", subDistrictId: "s-wa", facilityId: "f-hosp" } });
+    await choose("View and edit details");
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    // The three ids are what the filters, the notices and the district boundary match on.
+    // A Select posts through a real (hidden) <select>, so that is where the value lives.
+    expect(dialog?.querySelector<HTMLSelectElement>('select[name="districtId"]')?.value).toBe("d-wa");
+    expect(dialog?.querySelector<HTMLSelectElement>('select[name="subDistrictId"]')?.value).toBe("s-wa");
+    expect(dialog?.querySelector<HTMLSelectElement>('select[name="facilityId"]')?.value).toBe("f-hosp");
+    // No free-text place field is left to type an unresolvable spelling into.
+    expect(dialog?.querySelector('input[name="facility"]')).toBeNull();
+    expect(dialog?.querySelector('input[name="region"]')).toBeNull();
+    expect(dialog?.textContent).toContain("Wa Municipal");
+  });
+
+  it("says out loud when the payroll text was never linked to a facility", async () => {
+    await renderRow({ facility: "Wa Regional Hospital", posting: { districtId: null, subDistrictId: null, facilityId: null } });
+    await choose("View and edit details");
+
+    expect(document.querySelector("dialog")?.textContent).toContain("not linked to the establishment list");
   });
 
   it("opens the password dialog when the menu item is chosen", async () => {

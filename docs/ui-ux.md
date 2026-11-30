@@ -125,7 +125,11 @@ Every primitive: `forwardRef`, no domain logic, no data fetching, keyboard opera
 * **Data tables (admin)** — server-side pagination with 25 rows per page, filters in the URL
   (shareable, back-button safe), a result count and inline row actions. `/users` is the reference:
   role, status and group filters; role changes, activation, password reset and access assignments
-  each return a result announced beside the affected row.
+  each return a result announced beside the affected row. Adding somebody and editing their posting
+  both use the same District → Sub-district → Facility selects from the establishment list — the
+  ids every filter, notice audience and district boundary matches on. A record whose place was
+  typed on the payroll sheet says so in the overlay ("not linked to the establishment list")
+  rather than offering a free-text box that would create another unresolvable spelling.
 * **Insights** — headline numbers first (`/insights`), then charts: weekly opens and downloads,
   Training Material versions filed per month by Programme Field, Training register records by their
   recorded start date, opens by Programme Field, and published Training Materials by type. Training
