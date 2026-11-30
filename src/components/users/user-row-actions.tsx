@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Check, Copy, KeyRound, Loader2, MoreHorizontal, Settings2, UserPen } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, Settings2, UserPen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import { hintClass, inputClass, labelClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -140,21 +141,13 @@ export function UserRowActions({
   }
 
   return (
-    <details className="relative inline-block text-left">
-      <summary
-        aria-label={`Account actions for ${fullName}`}
-        className="inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-ink-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
-      >
-        <MoreHorizontal className="h-4 w-4" aria-hidden />
-      </summary>
-      <div className="absolute right-0 z-30 mt-1 w-60 space-y-1 rounded-card border border-hairline bg-surface p-1.5 shadow-panel">
-        <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">{actions}</div>
-        <div className="my-1 border-t border-hairline" />
-        <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">
-          <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} />
-        </div>
+    <RowMenu label={`Account actions for ${fullName}`}>
+      <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">{actions}</div>
+      <div className="my-1 border-t border-hairline" />
+      <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">
+        <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} />
       </div>
-    </details>
+    </RowMenu>
   );
 }
 

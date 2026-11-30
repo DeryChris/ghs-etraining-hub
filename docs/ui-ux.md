@@ -218,3 +218,26 @@ of a number is not a number.
   (use a skeleton instead).
 * Charts animate once, 400 ms, from 0 to value, and are replaced by a static table when
   `dataSaver` is on.
+
+## 8. Containers adapt to their content
+
+A container is a frame around content, not a viewport with a fixed size. Two rules,
+both learned from the staff directory's first table:
+
+* **No fixed height on a table, list or card that holds records.** A `max-h` either
+  scrolls a page of results into a letterbox or clips the last row. Let the page grow;
+  the document already scrolls. Bounded heights are reserved for regions that are
+  genuinely viewports — a notification drawer, a dropdown list, a file preview,
+  a picker with hundreds of options — and those regions scroll on their own.
+* **No fixed pixel width on a table.** `min-w-[980px]` forces a horizontal scrollbar
+  on a laptop that had room for the columns, because the number was chosen for a
+  different screen. Tables take the width they are given (`w-full min-w-full`), cells
+  wrap or truncate, and narrow screens drop secondary columns into the row's primary
+  cell instead of scrolling sideways.
+
+Overlays obey the same logic: a menu or dialog must not be rendered *inside* a
+scrolling or clipped box, or it will be cut off by it. Menus portal to the document
+body and position against their trigger (`components/ui/row-menu.tsx`); dialogs use
+the native top layer (`components/ui/dialog.tsx`). `TableShell` is the wrapper a data
+table lives in, and `src/lib/table-layout.test.ts` fails the build if a table grows a
+fixed width or height again.
