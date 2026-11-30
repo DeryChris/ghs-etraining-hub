@@ -1,18 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Bell, BellRing, CheckCheck, X } from "lucide-react";
+import { ArrowRight, Bell, BellRing, CheckCheck } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/lib/server/actions/notifications";
 
 /**
- * The bell, and what it pulls down.
+ * The bell, and what it opens.
  *
- * A drawer rather than a page: most notices are one sentence long, and making
+ * A panel rather than a page: most notices are one sentence long, and making
  * somebody leave the screen they are reading to find that out is the reason
  * notification counts get ignored. Everything here is also on `/notifications`,
- * which is one click away in the footer of the panel — the drawer is a shortcut,
- * never the only route.
+ * which is one click away in the footer of the panel — this is a shortcut, never
+ * the only route.
+ *
+ * It is a centred dialog like every other overlay in the product. It used to be a
+ * panel anchored under the bell in the top-right corner, which is where a list of
+ * things that need reading is easiest to miss — and being anchored meant it could
+ * be clipped by the header and pushed off a narrow screen.
  */
 
 export interface DrawerNotice {
@@ -67,87 +72,48 @@ function when(iso: string): string {
 }
 
 export function NotificationBell({ items, unread }: { items: DrawerNotice[]; unread: number }) {
-  const [open, setOpen] = useState(false);
-  const wrapper = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-
-  // Escape and outside-click close it; focus returns to the bell so keyboard
-  // users are not dropped at the top of the page.
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    function onPointer(event: PointerEvent) {
-      if (wrapper.current && !wrapper.current.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
-  }, [open]);
-
   return (
-    <div ref={wrapper} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-controls="notification-drawer"
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-        className={`relative inline-flex h-11 w-11 items-center justify-center rounded-control border bg-surface transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-          open ? "border-primary/60 text-ink" : "border-hairline text-ink-muted hover:border-primary/40 hover:text-ink"
-        }`}
-      >
-        {unread > 0 ? <BellRing className="h-4 w-4" aria-hidden /> : <Bell className="h-4 w-4" aria-hidden />}
-        {unread > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-5 rounded-[var(--radius-pill)] bg-primary px-1 text-center text-[10px] font-bold leading-5 text-primary-ink ring-2 ring-canvas">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div
-          ref={panel}
-          id="notification-drawer"
-          role="dialog"
-          aria-label="Notifications"
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(92vw,25rem)] overflow-hidden rounded-card border border-hairline bg-surface shadow-lift"
+    <Dialog
+      size="md"
+      title="Notifications"
+      description={
+        unread > 0
+          ? `${unread} unread notice${unread === 1 ? "" : "s"}. Opening one marks it read.`
+          : "Everything here has been read."
+      }
+      trigger={({ open }) => (
+        <button
+          type="button"
+          onClick={open}
+          aria-haspopup="dialog"
+          aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+          className="relative inline-flex h-11 w-11 items-center justify-center rounded-control border border-hairline bg-surface text-ink-muted transition-colors hover:border-primary/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-ink">Notifications</h2>
-              {unread > 0 && (
-                <span className="rounded-[var(--radius-pill)] bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-ink">
-                  {unread} new
-                </span>
-              )}
+          {unread > 0 ? <BellRing className="h-4 w-4" aria-hidden /> : <Bell className="h-4 w-4" aria-hidden />}
+          {unread > 0 && (
+            <span className="absolute -right-1 -top-1 min-w-5 rounded-[var(--radius-pill)] bg-primary px-1 text-center text-[10px] font-bold leading-5 text-primary-ink ring-2 ring-canvas">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </button>
+      )}
+      bodyClassName="overlay-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-0"
+    >
+      {({ close }) => (
+        <div>
+          {unread > 0 && (
+            <div className="flex items-center justify-end border-b border-hairline px-4 py-2">
+              <form action={markAllNotificationsReadAction}>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-control px-2 py-1.5 text-[11px] font-semibold text-ink-muted hover:bg-surface-2 hover:text-ink"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden />
+                  Mark all read
+                </button>
+              </form>
             </div>
-            <div className="flex items-center gap-1">
-              {unread > 0 && (
-                <form action={markAllNotificationsReadAction}>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-control px-2 py-1.5 text-[11px] font-semibold text-ink-muted hover:bg-surface-2 hover:text-ink"
-                  >
-                    <CheckCheck className="h-3.5 w-3.5" aria-hidden />
-                    Mark all read
-                  </button>
-                </form>
-              )}
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close notifications"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-muted hover:bg-surface-2 hover:text-ink"
-              >
-                <X className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
-          </div>
+          )}
 
           {items.length === 0 ? (
             <div className="px-5 py-10 text-center">
@@ -158,13 +124,13 @@ export function NotificationBell({ items, unread }: { items: DrawerNotice[]; unr
               </p>
             </div>
           ) : (
-            <ul className="max-h-[min(60vh,26rem)] divide-y divide-hairline overflow-y-auto overscroll-contain">
+            <ul className="divide-y divide-hairline">
               {items.map((notice) => (
                 <li key={notice.id}>
                   <Link
                     href={notice.linkUrl ?? "/notifications"}
                     onClick={() => {
-                      setOpen(false);
+                      close();
                       // Opening it is reading it; no second gesture required.
                       if (!notice.isRead) void markNotificationReadAction(notice.id);
                     }}
@@ -206,7 +172,7 @@ export function NotificationBell({ items, unread }: { items: DrawerNotice[]; unr
 
           <Link
             href="/notifications"
-            onClick={() => setOpen(false)}
+            onClick={() => close()}
             className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-3 text-sm font-semibold text-primary hover:bg-surface-2"
           >
             Open all notifications
@@ -214,6 +180,6 @@ export function NotificationBell({ items, unread }: { items: DrawerNotice[]; unr
           </Link>
         </div>
       )}
-    </div>
+    </Dialog>
   );
 }

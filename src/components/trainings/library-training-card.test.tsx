@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 describe("the Library training preview", () => {
-  it("opens as a selected, fullscreen-capable drawer and returns to the card on close", async () => {
+  it("opens as a centred, fullscreen-capable panel and returns to the card on close", async () => {
     act(() =>
       root.render(
         <LibraryTrainingCard trainingId="training-1" href="/trainings/training-1?from=library">
@@ -69,7 +69,9 @@ describe("the Library training preview", () => {
     });
 
     const dialog = container.querySelector<HTMLDialogElement>("dialog");
-    expect(dialog?.classList.contains("overlay-panel-drawer")).toBe(true);
+    // Centred on the page: `m-auto` in a native dialog, never anchored to an edge.
+    expect(dialog?.classList.contains("overlay-panel")).toBe(true);
+    expect(dialog?.className).toContain("m-auto");
     expect(dialog?.classList.contains("overlay-panel-filled")).toBe(false);
     expect(dialog?.open).toBe(true);
     expect(trigger?.getAttribute("aria-expanded")).toBe("true");
