@@ -29,6 +29,16 @@ const MARGIN = 8;
 export function RowMenu({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  /*
+   * A menu opened inside a modal belongs *inside* that modal.
+   *
+   * `<dialog>` is rendered in the browser's top layer, and nothing portalled to
+   * `document.body` can paint above it — not even `z-[60]`. A row menu in the
+   * district drawer would therefore open underneath the panel that asked for it
+   * and look like a button that does nothing. Inside a dialog the portal target
+   * is the dialog itself; everywhere else it stays the document body.
+   */
+  const [mount, setMount] = useState<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -42,6 +52,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
       Math.max(MARGIN, window.innerWidth - MENU_WIDTH - MARGIN),
     );
     setPosition({ top: rect.bottom + GAP, left });
+    setMount(trigger.closest<HTMLElement>("dialog") ?? document.body);
     setOpen(true);
   }, []);
 
@@ -112,6 +123,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
 
       {open &&
         position &&
+        mount &&
         createPortal(
           <div
             ref={menuRef}
@@ -126,7 +138,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
           >
             {children}
           </div>,
-          document.body,
+          mount,
         )}
     </>
   );

@@ -14,11 +14,8 @@ import {
   trainingSessions,
   users,
 } from "@/db/schema";
-import type {
-  DistrictKind,
-  FacilityOwnership,
-  FacilityType,
-} from "@/lib/labels";
+import type { GeographyRegion } from "@/lib/geography";
+import { isLiveRegion } from "@/lib/ghs-constants";
 
 /*
  * Reference data for the administration surfaces and pickers. The stored
@@ -244,35 +241,18 @@ export const listProgrammeFieldOptions = unstable_cache(loadProgrammeFieldOption
 
 /* ── Geography ──────────────────────────────────────────────────────────── */
 
-export interface GeographyFacility {
-  id: string;
-  name: string;
-  type: FacilityType;
-  ownership: FacilityOwnership;
-  isActive: boolean;
-  subDistrictId: string | null;
-}
-
-export interface GeographySubDistrict {
-  id: string;
-  name: string;
-}
-
-export interface GeographyDistrict {
-  id: string;
-  name: string;
-  kind: DistrictKind;
-  capital: string | null;
-  subDistricts: GeographySubDistrict[];
-  facilities: GeographyFacility[];
-}
-
-export interface GeographyRegion {
-  id: string;
-  code: string;
-  name: string;
-  districts: GeographyDistrict[];
-}
+/*
+ * The tree's shape belongs to `@/lib/geography` — it is plain data, and the
+ * client components that draw a district card and its drawer need it without
+ * pulling a `server-only` module into the browser. Re-exported here so the two
+ * administration pages keep one import.
+ */
+export type {
+  GeographyDistrict,
+  GeographyFacility,
+  GeographyRegion,
+  GeographySubDistrict,
+} from "@/lib/geography";
 
 /**
  * The whole reference geography, ordered for display. Regions with no districts
@@ -334,17 +314,36 @@ export const listGeography = unstable_cache(loadGeography, ["geography-tree"], {
 });
 
 /**
+ * The geography the platform actually operates in.
+ *
+ * The database holds the national set of regions because it is shared reference
+ * data — staff rows, trainings and facilities already point at it, and the seed
+ * writes all of it. The administration page serves the Upper West Region, so it
+ * reads this instead: the live region and everything under it, and nothing else.
+ *
+ * This is a *read* filter. It never deletes, renames or detaches a record, and
+ * the half-minute cache is the same one the rest of the tree uses.
+ */
+export async function listLiveGeography(): Promise<GeographyRegion[]> {
+  const all = await listGeography();
+  return all.filter((region) => isLiveRegion(region.code, region.name));
+}
+
+/**
  * The same tree, cut down to one district.
  *
  * A district officer's page is their district and nothing above or beside it:
  * one region, one district, its sub-districts and its facilities. Filtering the
- * cached national tree costs nothing extra, and keeping one loader means the
- * shape the page renders cannot drift between the two callers. A session with no
- * district gets an empty tree, which the page says out loud.
+ * cached tree costs nothing extra, and keeping one loader means the shape the
+ * page renders cannot drift between the two callers. A session with no district
+ * gets an empty tree, which the page says out loud.
+ *
+ * Restricted to the live region as well: an officer's own district belongs to
+ * Upper West, and a stale cross-region row must not appear on their page.
  */
-export async function listGeographyForDistrict(districtId: string | null): Promise<GeographyRegion[]> {
+export async function listLiveGeographyForDistrict(districtId: string | null): Promise<GeographyRegion[]> {
   if (!districtId) return [];
-  const all = await listGeography();
+  const all = await listLiveGeography();
   return all
     .map((region) => ({ ...region, districts: region.districts.filter((district) => district.id === districtId) }))
     .filter((region) => region.districts.length > 0);

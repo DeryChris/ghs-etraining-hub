@@ -308,6 +308,45 @@ export async function createSubDistrictAction(formData: FormData): Promise<void>
   });
 }
 
+/**
+ * Renaming a sub-district.
+ *
+ * Only the name moves. The parent district is taken from the drawer the form was
+ * opened in and checked against the row on the server, so a sub-district cannot
+ * be reassigned to another district through an edit — facilities keep pointing
+ * at it by id either way, and nothing is detached.
+ */
+export async function updateSubDistrictAction(formData: FormData): Promise<void> {
+  const id = field(formData, "id");
+  const parsed = subDistrictInput.safeParse({
+    districtId: field(formData, "districtId"),
+    name: field(formData, "name"),
+  });
+  if (!id) return backTo(PATH, { error: "That sub-district could not be found." });
+  if (!parsed.success) return backTo(PATH, { error: parsed.error.issues[0]?.message ?? "Check the details." });
+
+  const regionId = field(formData, "regionId");
+  const back = regionId ? `${PATH}?region=${regionId}&district=${parsed.data.districtId}` : PATH;
+
+  return manage("sub_district.update", back, `Saved ${parsed.data.name}.`, async (actor, scope) => {
+    const outside = outsideDistrict(scope, parsed.data.districtId) ?? outsideDistrict(scope, await districtOfSubDistrict(id));
+    if (outside) return outside;
+    await db.transaction(async (tx) => {
+      await tx.update(subDistricts).set({ name: parsed.data.name }).where(eq(subDistricts.id, id));
+      await logAudit(
+        {
+          actor,
+          action: "SUB_DISTRICT_UPDATED",
+          entity: "sub_district",
+          entityId: id,
+          metadata: { name: parsed.data.name, districtId: parsed.data.districtId },
+        },
+        tx,
+      );
+    });
+  });
+}
+
 export async function deleteSubDistrictAction(formData: FormData): Promise<void> {
   const id = field(formData, "id");
   const regionId = field(formData, "regionId");
