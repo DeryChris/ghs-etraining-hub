@@ -1,7 +1,15 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/index";
-import { areaFacilitators, districts, facilities, fieldFacilitators, regions, users } from "@/db/schema";
+import {
+  areaFacilitators,
+  districts,
+  facilities,
+  fieldFacilitators,
+  regions,
+  subDistricts,
+  users,
+} from "@/db/schema";
 import { LIVE_REGION } from "@/lib/ghs-constants";
 import type { Role, StaffRole } from "@/lib/rbac/capabilities";
 import { districtUserFilter, type DistrictScope } from "@/lib/server/district-scope";
@@ -161,7 +169,8 @@ export async function listDirectory(input: DirectoryFilters & { page?: number })
 
 export interface DirectoryFilterOptions {
   districts: { id: string; name: string }[];
-  facilities: { id: string; name: string; districtName: string | null }[];
+  facilities: { id: string; name: string; districtName: string | null; districtId: string; subDistrictId: string | null }[];
+  subDistricts: { id: string; name: string; districtId: string }[];
 }
 
 /**
@@ -172,7 +181,7 @@ export interface DirectoryFilterOptions {
  * correctly to nobody — the panel says so rather than hiding the choice.
  */
 export async function getDirectoryFilterOptions(scope?: DistrictScope): Promise<DirectoryFilterOptions> {
-  const [districtRows, facilityRows] = await Promise.all([
+  const [districtRows, facilityRows, subDistrictRows] = await Promise.all([
     db
       .select({ id: districts.id, name: districts.name })
       .from(districts)
@@ -185,7 +194,13 @@ export async function getDirectoryFilterOptions(scope?: DistrictScope): Promise<
       )
       .orderBy(asc(districts.name)),
     db
-      .select({ id: facilities.id, name: facilities.name, districtName: districts.name })
+      .select({
+        id: facilities.id,
+        name: facilities.name,
+        districtName: districts.name,
+        districtId: facilities.districtId,
+        subDistrictId: facilities.subDistrictId,
+      })
       .from(facilities)
       .innerJoin(districts, eq(districts.id, facilities.districtId))
       .innerJoin(regions, eq(regions.id, districts.regionId))
@@ -198,9 +213,21 @@ export async function getDirectoryFilterOptions(scope?: DistrictScope): Promise<
       )
       .orderBy(asc(districts.name), asc(facilities.name))
       .limit(600),
+    db
+      .select({ id: subDistricts.id, name: subDistricts.name, districtId: subDistricts.districtId })
+      .from(subDistricts)
+      .innerJoin(districts, eq(districts.id, subDistricts.districtId))
+      .innerJoin(regions, eq(regions.id, districts.regionId))
+      .where(
+        and(
+          eq(regions.code, LIVE_REGION.code),
+          scope?.scoped && scope.districtId ? eq(subDistricts.districtId, scope.districtId) : undefined,
+        ),
+      )
+      .orderBy(asc(districts.name), asc(subDistricts.name)),
   ]);
 
-  return { districts: districtRows, facilities: facilityRows };
+  return { districts: districtRows, facilities: facilityRows, subDistricts: subDistrictRows };
 }
 
 export interface DirectorySummary {
