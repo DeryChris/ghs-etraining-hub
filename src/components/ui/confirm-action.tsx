@@ -29,10 +29,12 @@ export function ConfirmAction({
   buttonSize = "sm",
   icon,
   className,
+  open,
+  onOpenChange,
   children,
 }: {
-  /** The words on the button that opens the panel. */
-  label: ReactNode;
+  /** The words on the button that opens the panel. Unused when `trigger` is given. */
+  label?: ReactNode;
   title: string;
   description: string;
   confirmLabel: string;
@@ -43,6 +45,9 @@ export function ConfirmAction({
   buttonSize?: ButtonSize;
   icon?: ReactNode;
   className?: string;
+  /** Controlled mode, opened from a row menu. See `ActionDialog`. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Extra content under the description: a warning, a count, a list. */
   children?: ReactNode;
 }) {
@@ -53,12 +58,22 @@ export function ConfirmAction({
       size="sm"
       title={title}
       description={description}
-      trigger={({ open }) => (
-        <button type="button" onClick={open} className={cn(buttonClass({ variant, size: buttonSize }), className)}>
-          {icon}
-          {label}
-        </button>
-      )}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={
+        open === undefined
+          ? ({ open: openPanel }) => (
+              <button
+                type="button"
+                onClick={openPanel}
+                className={cn(buttonClass({ variant, size: buttonSize }), className)}
+              >
+                {icon}
+                {label}
+              </button>
+            )
+          : undefined
+      }
     >
       {({ close }) => (
         <form

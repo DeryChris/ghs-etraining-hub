@@ -24,8 +24,22 @@ export function Dialog({
   presentation = "modal",
   bodyClassName,
   onClosed,
+  open: controlledOpen,
+  onOpenChange,
 }: {
-  trigger: (props: { open: () => void; expanded: boolean }) => ReactNode;
+  /**
+   * Holds the button that opens the panel, and is handed the opener. Omit it when
+   * the panel is opened from somewhere else and controlled with `open`.
+   */
+  trigger?: (props: { open: () => void; expanded: boolean }) => ReactNode;
+  /**
+   * Controlled mode, for a panel opened by something outside it — an item in a
+   * row menu, say. The menu must not *own* the panel (it unmounts on click, and
+   * the panel would go with it), so the card holds the state and the panel is
+   * rendered beside it.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   description?: string;
   children: ReactNode | ((props: { close: () => void }) => ReactNode);
@@ -45,7 +59,12 @@ export function Dialog({
   onClosed?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
   const [fullscreen, setFullscreen] = useState(false);
   /**
    * Browser full screen is not available everywhere — iOS Safari has no
@@ -133,7 +152,7 @@ export function Dialog({
 
   return (
     <>
-      {trigger({ open: () => setOpen(true), expanded: open })}
+      {trigger?.({ open: () => setOpen(true), expanded: open })}
 
       <dialog
         ref={ref}

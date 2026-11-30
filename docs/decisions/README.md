@@ -394,3 +394,15 @@ region's tree and never a national total. District HR keeps their own district
 under the same filter (ADR‑0032). Management — districts, sub-districts,
 facilities — happens in overlays opened from the district cards, and the server
 actions are unchanged.
+
+## ADR‑0036 — Archived is a property of the parent and the child together
+
+Archiving a Programme Area does not rewrite its Programme Fields. Their state is
+derived from the pair on every read, so an archived area takes its fields out of
+the training form with it and a restore returns exactly the fields that were not
+archived on their own. The alternative — cascading `is_archived` to the children —
+cannot tell a child it archived from one retired years earlier, and either
+resurrects retired fields or leaves active fields inside an archived parent. The
+server re-checks the pair on create and on any edit that changes a classification,
+and refuses to restore a field whose area is archived. See
+`0036-programme-archive-is-a-pair.md`.
