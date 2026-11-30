@@ -267,7 +267,13 @@ export function ClassificationDirectory({
           )}
         </div>
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        /*
+         * `items-start` is the whole point of the two-column layout being
+         * readable: grid items stretch to the tallest card in the row by default,
+         * so opening one card drew a tall empty box beside it that looked like its
+         * neighbour had expanded too. Each card is now exactly as tall as it is.
+         */
+        <ul className="grid items-start gap-4 lg:grid-cols-2">
           {view.entries.map((entry) => {
             const isOpen = expanded[entry.area.id] ?? entry.open;
             return (
@@ -317,7 +323,7 @@ function AreaCard({
   return (
     <article
       id={`area-${area.id}`}
-      className={`h-full rounded-card border bg-surface shadow-panel ${
+      className={`rounded-card border bg-surface shadow-panel ${
         entry.areaMatched ? "border-primary/50" : "border-hairline"
       }`}
     >

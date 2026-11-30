@@ -59,13 +59,19 @@ function OverviewCards({ overview }: { overview: ClassificationOverview }) {
       note: overview.archivedFields > 0 ? `${overview.archivedFields} archived` : "in the areas above",
     },
     {
+      /*
+       * The count of training records, not of classifications: the question this
+       * card answers is "how many trainings are there". How many of them carry a
+       * classification is the note, because a record imported from an old plan can
+       * have none — and that is worth seeing rather than hiding in a bigger number.
+       */
       icon: GraduationCap,
-      value: overview.classifiedTrainings,
-      label: "Trainings classified",
+      value: overview.trainings,
+      label: "Trainings",
       note:
-        overview.directTrainings > 0
-          ? `${overview.directTrainings} on an area itself`
-          : `${overview.areasWithTrainings} areas in use`,
+        overview.classifiedTrainings === overview.trainings
+          ? "all classified"
+          : `${overview.classifiedTrainings} classified`,
     },
     {
       icon: Archive,
