@@ -13,6 +13,13 @@ import { createUserAction, type UserActionState } from "@/lib/server/actions/use
 import { STAFF_ROLE_HINTS, STAFF_ROLE_LABELS } from "@/lib/labels";
 import { STAFF_ROLE_VALUES, type StaffRole } from "@/lib/rbac/capabilities";
 import { GHS_REGIONS, isLiveRegion } from "@/lib/ghs-constants";
+import {
+  facilitiesFor,
+  subDistrictsFor,
+  type PostingDistrict,
+  type PostingFacility,
+  type PostingSubDistrict,
+} from "@/lib/posting";
 
 const INITIAL: UserActionState = { ok: false, message: null };
 
@@ -36,9 +43,29 @@ const REGIONS: readonly string[] = GHS_REGIONS.filter((name) => isLiveRegion(nul
  *
  * The employee number is asked for as the payroll list prints it — plain digits.
  */
-export function CreateUserForm({ roles = STAFF_ROLE_VALUES }: { roles?: readonly StaffRole[] } = {}) {
+export function CreateUserForm({
+  roles = STAFF_ROLE_VALUES,
+  districts = [],
+  subDistricts = [],
+  facilities = [],
+  lockedDistrict,
+}: {
+  roles?: readonly StaffRole[];
+  /** The establishment list, already narrowed to the caller's scope by the page. */
+  districts?: readonly PostingDistrict[];
+  subDistricts?: readonly PostingSubDistrict[];
+  facilities?: readonly PostingFacility[];
+  /** A district officer files people in their own district; the choice is fixed. */
+  lockedDistrict?: { id: string; name: string } | null;
+} = {}) {
   const [state, formAction, pending] = useActionState(createUserAction, INITIAL);
   const [role, setRole] = useState<StaffRole>("LEARNER");
+  const [districtId, setDistrictId] = useState<string>(lockedDistrict?.id ?? "");
+  const [subDistrictId, setSubDistrictId] = useState<string>("");
+  const [facilityId, setFacilityId] = useState<string>("");
+
+  const subDistrictOptions = subDistrictsFor(districtId || null, subDistricts);
+  const facilityOptions = facilitiesFor(districtId || null, subDistrictId || null, facilities);
 
   return (
     <Dialog
@@ -175,10 +202,82 @@ export function CreateUserForm({ roles = STAFF_ROLE_VALUES }: { roles?: readonly
                       <input id="new-grade" name="grade" placeholder="Nurse, Midwife, Pharmacist…" className={inputClass} />
                     </div>
                     <div>
-                      <label htmlFor="new-facility" className={labelClass}>
-                        Facility
+                      <label htmlFor="new-district" className={labelClass}>
+                        District
                       </label>
-                      <input id="new-facility" name="facility" className={inputClass} />
+                      {lockedDistrict ? (
+                        <>
+                          <p className="rounded-control border border-hairline bg-surface-2 px-3 py-2 text-sm text-ink">
+                            {lockedDistrict.name}
+                          </p>
+                          <input type="hidden" name="districtId" value={lockedDistrict.id} />
+                          <p className={hintClass}>Your district is enforced on the server.</p>
+                        </>
+                      ) : (
+                        <>
+                          <Select
+                            id="new-district"
+                            name="districtId"
+                            value={districtId}
+                            placeholder="Not recorded"
+                            options={[
+                              { value: "", label: "Not recorded" },
+                              ...districts.map((district) => ({ value: district.id, label: district.name })),
+                            ]}
+                            onChange={(next) => {
+                              setDistrictId(next);
+                              // A sub-district and facility belong to a district; changing it clears both.
+                              setSubDistrictId("");
+                              setFacilityId("");
+                            }}
+                          />
+                          <p className={hintClass}>The district boundary a notice or filter matches on.</p>
+                        </>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="new-sub-district" className={labelClass}>
+                        Sub-district
+                      </label>
+                      <Select
+                        id="new-sub-district"
+                        name="subDistrictId"
+                        value={subDistrictId}
+                        placeholder={districtId ? "Not recorded" : "Choose a district first"}
+                        disabled={!districtId || subDistrictOptions.length === 0}
+                        options={[
+                          { value: "", label: districtId ? "Not recorded" : "Choose a district first" },
+                          ...subDistrictOptions.map((row) => ({ value: row.id, label: row.name })),
+                        ]}
+                        onChange={(next) => {
+                          setSubDistrictId(next);
+                          // The facility may sit outside the new sub-district.
+                          setFacilityId("");
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label htmlFor="new-facility" className={labelClass}>
+                        Facility or unit
+                      </label>
+                      <Select
+                        id="new-facility"
+                        name="facilityId"
+                        value={facilityId}
+                        placeholder={districtId ? "Not recorded" : "Choose a district first"}
+                        disabled={!districtId || facilityOptions.length === 0}
+                        options={[
+                          { value: "", label: districtId ? "Not recorded" : "Choose a district first" },
+                          ...facilityOptions.map((row) => ({ value: row.id, label: row.name })),
+                        ]}
+                        onChange={setFacilityId}
+                      />
+                      <p className={hintClass}>
+                        From the establishment list, so a filter or a notice addressed to this facility finds them.
+                        {districtId && facilityOptions.length === 0
+                          ? " No facility in this list matches that district and sub-district."
+                          : ""}
+                      </p>
                     </div>
                   </div>,
                 ]}

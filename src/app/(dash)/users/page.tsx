@@ -239,7 +239,17 @@ export default async function UsersPage({
           <span className="hidden text-xs font-semibold text-ink-muted group-open:inline">Close</span>
         </summary>
         <div className="border-t border-hairline px-5 py-5">
-          <CreateUserForm roles={assignable} />
+          <CreateUserForm
+            roles={assignable}
+            districts={filterOptions.districts}
+            subDistricts={filterOptions.subDistricts}
+            facilities={filterOptions.facilities}
+            lockedDistrict={
+              scope.scoped && scope.districtId
+                ? { id: scope.districtId, name: scopedDistrict ?? "Your district" }
+                : null
+            }
+          />
         </div>
       </details>
 

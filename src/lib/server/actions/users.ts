@@ -4,7 +4,16 @@ import { revalidatePath } from "next/cache";
 import { and, count, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/index";
-import { areaFacilitators, fieldFacilitators, sessions, users } from "@/db/schema";
+import {
+  areaFacilitators,
+  districts,
+  facilities,
+  fieldFacilitators,
+  regions,
+  sessions,
+  subDistricts,
+  users,
+} from "@/db/schema";
 import { field } from "@/lib/schemas/authoring";
 import { logAudit } from "@/lib/server/audit";
 import { log } from "@/lib/server/logger";
@@ -13,6 +22,7 @@ import { districtName, districtScopeOf, NO_DISTRICT_MESSAGE } from "@/lib/server
 import { canAssignRole, isDistrictScoped } from "@/lib/rbac/capabilities";
 import { countWaitingFor } from "@/lib/server/review-scope";
 import { notifyAccount } from "@/lib/server/notify";
+import { LIVE_REGION } from "@/lib/ghs-constants";
 import { canonicalStaffId, isValidStaffId, sameStaffId } from "@/lib/staff-id";
 import { staffIdMatches } from "@/lib/server/staff-id-sql";
 import { roleForStaffRole, staffRoleOf, STAFF_ROLE_VALUES } from "@/lib/rbac/capabilities";
@@ -89,8 +99,100 @@ const createInput = z
     grade: optionalText(80),
     facility: optionalText(160),
     phone: optionalText(40),
+    /** Chosen from the establishment list; resolved and checked before the row is written. */
+    districtId: z.string().uuid().optional().or(z.literal("").transform(() => undefined)),
+    subDistrictId: z.string().uuid().optional().or(z.literal("").transform(() => undefined)),
+    facilityId: z.string().uuid().optional().or(z.literal("").transform(() => undefined)),
   })
   .strict();
+
+function trimmedOrNull(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Turn the three chosen ids into the rows they name, or say why they cannot be.
+ *
+ * Runs inside the action rather than the form, because a select is a suggestion
+ * and a posted id is not proof: every row is read back, the region is checked and
+ * the parts are checked against each other. The names written onto the staff
+ * record come from these rows, so the free-text columns and the foreign keys can
+ * never disagree.
+ */
+async function resolvePosting(input: {
+  districtId: string | null;
+  subDistrictId: string | null;
+  facilityId: string | null;
+  facilityName: string | null;
+}): Promise<
+  | { ok: true; districtId: string | null; districtName: string | null; subDistrictId: string | null; subDistrictName: string | null; facilityId: string | null; facilityName: string | null }
+  | { ok: false; message: string }
+> {
+  if (!input.districtId && !input.subDistrictId && !input.facilityId) {
+    /* No posting recorded: honest, and most payroll rows look like this. */
+    return {
+      ok: true,
+      districtId: null,
+      districtName: null,
+      subDistrictId: null,
+      subDistrictName: null,
+      facilityId: null,
+      facilityName: input.facilityName,
+    };
+  }
+
+  if (!input.districtId) return { ok: false, message: "Choose the district first — a sub-district or facility belongs to one." };
+
+  const [district] = await db
+    .select({ id: districts.id, name: districts.name })
+    .from(districts)
+    .innerJoin(regions, eq(regions.id, districts.regionId))
+    .where(and(eq(districts.id, input.districtId), eq(regions.code, LIVE_REGION.code)))
+    .limit(1);
+  if (!district) return { ok: false, message: "That district is not part of the Upper West service area." };
+
+  let subDistrict: { id: string; name: string; districtId: string } | null = null;
+  if (input.subDistrictId) {
+    const [row] = await db
+      .select({ id: subDistricts.id, name: subDistricts.name, districtId: subDistricts.districtId })
+      .from(subDistricts)
+      .where(eq(subDistricts.id, input.subDistrictId))
+      .limit(1);
+    if (!row) return { ok: false, message: "That sub-district is not in the establishment list." };
+    if (row.districtId !== district.id) return { ok: false, message: "That sub-district belongs to a different district." };
+    subDistrict = row;
+  }
+
+  let facility: { id: string; name: string; districtId: string; subDistrictId: string | null } | null = null;
+  if (input.facilityId) {
+    const [row] = await db
+      .select({
+        id: facilities.id,
+        name: facilities.name,
+        districtId: facilities.districtId,
+        subDistrictId: facilities.subDistrictId,
+      })
+      .from(facilities)
+      .where(eq(facilities.id, input.facilityId))
+      .limit(1);
+    if (!row) return { ok: false, message: "That facility is not in the establishment list." };
+    if (row.districtId !== district.id) return { ok: false, message: "That facility is in a different district." };
+    if (subDistrict && row.subDistrictId !== subDistrict.id)
+      return { ok: false, message: "That facility is not inside the sub-district you chose." };
+    facility = row;
+  }
+
+  return {
+    ok: true,
+    districtId: district.id,
+    districtName: district.name,
+    subDistrictId: subDistrict?.id ?? null,
+    subDistrictName: subDistrict?.name ?? null,
+    facilityId: facility?.id ?? null,
+    facilityName: facility?.name ?? input.facilityName,
+  };
+}
 
 /**
  * "There are N things waiting for you."
@@ -206,6 +308,15 @@ export async function createUserAction(_previous: UserActionState, formData: For
     grade: field(formData, "grade"),
     facility: field(formData, "facility"),
     phone: field(formData, "phone"),
+    /*
+     * The posting is chosen from the establishment list, so these are template
+     * rows rather than typed names. They are validated below against the rows the
+     * server reads; the free-text `facility` above stays for older callers and is
+     * only used when no facility was chosen.
+     */
+    districtId: field(formData, "districtId"),
+    subDistrictId: field(formData, "subDistrictId"),
+    facilityId: field(formData, "facilityId"),
   });
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the details and try again." };
@@ -235,6 +346,23 @@ export async function createUserAction(_previous: UserActionState, formData: For
   const forcedDistrictName = scope.scoped ? await districtName(forcedDistrictId) : null;
 
   const duty = roleForStaffRole(input.role);
+
+  /*
+   * The posting: district, sub-district and facility, as rows.
+   *
+   * A district officer files people inside their own district, so the district is
+   * theirs whatever the form said. For an administrator the choice is checked
+   * against the live region, and the three parts are checked against each other —
+   * a sub-district in another district, or a facility outside the chosen
+   * sub-district, is a contradiction the browser is not allowed to settle.
+   */
+  const posting = await resolvePosting({
+    districtId: forcedDistrictId ?? trimmedOrNull(input.districtId),
+    subDistrictId: trimmedOrNull(input.subDistrictId),
+    facilityId: trimmedOrNull(input.facilityId),
+    facilityName: trimmedOrNull(input.facility),
+  });
+  if (!posting.ok) return { ok: false, message: posting.message };
 
   const [existing] = await db
     .select({ id: users.id, email: users.email, staffId: users.ghsStaffId })
@@ -266,9 +394,12 @@ export async function createUserAction(_previous: UserActionState, formData: For
           region: input.region ?? null,
           directorate: input.directorate,
           grade: input.grade,
-          facility: input.facility,
-          district: forcedDistrictName ?? undefined,
-          districtId: forcedDistrictId ?? undefined,
+          facility: posting.facilityName ?? input.facility,
+          facilityId: posting.facilityId ?? undefined,
+          subDistrict: posting.subDistrictName ?? undefined,
+          subDistrictId: posting.subDistrictId ?? undefined,
+          district: posting.districtName ?? forcedDistrictName ?? undefined,
+          districtId: posting.districtId ?? forcedDistrictId ?? undefined,
           phone: input.phone,
           passwordHash: null, // No password set — must be set via reset link
         })
@@ -280,7 +411,15 @@ export async function createUserAction(_previous: UserActionState, formData: For
           action: "USER_CREATED",
           entity: "user",
           entityId: row.id,
-          metadata: { staffId: input.staffId, role: duty.role, unitHead: duty.unitHead, region: input.region ?? null },
+          metadata: {
+            staffId: input.staffId,
+            role: duty.role,
+            unitHead: duty.unitHead,
+            region: input.region ?? null,
+            districtId: posting.districtId,
+            subDistrictId: posting.subDistrictId,
+            facilityId: posting.facilityId,
+          },
         },
         tx,
       );
