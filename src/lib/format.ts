@@ -36,6 +36,28 @@ export function formatDate(date: Date | string | null | undefined): string {
   }).format(d);
 }
 
+/**
+ * When somebody last signed in, in the words a person would use.
+ *
+ * A record with no sign-in has no sign-in date: it must never be rendered as
+ * "today" because a column happened to be empty, and it must never be confused
+ * with the account being active — an account can be open for months without
+ * anybody logging into it.
+ */
+export function formatSignIn(date: Date | string | null | undefined): string {
+  if (!date) return "Never signed in";
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "Never signed in";
+
+  const dayInAccra = (value: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: ACCRA_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(value);
+
+  const today = dayInAccra(new Date());
+  if (dayInAccra(d) === today) return "Today";
+  if (dayInAccra(d) === dayInAccra(new Date(Date.now() - 24 * 60 * 60 * 1000))) return "Yesterday";
+  return formatDate(d);
+}
+
 export function formatBytes(bytes: number | null | undefined): string {
   if (!bytes && bytes !== 0) return "—";
   const sizes = ["B", "KB", "MB", "GB"];
