@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Check, Copy, KeyRound, Loader2, Settings2, UserPen } from "lucide-react";
+import { useActionState, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Check, Copy, KeyRound, Loader2, Settings2, UserCheck, UserPen, UserX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -87,9 +87,21 @@ export function UserRowActions({
    * to happen. Compact mode keeps every action — and every permission check —
    * and hides them behind a single menu, with the account-closing control
    * separated from the rest.
+   *
+   * The dialogs stay mounted in the row, not in the menu. The menu is portalled
+   * and unmounts the moment it closes, and the first version of this drew the
+   * dialogs *inside* it: choosing "Details" opened a dialog and then unmounted it
+   * in the same click, so nothing appeared at all. The menu now only asks the
+   * already-mounted dialog to open.
    */
   compact?: boolean;
 }) {
+  /** Handles registered by the mounted dialogs, so the menu can open them. */
+  const openDetails = useRef<(() => void) | null>(null);
+  const openAccess = useRef<(() => void) | null>(null);
+  const openPassword = useRef<(() => void) | null>(null);
+  const toggleButton = useRef<HTMLButtonElement | null>(null);
+
   if (isSelf) {
     return (
       <div className="space-y-1">
@@ -98,26 +110,6 @@ export function UserRowActions({
       </div>
     );
   }
-
-  const actions = (
-    <>
-      <DetailsDialog
-        userId={userId}
-        fullName={fullName}
-        email={email ?? ""}
-        role={role}
-        isUnitHead={isUnitHead}
-        region={region}
-        grade={grade}
-        facility={facility}
-        assignableRoles={assignableRoles}
-      />
-
-      {role !== "LEARNER" && <AccessDialog userId={userId} fullName={fullName} fields={fields} grants={grants} />}
-
-      <ResetPasswordDialog userId={userId} fullName={fullName} />
-    </>
-  );
 
   if (!compact) {
     return (
@@ -141,19 +133,113 @@ export function UserRowActions({
   }
 
   return (
-    <RowMenu label={`Account actions for ${fullName}`}>
-      <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">{actions}</div>
-      <div className="my-1 border-t border-hairline" />
-      <div className="flex flex-col items-stretch [&_button]:w-full [&_button]:justify-start">
-        <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} />
-      </div>
-    </RowMenu>
+    <>
+      <RowMenu label={`Account actions for ${fullName}`}>
+        <MenuItem icon={UserPen} onSelect={() => openDetails.current?.()}>
+          View and edit details
+        </MenuItem>
+        {role !== "LEARNER" && (
+          <MenuItem icon={Settings2} onSelect={() => openAccess.current?.()}>
+            Programme access
+          </MenuItem>
+        )}
+        <MenuItem icon={KeyRound} onSelect={() => openPassword.current?.()}>
+          Reset password
+        </MenuItem>
+        <div className="my-1 border-t border-hairline" />
+        <MenuItem
+          icon={isActive ? UserX : UserCheck}
+          danger={isActive}
+          onSelect={() => toggleButton.current?.click()}
+        >
+          {isActive ? "Deactivate account" : "Reactivate account"}
+        </MenuItem>
+      </RowMenu>
+
+      {/*
+        Mounted in the row rather than inside the portal: a dialog rendered inside
+        a menu dies with the menu, which is exactly how the actions came to do
+        nothing at all.
+      */}
+      <DetailsDialog
+        userId={userId}
+        fullName={fullName}
+        email={email ?? ""}
+        role={role}
+        isUnitHead={isUnitHead}
+        region={region}
+        grade={grade}
+        facility={facility}
+        assignableRoles={assignableRoles}
+        trigger={({ open }) => {
+          openDetails.current = open;
+          return null;
+        }}
+      />
+      {role !== "LEARNER" && (
+        <AccessDialog
+          userId={userId}
+          fullName={fullName}
+          fields={fields}
+          grants={grants}
+          trigger={({ open }) => {
+            openAccess.current = open;
+            return null;
+          }}
+        />
+      )}
+      <ResetPasswordDialog
+        userId={userId}
+        fullName={fullName}
+        trigger={({ open }) => {
+          openPassword.current = open;
+          return null;
+        }}
+      />
+      <ActiveToggle userId={userId} isActive={isActive} fullName={fullName} hideTrigger triggerRef={toggleButton} />
+    </>
+  );
+}
+
+/** One line in the row menu. */
+function MenuItem({
+  icon: Icon,
+  onSelect,
+  danger = false,
+  children,
+}: {
+  icon: typeof UserPen;
+  onSelect: () => void;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onSelect}
+      className={`flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm font-semibold hover:bg-surface-2 ${
+        danger ? "text-danger hover:bg-danger/10" : "text-ink"
+      }`}
+    >
+      <Icon className="h-4 w-4" aria-hidden />
+      {children}
+    </button>
   );
 }
 
 /* ── Password ──────────────────────────────────────────────────────────────── */
 
-function ResetPasswordDialog({ userId, fullName }: { userId: string; fullName: string }) {
+function ResetPasswordDialog({
+  userId,
+  fullName,
+  trigger,
+}: {
+  userId: string;
+  fullName: string;
+  /** Replaces the default trigger; compact mode hands in one that only registers `open`. */
+  trigger?: (props: { open: () => void; expanded: boolean }) => ReactNode;
+}) {
   const [state, formAction, pending] = useActionState<CredentialState, FormData>(resetUserPasswordAction, INITIAL_CREDENTIALS);
   const [resetState, resetAction] = useActionState<UserActionState, FormData>(sendPasswordResetAction, INITIAL);
   const [copied, setCopied] = useState(false);
@@ -163,12 +249,15 @@ function ResetPasswordDialog({ userId, fullName }: { userId: string; fullName: s
       size="sm"
       title="Reset password"
       description={`Set a temporary password for ${fullName}. Their open sessions are signed out.`}
-      trigger={({ open }) => (
-        <Button type="button" size="sm" variant="ghost" onClick={open} aria-label={`Reset password for ${fullName}`}>
-          <KeyRound className="h-4 w-4" aria-hidden />
-          Password
-        </Button>
-      )}
+      trigger={
+        trigger ??
+        (({ open }) => (
+          <Button type="button" size="sm" variant="ghost" onClick={open} aria-label={`Reset password for ${fullName}`}>
+            <KeyRound className="h-4 w-4" aria-hidden />
+            Password
+          </Button>
+        ))
+      }
     >
       <div className="space-y-5">
         {!state.credentials ? (
@@ -248,23 +337,13 @@ function AccessDialog({
   fullName,
   fields,
   grants,
+  trigger,
 }: {
   userId: string;
   fullName: string;
   fields: FieldOption[];
   grants: { fieldIds: string[]; areaIds: string[] };
-  /** What the signed-in person may hand out. A district HR cannot mint admins. */
-  assignableRoles?: readonly StaffRole[];
-  /**
-   * Draw one menu instead of four buttons.
-   *
-   * A directory of six thousand rows does not have room for four prominent
-   * controls per person, and a destructive one among them is a mis-click waiting
-   * to happen. Compact mode keeps every action — and every permission check —
-   * and hides them behind a single menu, with the account-closing control
-   * separated from the rest.
-   */
-  compact?: boolean;
+  trigger?: (props: { open: () => void; expanded: boolean }) => ReactNode;
 }) {
   const [state, formAction, pending] = useActionState<UserActionState, FormData>(setUserAccessAction, INITIAL);
   const [openField, setOpenField] = useState<string | null>(null);
@@ -274,12 +353,15 @@ function AccessDialog({
       size="lg"
       title="Programme access"
       description={`What ${fullName} may work on. A Programme Area grant covers every Programme Field inside it, including ones added later.`}
-      trigger={({ open }) => (
-        <Button type="button" size="sm" variant="ghost" onClick={open} aria-label={`Manage programme access for ${fullName}`}>
-          <Settings2 className="h-4 w-4" aria-hidden />
-          Access
-        </Button>
-      )}
+      trigger={
+        trigger ??
+        (({ open }) => (
+          <Button type="button" size="sm" variant="ghost" onClick={open} aria-label={`Manage programme access for ${fullName}`}>
+            <Settings2 className="h-4 w-4" aria-hidden />
+            Access
+          </Button>
+        ))
+      }
     >
       <form action={formAction} data-draft={`access-${userId}`} className="space-y-4">
         <input type="hidden" name="userId" value={userId} />
@@ -369,6 +451,7 @@ function DetailsDialog({
   grade,
   facility,
   assignableRoles,
+  trigger,
 }: {
   userId: string;
   fullName: string;
@@ -379,6 +462,7 @@ function DetailsDialog({
   grade: string | null;
   facility: string | null;
   assignableRoles: readonly StaffRole[];
+  trigger?: (props: { open: () => void; expanded: boolean }) => ReactNode;
 }) {
   const currentRole = staffRoleOf({ role, unitHead: isUnitHead });
   /*
@@ -395,12 +479,15 @@ function DetailsDialog({
       size="md"
       title="Edit details"
       description="The directory row is the source of truth for who this person is; the role decides what they may do."
-      trigger={({ open }) => (
-        <Button type="button" size="sm" variant="ghost" onClick={open} aria-label={`Edit details for ${fullName}`}>
-          <UserPen className="h-4 w-4" aria-hidden />
-          Details
-        </Button>
-      )}
+      trigger={
+        trigger ??
+        (({ open }) => (
+          <Button type="button" size="sm" variant="ghost" onClick={open} aria-label={`Edit details for ${fullName}`}>
+            <UserPen className="h-4 w-4" aria-hidden />
+            Details
+          </Button>
+        ))
+      }
     >
       <div className="space-y-6">
         <form action={detailsAction} data-draft={`details-${userId}`} className="space-y-3">
@@ -484,15 +571,34 @@ function DetailsDialog({
 
 /* ── Active ────────────────────────────────────────────────────────────────── */
 
-function ActiveToggle({ userId, isActive, fullName }: { userId: string; isActive: boolean; fullName: string }) {
+function ActiveToggle({
+  userId,
+  isActive,
+  fullName,
+  hideTrigger = false,
+  triggerRef,
+}: {
+  userId: string;
+  isActive: boolean;
+  fullName: string;
+  /** Compact mode submits through the row menu instead of a visible button. */
+  hideTrigger?: boolean;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
+}) {
   const [state, action] = useActionState(setUserActiveAction, INITIAL);
   return (
     <form action={action} className="inline-flex flex-col">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="active" value={isActive ? "false" : "true"} />
-      <SubmitButton variant={isActive ? "danger" : "secondary"} size="sm" pendingLabel={isActive ? "Closing…" : "Opening…"}>
-        {isActive ? "Deactivate" : "Reactivate"}
-      </SubmitButton>
+      {hideTrigger ? (
+        <button ref={triggerRef} type="submit" className="hidden" tabIndex={-1} aria-hidden>
+          {isActive ? "Deactivate" : "Reactivate"}
+        </button>
+      ) : (
+        <SubmitButton variant={isActive ? "danger" : "secondary"} size="sm" pendingLabel={isActive ? "Closing…" : "Opening…"}>
+          {isActive ? "Deactivate" : "Reactivate"}
+        </SubmitButton>
+      )}
       {state.message && (
         <span role="status" className={`mt-1 text-xs ${state.ok ? "text-primary" : "text-danger"}`} title={`${fullName}`}>
           {state.ok ? "Saved" : state.message}
