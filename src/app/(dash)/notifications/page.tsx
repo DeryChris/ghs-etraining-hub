@@ -12,6 +12,8 @@ import { requireSession } from "@/lib/server/rbac";
 import { markAllNotificationsReadAction } from "@/lib/server/actions/notifications";
 import Link from "next/link";
 
+export const metadata = { title: "Notifications" };
+
 export default async function NotificationsPage() {
   const session = await requireSession();
   const items = await listNotifications(session, 100);

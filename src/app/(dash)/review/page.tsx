@@ -11,6 +11,8 @@ import { countReviewQueue, listPendingTrainings, listReviewQueue } from "@/lib/s
 import { requireRole } from "@/lib/server/rbac";
 import { reviewScopeFor } from "@/lib/server/review-scope";
 
+export const metadata = { title: "Review queue" };
+
 export const dynamic = "force-dynamic";
 
 /**

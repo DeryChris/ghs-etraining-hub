@@ -88,7 +88,16 @@ export function TrainingForm({
   const start = initial ?? BLANK;
   const [fieldId, setFieldId] = useState(start.programmeFieldId);
   const [areaId, setAreaId] = useState(start.programmeAreaId);
-  const [regionId, setRegionId] = useState(start.regionId);
+  /*
+   * One live region means there is nothing to choose. It is shown as a fixed line
+   * with a hidden field rather than as a required dropdown whose only option is
+   * the answer — a control that cannot be got wrong is not a question.
+   */
+  const soleRegion = useMemo(() => {
+    const live = geography.filter((row) => isLiveRegion(row.code, row.name));
+    return live.length === 1 ? live[0] : null;
+  }, [geography]);
+  const [regionId, setRegionId] = useState(start.regionId || soleRegion?.id || "");
   const [districtId, setDistrictId] = useState(start.districtId);
   const [subDistrictId, setSubDistrictId] = useState(start.subDistrictId);
   const [startsOn, setStartsOn] = useState(start.startsOn);
@@ -271,30 +280,39 @@ export function TrainingForm({
           </div>,
           <div key="place" className="grid gap-4 md:grid-cols-2">
           <div>
-            <label htmlFor="training-region" className={labelClass}>
-              Region <span className="text-danger">*</span>
-            </label>
-            <Select
-              id="training-region"
-              name="regionId"
-              required
-              value={regionId}
-              placeholder="— Select region —"
-              options={[
-                { value: "", label: "— Select region —" },
-                ...regionChoices.map((row) => ({ value: row.id, label: row.name })),
-              ]}
-              onChange={(next) => {
-                setRegionId(next);
-                setDistrictId("");
-                setSubDistrictId("");
-              }}
-            />
-            <p className={hintClass}>
-              {regionChoices.length <= 1
-                ? "The platform serves the Upper West Region only."
-                : "Only regions where the library is live are listed."}
-            </p>
+            {regionChoices.length === 1 ? (
+              <>
+                <p className={labelClass}>Region</p>
+                <input type="hidden" name="regionId" value={regionChoices[0].id} />
+                <p className="flex min-h-11 items-center rounded-control border border-hairline bg-surface-2/50 px-3 text-sm font-semibold text-ink">
+                  {regionChoices[0].name} Region
+                </p>
+                <p className={hintClass}>The platform serves this region only.</p>
+              </>
+            ) : (
+              <>
+                <label htmlFor="training-region" className={labelClass}>
+                  Region <span className="text-danger">*</span>
+                </label>
+                <Select
+                  id="training-region"
+                  name="regionId"
+                  required
+                  value={regionId}
+                  placeholder="— Select region —"
+                  options={[
+                    { value: "", label: "— Select region —" },
+                    ...regionChoices.map((row) => ({ value: row.id, label: row.name })),
+                  ]}
+                  onChange={(next) => {
+                    setRegionId(next);
+                    setDistrictId("");
+                    setSubDistrictId("");
+                  }}
+                />
+                <p className={hintClass}>Only regions where the library is live are listed.</p>
+              </>
+            )}
           </div>
           <div>
             <label htmlFor="training-district" className={labelClass}>
@@ -328,11 +346,6 @@ export function TrainingForm({
                 setSubDistrictId("");
               }}
             />
-            <p className={hintClass}>
-              {regionChoices.length <= 1
-                ? "The platform serves the Upper West Region only."
-                : "Only regions where the library is live are listed."}
-            </p>
           </div>
           <div>
             <label htmlFor="training-subdistrict" className={labelClass}>
@@ -363,11 +376,6 @@ export function TrainingForm({
               ]}
               onChange={setSubDistrictId}
             />
-            <p className={hintClass}>
-              {regionChoices.length <= 1
-                ? "The platform serves the Upper West Region only."
-                : "Only regions where the library is live are listed."}
-            </p>
           </div>
           <div>
             <label htmlFor="training-facility" className={labelClass}>

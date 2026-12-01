@@ -5,6 +5,7 @@ import { auditLogs, programmeFields, materialVersions, materialViews, materials,
 import { ACCRA_TIME_ZONE, dateKeyInTimeZone } from "@/lib/dates";
 import { monthBuckets, trafficWindow, type Bucket, type TrafficPeriod } from "@/lib/traffic-periods";
 import { scopeFor } from "@/lib/server/scope";
+import { sqlTimestamp } from "@/lib/server/sql-time";
 import { trainingVisibilityFilter } from "@/lib/server/training-queries";
 import { isStaffRole, type Viewer } from "@/lib/viewer";
 
@@ -185,8 +186,8 @@ export async function getTrafficSeries(viewer: Viewer, periodOrWeeks: TrafficPer
     db
       .select({
         bucket: downloadBucket,
-        n: sql<number>`count(*) filter (where ${auditLogs.createdAt} >= ${currentStartAt} and ${auditLogs.createdAt} < ${beforeTomorrow})::int`,
-        previous: sql<number>`count(*) filter (where ${auditLogs.createdAt} >= ${previousStartAt} and ${auditLogs.createdAt} < ${currentStartAt})::int`,
+        n: sql<number>`count(*) filter (where ${auditLogs.createdAt} >= ${sqlTimestamp(currentStartAt)} and ${auditLogs.createdAt} < ${sqlTimestamp(beforeTomorrow)})::int`,
+        previous: sql<number>`count(*) filter (where ${auditLogs.createdAt} >= ${sqlTimestamp(previousStartAt)} and ${auditLogs.createdAt} < ${sqlTimestamp(currentStartAt)})::int`,
       })
       .from(auditLogs)
       .innerJoin(materials, eq(materials.id, sql`${auditLogs.entityId}::uuid`))
