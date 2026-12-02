@@ -11,6 +11,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { MotionProvider } from "@/components/motion-provider";
+import { ToastProvider } from "@/components/ui/toast";
 import { FormDrafts } from "@/components/ui/form-drafts";
 import { resolveAppUrl } from "@/lib/app-url";
 import { SITE } from "@/lib/site";
@@ -58,7 +59,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <FormDrafts />
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </MotionProvider>
       </body>
     </html>
   );

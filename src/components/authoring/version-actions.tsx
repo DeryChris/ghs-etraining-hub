@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { hintClass, inputClass, labelClass } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit-button";
 import {
@@ -29,6 +30,7 @@ function Feedback({ state }: { state: AuthoringActionState }) {
 /** Author sends a draft version into the review queue. */
 export function SubmitForReviewForm({ materialId, versionId }: { materialId: string; versionId: string }) {
   const [state, formAction] = useActionState(submitForReviewAction, INITIAL);
+  useActionToast(state, { success: "Sent for review." });
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="materialId" value={materialId} />
@@ -58,6 +60,7 @@ export function ReviewDecisionForm({
   ownUpload: boolean;
 }) {
   const [state, formAction] = useActionState(recordReviewDecisionAction, INITIAL);
+  useActionToast(state, { success: "Decision recorded." });
 
   if (ownUpload) {
     return (
@@ -110,6 +113,7 @@ export function PublishVersionForm({
   canOverride: boolean;
 }) {
   const [state, formAction] = useActionState(publishVersionAction, INITIAL);
+  useActionToast(state, { success: "Published." });
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="materialId" value={materialId} />
@@ -134,6 +138,7 @@ export function PublishVersionForm({
 
 export function ArchiveMaterialForm({ materialId }: { materialId: string }) {
   const [state, formAction] = useActionState(archiveMaterialAction, INITIAL);
+  useActionToast(state, { success: "Archived. It stays readable to administrators." });
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="materialId" value={materialId} />

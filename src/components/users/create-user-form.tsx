@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { CheckCircle2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/dialog";
 import { FormFeedback } from "@/components/ui/form-feedback";
 import { FormSteps } from "@/components/ui/form-steps";
@@ -62,6 +63,7 @@ export function CreateUserForm({
   triggerLabel?: string;
 } = {}) {
   const [state, formAction, pending] = useActionState(createUserAction, INITIAL);
+  useActionToast(state, { success: "Account created. Give the person their first password." });
   const [role, setRole] = useState<StaffRole>("LEARNER");
   const [districtId, setDistrictId] = useState<string>(lockedDistrict?.id ?? "");
   const [subDistrictId, setSubDistrictId] = useState<string>("");

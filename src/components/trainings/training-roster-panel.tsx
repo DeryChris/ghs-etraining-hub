@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { Check, ClipboardPaste, Search, Trash2, UserMinus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import {
   addTrainingParticipantAction,
   bulkAddTrainingParticipantsAction,
@@ -40,7 +41,9 @@ export function TrainingRosterPanel({
   canEdit: boolean;
 }) {
   const [singleState, singleAction, singlePending] = useActionState(addTrainingParticipantAction, initialState);
+  useActionToast(singleState, { success: "Added to the roster." });
   const [bulkState, bulkAction, bulkPending] = useActionState(bulkAddTrainingParticipantsAction, initialState);
+  useActionToast(bulkState, { success: "Roster updated." });
 
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<RosterCandidate[]>([]);

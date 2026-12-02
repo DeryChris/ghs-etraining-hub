@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { CheckCircle2, Copy, KeyRound, Loader2, MessageSquareReply, Paperclip, Phone, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useActionToast } from "@/components/ui/toast";
 import { buttonClass } from "@/components/ui/button";
 import { inputClass, labelClass } from "@/components/ui/input";
 import {
@@ -64,7 +65,9 @@ function formatWhen(iso: string): string {
  */
 export function ComplaintCard({ complaint }: { complaint: ComplaintCardData }) {
   const [replyState, replyAction, replyPending] = useActionState(respondToComplaintAction, INITIAL);
+  useActionToast(replyState, { success: "Reply sent and recorded." });
   const [resetState, resetAction, resetPending] = useActionState(resetAccessAction, INITIAL);
+  useActionToast(resetState, { success: "Access reset. Pass the new password on." });
   const [showReset, setShowReset] = useState(false);
   const [copied, setCopied] = useState(false);
 

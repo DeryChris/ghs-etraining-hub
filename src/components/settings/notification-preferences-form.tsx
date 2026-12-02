@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { CATEGORY_LABELS, categoryIsOptional } from "@/lib/notifications";
 import { NOTIFICATION_CATEGORIES, type NotificationCategory } from "@/lib/schemas/settings";
 import { saveNotificationPreferencesAction } from "@/lib/server/actions/settings";
@@ -20,6 +21,7 @@ export function NotificationPreferencesForm({
   prefs: Record<NotificationCategory, boolean>;
 }) {
   const [state, formAction, pending] = useActionState(saveNotificationPreferencesAction, { error: null });
+  useActionToast(state, { success: "Notification preferences saved." });
 
   return (
     <form action={formAction} className="space-y-5">

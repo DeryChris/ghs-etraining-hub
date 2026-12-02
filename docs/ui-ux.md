@@ -209,6 +209,19 @@ every slow tab has a `loading.tsx` whose skeleton matches the layout it replaces
 loudest case: the menu button changes under the finger, because a dead-looking sign-out is the
 complaint we heard most.
 
+Where the answer would otherwise land at the bottom of the form — off-screen on a phone, below the
+fold on a desktop — the action also raises a toast in the top-right corner
+(`src/components/ui/toast.tsx`). It slides in, states the server's own sentence, and slides out
+after five seconds (seven for a warning, nine for a refusal, because those need reading). It pauses
+while the pointer or the keyboard is over it and can be dismissed. Colour follows the kind of
+answer — green for a save or a create, red for a refusal — but is never the only signal: each toast
+carries an icon, the words, and an `alert` role for failures so a screen reader hears the refusal
+when it happens. Toasts never replace the inline message; they are a second copy, which is why the
+hook falls silent outside the provider. `useActionToast(state, { success })` reads the action state
+once per answer via `readFeedback()` (`src/lib/action-feedback.ts`), which knows that an untouched
+`{ ok: false, message: null }` is not a failure. Motion honours `prefers-reduced-motion` through the
+app-wide `MotionConfig`.
+
 ### Public pages: the Getting-started panel and the Complaint Hub
 
 * Sign-in uses a split card. The left, GHS-green panel answers the three questions a first-time

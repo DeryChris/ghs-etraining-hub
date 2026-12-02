@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Check, Copy, KeyRound, Loader2, Settings2, UserCheck, UserPen, UserX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useActionToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { RowMenu } from "@/components/ui/row-menu";
@@ -274,6 +275,7 @@ function ResetPasswordDialog({
 }) {
   const [state, formAction, pending] = useActionState<CredentialState, FormData>(resetUserPasswordAction, INITIAL_CREDENTIALS);
   const [resetState, resetAction] = useActionState<UserActionState, FormData>(sendPasswordResetAction, INITIAL);
+  useActionToast(resetState, { success: "Reset link issued. Hand it over in person where you can." });
   const [copied, setCopied] = useState(false);
 
   return (
@@ -378,6 +380,7 @@ function AccessDialog({
   trigger?: (props: { open: () => void; expanded: boolean }) => ReactNode;
 }) {
   const [state, formAction, pending] = useActionState<UserActionState, FormData>(setUserAccessAction, INITIAL);
+  useActionToast(state, { success: "Access updated." });
   const [openField, setOpenField] = useState<string | null>(null);
 
   return (
@@ -515,7 +518,9 @@ function DetailsDialog({
    */
   const roleChoices = [...new Set<StaffRole>([...assignableRoles, currentRole])];
   const [details, detailsAction, pendingDetails] = useActionState<UserActionState, FormData>(updateUserDetailsAction, INITIAL);
+  useActionToast(details, { success: "Details updated." });
   const [roleState, roleAction] = useActionState(changeUserRoleAction, INITIAL);
+  useActionToast(roleState, { success: "Role changed, and recorded in the trail." });
 
   /*
    * The posting opens on where the person is filed today. The three ids are what
@@ -751,6 +756,7 @@ function ActiveToggle({
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const [state, action] = useActionState(setUserActiveAction, INITIAL);
+  useActionToast(state, { success: "Status changed." });
   return (
     <form action={action} className="inline-flex flex-col">
       <input type="hidden" name="userId" value={userId} />
