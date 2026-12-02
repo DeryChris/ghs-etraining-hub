@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MaintenanceNotice } from "@/components/layout/maintenance-notice";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { resolveAccount } from "@/lib/server/session";
@@ -26,6 +27,7 @@ export default async function MarketingLayout({ children }: { children: ReactNod
       </a>
       <SiteHeader signedIn={signedIn} />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+        <MaintenanceNotice />
         {children}
       </main>
       <SiteFooter />

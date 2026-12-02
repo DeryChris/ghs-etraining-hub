@@ -726,3 +726,21 @@ export const userPreferences = pgTable("user_preferences", {
   notificationPrefs: jsonb("notification_prefs").notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/*
+ * The maintenance banner (migration 0030), at most one live row — the partial
+ * unique index in the migration enforces it. A cleared banner is kept with
+ * `isActive` false: the record of what people were told is worth more than the
+ * tidiness of deleting it.
+ */
+export const maintenanceBanner = pgTable("maintenance_banner", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  message: text("message").notNull(),
+  level: text("level").notNull().default("INFO"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull().defaultNow(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  isActive: boolean("is_active").notNull().default(true),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

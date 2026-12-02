@@ -16,6 +16,7 @@ import { hashPassword } from "@/lib/server/auth";
 import { requireRole } from "@/lib/server/rbac";
 import { NO_DISTRICT_MESSAGE, districtScopeOf } from "@/lib/server/district-scope";
 import { consumeRateLimit, rateLimitKey, retryAfterText } from "@/lib/server/rate-limit";
+import { RATE_LIMIT_RULES } from "@/lib/server/operating-limits";
 import { clientAddress } from "@/lib/server/request-context";
 
 /*
@@ -109,9 +110,9 @@ export async function submitComplaintAction(
   formData: FormData,
 ): Promise<ComplaintState> {
   const limiter = await consumeRateLimit(
-    rateLimitKey("complaint", await clientAddress()),
-    5,
-    10 * 60,
+    rateLimitKey(RATE_LIMIT_RULES.complaint.scope, await clientAddress()),
+    RATE_LIMIT_RULES.complaint.limit,
+    RATE_LIMIT_RULES.complaint.windowSeconds,
   ).catch((error: unknown) => {
     log.error({ event: "complaint.rate_limiter_unavailable", err: String(error) });
     return null;
@@ -240,7 +241,7 @@ export async function lookupStaffAction(_previous: StaffLookupState, formData: F
   const staffId = (field(formData, "staffId") ?? "").trim();
   if (!staffId) return { ok: false, message: "Type your Staff ID first, then look it up." };
 
-  const limiter = await consumeRateLimit(rateLimitKey("staff-lookup", await clientAddress()), 30, 10 * 60).catch(
+  const limiter = await consumeRateLimit(rateLimitKey(RATE_LIMIT_RULES["staff-lookup"].scope, await clientAddress()), RATE_LIMIT_RULES["staff-lookup"].limit, RATE_LIMIT_RULES["staff-lookup"].windowSeconds).catch(
     () => null,
   );
   if (limiter && !limiter.allowed) {
@@ -286,7 +287,7 @@ export async function lookupTrainingsAction(
     return { ok: false, message: "Type at least three letters of the training name.", trainings: [] };
   }
 
-  const limiter = await consumeRateLimit(rateLimitKey("training-lookup", await clientAddress()), 40, 10 * 60).catch(
+  const limiter = await consumeRateLimit(rateLimitKey(RATE_LIMIT_RULES["training-lookup"].scope, await clientAddress()), RATE_LIMIT_RULES["training-lookup"].limit, RATE_LIMIT_RULES["training-lookup"].windowSeconds).catch(
     () => null,
   );
   if (limiter && !limiter.allowed) {
@@ -518,7 +519,7 @@ export async function lookupComplaintsAction(
   const staffId = (field(formData, "staffId") ?? "").trim();
   if (!staffId) return { ok: false, message: "Type the Staff ID you lodged the complaint under." };
 
-  const limiter = await consumeRateLimit(rateLimitKey("complaint-status", await clientAddress()), 30, 10 * 60).catch(
+  const limiter = await consumeRateLimit(rateLimitKey(RATE_LIMIT_RULES["complaint-status"].scope, await clientAddress()), RATE_LIMIT_RULES["complaint-status"].limit, RATE_LIMIT_RULES["complaint-status"].windowSeconds).catch(
     () => null,
   );
   if (limiter && !limiter.allowed) {
@@ -578,7 +579,7 @@ export async function staffReplyAction(_previous: ComplaintState, formData: Form
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check your message and try again." };
   }
 
-  const limiter = await consumeRateLimit(rateLimitKey("complaint-reply", await clientAddress()), 20, 10 * 60).catch(
+  const limiter = await consumeRateLimit(rateLimitKey(RATE_LIMIT_RULES["complaint-reply"].scope, await clientAddress()), RATE_LIMIT_RULES["complaint-reply"].limit, RATE_LIMIT_RULES["complaint-reply"].windowSeconds).catch(
     () => null,
   );
   if (limiter && !limiter.allowed) {

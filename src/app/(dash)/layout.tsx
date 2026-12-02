@@ -4,6 +4,7 @@ import { DatabaseUnavailable } from "@/components/layout/database-unavailable";
 import { AppShell } from "@/components/layout/app-shell";
 import { AppearanceSync } from "@/components/settings/appearance-sync";
 import { StaffShell } from "@/components/layout/staff-shell";
+import { MaintenanceNotice } from "@/components/layout/maintenance-notice";
 import { countReviewQueue } from "@/lib/server/authoring-queries";
 import { countUnreadMessages } from "@/lib/server/messaging-queries";
 import { countUnreadNotifications, listNotifications } from "@/lib/server/notification-queries";
@@ -128,6 +129,7 @@ export default async function DashboardLayout({
           counts={{ messages: props.counts.messages, notifications: props.counts.notifications }}
           notifications={props.notifications}
         >
+          <MaintenanceNotice />
           {children}
         </StaffShell>
       </>
@@ -137,7 +139,10 @@ export default async function DashboardLayout({
   return (
     <>
       {appearanceSync}
-      <AppShell {...props}>{children}</AppShell>
+      <AppShell {...props}>
+        <MaintenanceNotice />
+        {children}
+      </AppShell>
     </>
   );
 }

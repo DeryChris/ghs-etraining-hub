@@ -10,6 +10,7 @@ import { logAudit } from "@/lib/server/audit";
 import { hashPassword } from "@/lib/server/auth";
 import { log } from "@/lib/server/logger";
 import { consumeRateLimit, rateLimitKey } from "@/lib/server/rate-limit";
+import { RATE_LIMIT_RULES } from "@/lib/server/operating-limits";
 import { setSessionCookie } from "@/lib/server/session";
 import { staffIdMatches } from "@/lib/server/staff-id-sql";
 
@@ -109,7 +110,7 @@ export async function verifyStaffIdAction(
   // their number twice, few enough that the directory cannot be enumerated.
   let limited = false;
   try {
-    const bucket = await consumeRateLimit(rateLimitKey("register.lookup", staffIdDigits(typed)), 10, 3600);
+    const bucket = await consumeRateLimit(rateLimitKey(RATE_LIMIT_RULES["register.lookup"].scope, staffIdDigits(typed)), RATE_LIMIT_RULES["register.lookup"].limit, RATE_LIMIT_RULES["register.lookup"].windowSeconds);
     limited = !bucket.allowed;
   } catch (error) {
     // A limiter that cannot write must not stop somebody registering.
