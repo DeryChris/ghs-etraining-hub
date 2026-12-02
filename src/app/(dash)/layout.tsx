@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { AppearanceSync } from "@/components/settings/appearance-sync";
 import { StaffShell } from "@/components/layout/staff-shell";
 import { MaintenanceNotice } from "@/components/layout/maintenance-notice";
+import { ServiceInterruption } from "@/components/layout/service-interruption";
 import { countReviewQueue } from "@/lib/server/authoring-queries";
 import { countUnreadMessages } from "@/lib/server/messaging-queries";
 import { countUnreadNotifications, listNotifications } from "@/lib/server/notification-queries";
@@ -12,7 +13,7 @@ import { connectionErrorCode, databaseTarget } from "@/lib/db-target";
 import { within, withinOr } from "@/lib/server/deadline";
 import { log } from "@/lib/server/logger";
 import { resolveAccount, type AccountState } from "@/lib/server/session";
-import { getPreferences } from "@/lib/server/settings-queries";
+import { getLiveMaintenanceBanner, getPreferences } from "@/lib/server/settings-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,12 @@ export default async function DashboardLayout({
    * falls back to the defaults rather than holding the page.
    */
   const appearance = await withinOr("shell.preferences", getPreferences(session.id), null, 2_000);
+  /*
+   * The banner is read before anything is drawn: a CRITICAL one replaces the
+   * page for everybody who cannot lift it, and that decision has to be made
+   * before the shell renders rather than inside its content.
+   */
+  const banner = await withinOr("shell.maintenance_banner", getLiveMaintenanceBanner(), null, 1_500);
   /*
    * Badge counts are decoration: the shell must render even if one of them
    * stalls, so each has a deadline and falls back to no badge rather than
@@ -120,16 +127,25 @@ export default async function DashboardLayout({
    */
   const appearanceSync = appearance ? <AppearanceSync choice={appearance} /> : null;
 
+  /* A service interruption is the whole page, for everybody who cannot lift it. */
+  if (banner && banner.level === "CRITICAL" && session.role !== "SYSTEM_ADMIN") {
+    return <ServiceInterruption banner={banner} signedIn />;
+  }
+
+  const notice = banner ? (
+    <MaintenanceNotice banner={banner} adminNote={session.role === "SYSTEM_ADMIN"} />
+  ) : null;
+
   if (!staff) {
     return (
       <>
+        {notice}
         {appearanceSync}
         <StaffShell
           user={props.user}
           counts={{ messages: props.counts.messages, notifications: props.counts.notifications }}
           notifications={props.notifications}
         >
-          <MaintenanceNotice />
           {children}
         </StaffShell>
       </>
@@ -138,11 +154,9 @@ export default async function DashboardLayout({
 
   return (
     <>
+      {notice}
       {appearanceSync}
-      <AppShell {...props}>
-        <MaintenanceNotice />
-        {children}
-      </AppShell>
+      <AppShell {...props}>{children}</AppShell>
     </>
   );
 }

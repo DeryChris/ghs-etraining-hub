@@ -287,7 +287,7 @@ export default async function SettingsPage({
               <Panel
                 id="banner"
                 title="Maintenance banner"
-                description="One sentence above every page while something is being fixed. Shown to signed-in staff and to visitors on the public pages."
+                description="One sentence above every page while something is being fixed. Info is a sentence; a warning pulses; a service interruption replaces every page for everybody except administrators, who need to be able to lift it. Saving also pushes the same sentence to everybody's notification centre."
               >
                 <MaintenanceBannerForm banner={banner} />
                 {banner && (

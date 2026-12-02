@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { MaintenanceNotice } from "@/components/layout/maintenance-notice";
+import { ServiceInterruption } from "@/components/layout/service-interruption";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
+import { getLiveMaintenanceBanner } from "@/lib/server/settings-queries";
 import { resolveAccount } from "@/lib/server/session";
+import { withinOr } from "@/lib/server/deadline";
 
 /**
  * Public pages. The header adapts its call to action for signed-in staff, which
@@ -14,8 +17,15 @@ import { resolveAccount } from "@/lib/server/session";
 export const dynamic = "force-dynamic";
 
 export default async function MarketingLayout({ children }: { children: ReactNode }) {
-  const account = await resolveAccount();
+  const [account, banner] = await Promise.all([
+    resolveAccount(),
+    withinOr("public.maintenance_banner", getLiveMaintenanceBanner(), null, 1_500),
+  ]);
   const signedIn = account.state === "active";
+
+  if (banner?.level === "CRITICAL") {
+    return <ServiceInterruption banner={banner} signedIn={signedIn} />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -25,9 +35,9 @@ export default async function MarketingLayout({ children }: { children: ReactNod
       >
         Skip to main content
       </a>
+      {banner && <MaintenanceNotice banner={banner} />}
       <SiteHeader signedIn={signedIn} />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-        <MaintenanceNotice />
         {children}
       </main>
       <SiteFooter />
