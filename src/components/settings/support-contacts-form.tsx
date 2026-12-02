@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { inputClass, labelClass } from "@/components/ui/input";
 import { saveSupportContactsAction } from "@/lib/server/actions/settings";
 
@@ -22,6 +23,7 @@ export function SupportContactsForm({
   stored: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveSupportContactsAction, { error: null });
+  useActionToast(state, { success: "Support contacts saved, with the previous values in the trail." });
 
   return (
     <form action={formAction} className="space-y-4">

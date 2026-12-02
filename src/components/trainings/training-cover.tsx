@@ -3,6 +3,7 @@
 import { useActionState, useRef } from "react";
 import { ImagePlus, Maximize2, Trash2, UploadCloud } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { FileDrop } from "@/components/ui/file-drop";
 import { hintClass } from "@/components/ui/input";
 import {
@@ -34,6 +35,7 @@ export function TrainingCover({
   canEdit: boolean;
 }) {
   const [state, formAction, pending] = useActionState(uploadTrainingImageAction, INITIAL);
+  useActionToast(state, { success: "Cover image updated." });
   const formRef = useRef<HTMLFormElement>(null);
 
   return (

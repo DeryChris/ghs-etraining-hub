@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { useActionToast } from "@/components/ui/toast";
 import { hintClass, inputClass, labelClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -15,6 +16,7 @@ const INITIAL: AuthoringActionState = { ok: false, message: null };
 
 export function NewDraftForm({ programmeAreas }: { programmeAreas: AuthoringArea[] }) {
   const [state, formAction] = useActionState(createDraftAction, INITIAL);
+  useActionToast(state, { success: "Draft started." });
   const router = useRouter();
 
   useEffect(() => {

@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { inputClass, labelClass } from "@/components/ui/input";
 import { clearMaintenanceBannerAction, saveMaintenanceBannerAction } from "@/lib/server/actions/settings";
 import { BANNER_LEVELS, BANNER_LEVEL_LABELS, type BannerLevel } from "@/lib/maintenance-banner";
@@ -26,7 +27,9 @@ export function MaintenanceBannerForm({
   banner: { message: string; level: BannerLevel; startsAt: Date; endsAt: Date | null } | null;
 }) {
   const [state, formAction, pending] = useActionState(saveMaintenanceBannerAction, { error: null });
+  useActionToast(state, { success: "Banner saved and pushed to everybody's notification centre." });
   const [cleared, clearAction, clearing] = useActionState(clearMaintenanceBannerAction, { error: null });
+  useActionToast(cleared, { success: "Banner taken down. Its text stays in the trail." });
 
   return (
     <div className="space-y-4">

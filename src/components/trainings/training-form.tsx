@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { useActionToast } from "@/components/ui/toast";
 import { FormFeedback } from "@/components/ui/form-feedback";
 import { FormSteps } from "@/components/ui/form-steps";
 import { Select } from "@/components/ui/select";
@@ -84,6 +85,7 @@ export function TrainingForm({
     mode === "create" ? createTrainingAction : updateTrainingAction,
     INITIAL,
   );
+  useActionToast(state, { success: "Training saved." });
 
   const start = initial ?? BLANK;
   const [fieldId, setFieldId] = useState(start.programmeFieldId);

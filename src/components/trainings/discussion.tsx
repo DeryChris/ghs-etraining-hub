@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { MessagesSquare, Send, Trash2 } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { inputClass } from "@/components/ui/input";
 import {
   addTrainingCommentAction,
@@ -46,6 +47,7 @@ export function Discussion({
   comments: DiscussionComment[];
 }) {
   const [state, formAction, pending] = useActionState(addTrainingCommentAction, INITIAL);
+  useActionToast(state, { success: "Comment posted." });
   const formRef = useRef<HTMLFormElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 

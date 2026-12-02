@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { useActionToast } from "@/components/ui/toast";
 import { applyAppearance, type AppearanceChoice } from "@/lib/appearance";
 import { saveAppearanceAction } from "@/lib/server/actions/settings";
 
@@ -16,6 +17,7 @@ import { saveAppearanceAction } from "@/lib/server/actions/settings";
  */
 export function AppearanceForm({ stored }: { stored: AppearanceChoice }) {
   const [state, formAction, pending] = useActionState(saveAppearanceAction, { error: null });
+  useActionToast(state, { success: "Appearance saved. It follows you to whichever device you sign in from." });
 
   return (
     <form

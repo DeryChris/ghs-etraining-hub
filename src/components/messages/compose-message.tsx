@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { useActionToast } from "@/components/ui/toast";
 import { inputClass, labelClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { sendMessageAction, type MessageActionState } from "@/lib/server/actions/messages";
@@ -27,6 +28,7 @@ export function ComposeMessage({
   recipientName?: string;
 }) {
   const [state, formAction] = useActionState(sendMessageAction, INITIAL);
+  useActionToast(state, { success: "Message sent." });
   const formRef = useRef<HTMLFormElement>(null);
 
   // A successful send clears the draft. The reset runs on the DOM, not in render.
