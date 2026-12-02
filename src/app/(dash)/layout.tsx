@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { AccountBlocked } from "@/components/layout/account-blocked";
 import { DatabaseUnavailable } from "@/components/layout/database-unavailable";
 import { AppShell } from "@/components/layout/app-shell";
-import { LearnerShell } from "@/components/layout/learner-shell";
+import { StaffShell } from "@/components/layout/staff-shell";
 import { countReviewQueue } from "@/lib/server/authoring-queries";
 import { countUnreadMessages } from "@/lib/server/messaging-queries";
 import { countUnreadNotifications, listNotifications } from "@/lib/server/notification-queries";
@@ -83,6 +83,7 @@ export default async function DashboardLayout({
       name: session.name,
       role: session.role,
       staffId: session.staffId,
+      grade: session.grade,
       unitHead: session.unitHead,
     },
     counts: {
@@ -110,13 +111,13 @@ export default async function DashboardLayout({
    */
   if (!staff) {
     return (
-      <LearnerShell
+      <StaffShell
         user={props.user}
         counts={{ messages: props.counts.messages, notifications: props.counts.notifications }}
         notifications={props.notifications}
       >
         {children}
-      </LearnerShell>
+      </StaffShell>
     );
   }
 

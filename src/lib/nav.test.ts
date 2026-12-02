@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Role } from "@/lib/rbac/capabilities";
-import { activeHref, isActiveHref, LEARNER_NAV, navFor } from "@/lib/nav";
+import { activeHref, isActiveHref, STAFF_NAV, navFor } from "@/lib/nav";
 
 const ROLES = ["SYSTEM_ADMIN", "FACILITATOR", "LEARNER"] as const;
 
@@ -53,8 +53,8 @@ describe("navFor", () => {
   });
 
   it("draws the learner's top bar from the same five destinations", () => {
-    expect(LEARNER_NAV.map((item) => item.href)).toEqual(hrefs("LEARNER"));
-    expect(LEARNER_NAV.map((item) => item.label)).toEqual([
+    expect(STAFF_NAV.map((item) => item.href)).toEqual(hrefs("LEARNER"));
+    expect(STAFF_NAV.map((item) => item.label)).toEqual([
       "Dashboard",
       "Library",
       "Trainings",
@@ -63,7 +63,7 @@ describe("navFor", () => {
     ]);
     // Nothing administrative in a member of staff's bar.
     for (const href of ["/insights", "/users", "/review", "/authoring", "/notices", "/settings"]) {
-      expect(LEARNER_NAV.map((item) => item.href)).not.toContain(href);
+      expect(STAFF_NAV.map((item) => item.href)).not.toContain(href);
     }
   });
 

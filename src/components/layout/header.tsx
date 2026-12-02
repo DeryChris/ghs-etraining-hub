@@ -8,7 +8,7 @@ import type { ShellUser } from "@/components/layout/types";
 import { NotificationBell, type DrawerNotice } from "@/components/layout/notification-drawer";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { inputClass } from "@/components/ui/input";
-import { STAFF_ROLE_LABELS } from "@/lib/labels";
+import { addressOf, STAFF_ROLE_LABELS } from "@/lib/labels";
 import { staffRoleOf } from "@/lib/rbac/capabilities";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { signOutAction } from "@/lib/server/actions/auth";
@@ -143,7 +143,7 @@ export function AccountMenu({ user }: { user: ShellUser }) {
             {user.name}
           </span>
           <span className="mt-0.5 block truncate text-[10px] font-medium uppercase leading-tight tracking-[0.07em] text-ink-muted">
-            {STAFF_ROLE_LABELS[staffRoleOf({ role: user.role, unitHead: user.unitHead })]}
+            {addressOf(user.grade, STAFF_ROLE_LABELS[staffRoleOf({ role: user.role, unitHead: user.unitHead })])}
           </span>
         </span>
         <span
