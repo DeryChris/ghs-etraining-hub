@@ -109,14 +109,17 @@ describe("navFor", () => {
     }
   });
 
-  it("puts the two reference-data surfaces in Administration, for administrators only", () => {
+  it("keeps Administration for the people who administer", () => {
     const admin = navFor("SYSTEM_ADMIN").find((section) => section.id === "administration");
     expect(admin?.items.map((item) => item.label)).toEqual([
       "Users",
       "Geography & facilities",
       "Programme areas",
+      "Audit trail",
       "Settings",
     ]);
+    const district = navFor("DISTRICT_HR").find((section) => section.id === "administration");
+    expect(district?.items.map((item) => item.label)).toEqual(["Users", "Geography & facilities"]);
   });
 
   it("puts the review queue on administrators and unit heads, and counts it for them", () => {

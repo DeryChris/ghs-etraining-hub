@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   FolderOpen,
   FolderTree,
+  History,
   LayoutGrid,
   MapPinned,
   Megaphone,
@@ -39,4 +40,5 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   taxonomy: FolderTree,
   complaint: MessageSquareWarning,
   settings: Settings,
+  audit: History,
 };
