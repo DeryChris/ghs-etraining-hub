@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronDown, Menu, Search, Settings } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useScrolled } from "@/components/layout/use-scrolled";
 import type { ShellUser } from "@/components/layout/types";
 import { NotificationBell, type DrawerNotice } from "@/components/layout/notification-drawer";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -33,8 +34,13 @@ export function Header({
   notifications: DrawerNotice[];
   onOpenNav: () => void;
 }) {
+  const scrolled = useScrolled();
   return (
-    <header className="glass sticky top-0 z-30 border-b border-hairline">
+    <header
+      className={`sticky top-0 z-30 border-b transition-[background-color,border-color,box-shadow] duration-base ${
+        scrolled ? "glass border-hairline shadow-panel" : "border-transparent bg-canvas"
+      }`}
+    >
       <div className="flex h-16 items-center gap-2 px-4 md:px-8">
         <button
           type="button"

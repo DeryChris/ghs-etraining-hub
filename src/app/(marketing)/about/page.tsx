@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ClipboardPen, Eye, History, Lock, Search, ShieldCheck, Users } from "lucide-react";
 import { Reveal } from "@/components/marketing/reveal";
@@ -89,7 +90,7 @@ export default function AboutPage() {
   return (
     <>
       <section aria-labelledby="about-title" className="border-b border-hairline">
-        <div className="mx-auto max-w-4xl px-5 pb-16 pt-16 sm:px-8 sm:pt-24">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16 lg:pb-20 lg:pt-20">
           <Reveal className="space-y-5">
             <h1 id="about-title" className="text-balance text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
               About the {SITE.name}
@@ -98,6 +99,18 @@ export default function AboutPage() {
               The {SITE.fullName} is an institutional digital platform designed to improve the organisation, management
               and accessibility of training materials associated with programmes within the {SITE.regionName}.
             </p>
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <div className="relative aspect-[4/3] overflow-hidden rounded-hero border border-hairline shadow-lift">
+              <Image
+                src="/images/stock/doctor-portrait.jpg"
+                alt="A smiling Ghanaian doctor in a white coat with a stethoscope"
+                fill
+                sizes="(min-width: 1024px) 420px, 100vw"
+                className="object-cover"
+              />
+            </div>
           </Reveal>
         </div>
       </section>

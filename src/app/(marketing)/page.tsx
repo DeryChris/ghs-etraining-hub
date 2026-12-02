@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -192,7 +193,8 @@ export default async function LandingPage() {
        * in.
        */}
       <section aria-labelledby="hero-title" className="border-b border-hairline">
-        <div className="mx-auto max-w-4xl px-5 pb-16 pt-16 sm:px-8 sm:pt-24 lg:pb-20 lg:pt-28">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16 lg:pb-20 lg:pt-20 xl:grid-cols-[minmax(0,1fr)_30rem]">
+          <div>
           <Reveal>
             <h1
               id="hero-title"
@@ -219,6 +221,20 @@ export default async function LandingPage() {
               <Link href="/login" className={buttonClass({ variant: "secondary", className: "min-h-11 px-5" })}>
                 Sign in to the Library
               </Link>
+            </div>
+          </Reveal>
+          </div>
+
+          <Reveal delay={0.1} className="order-first lg:order-none">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-hero border border-hairline shadow-lift">
+              <Image
+                src="/images/stock/health-workers.jpg"
+                alt="Four Ghanaian health workers — a nurse, a midwife, a doctor and a laboratory scientist — standing together in a hospital corridor"
+                fill
+                priority
+                sizes="(min-width: 1024px) 480px, 100vw"
+                className="object-cover"
+              />
             </div>
           </Reveal>
         </div>
@@ -467,7 +483,18 @@ export default async function LandingPage() {
               description="A shared resource environment for professionals involved in healthcare delivery, programme work and institutional training."
             />
           </Reveal>
-          <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal delay={0.05}>
+            <div className="relative mt-12 aspect-[16/9] overflow-hidden rounded-hero border border-hairline shadow-panel sm:aspect-[21/9]">
+              <Image
+                src="/images/stock/health-workers-meeting.jpg"
+                alt="Health workers from a district directorate at a training review meeting, with a facilitator presenting at a flip chart"
+                fill
+                sizes="(min-width: 1280px) 1200px, 100vw"
+                className="object-cover"
+              />
+            </div>
+          </Reveal>
+          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {AUDIENCE.map((item, index) => {
               const Icon = item.icon;
               return (

@@ -32,7 +32,6 @@ export function AuthSplit({ aside, children }: { aside: ReactNode; children: Rea
     >
       <div className="grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
         <div className="relative overflow-hidden bg-[linear-gradient(155deg,#00834b_0%,#006b3f_55%,#004426_100%)] px-6 py-7 text-white sm:px-8 lg:py-10">
-          <span aria-hidden className="flag-stripe absolute inset-x-0 top-0 h-1.5" />
           {/* Soft highlights keep the brighter GHS green clean and calm. */}
           <span
             aria-hidden
