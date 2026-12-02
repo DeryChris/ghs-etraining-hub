@@ -156,6 +156,30 @@ export default async function LandingPage() {
   // `undefined` means the database did not answer: the section is omitted rather
   // than shown with empty numbers. `[]` is a real answer and gets the empty state.
   const previewAreas = Array.isArray(areas) ? areas.slice(0, 6) : null;
+  /*
+   * A counter reading "0" is not a fact about the library, it is the absence of
+   * one: nothing published yet, or nothing filed in that shape. Showing it
+   * makes a seeded install look broken, so a zero is dropped and the row sizes
+   * itself to what is left. All zero means there is nothing to glance at.
+   */
+  const statCards = (
+    stats
+      ? [
+          { icon: LayoutGrid, value: stats.programmeAreas, label: "Programme Areas" },
+          { icon: FolderTree, value: stats.programmeFields, label: "Programme Fields" },
+          { icon: Library, value: stats.files, label: "Files attached to trainings" },
+          { icon: GraduationCap, value: stats.trainings, label: "Training Sessions" },
+        ]
+      : []
+  ).filter((stat) => stat.value > 0);
+  const statColumns =
+    statCards.length >= 4
+      ? "lg:grid-cols-4"
+      : statCards.length === 3
+        ? "lg:grid-cols-3"
+        : statCards.length === 2
+          ? "lg:grid-cols-2"
+          : "lg:grid-cols-1";
 
   return (
     <>
@@ -280,7 +304,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Statistics (7.3) ─────────────────────────────────────────────── */}
-      {stats && (
+      {statCards.length > 0 && (
       <section aria-labelledby="stats-title" className="border-y border-hairline bg-surface/70">
         <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
           <Reveal>
@@ -290,13 +314,8 @@ export default async function LandingPage() {
               description="Counts are drawn from publicly visible taxonomy, the files attached to published Training Sessions, and those sessions themselves, recorded for the Upper West Region."
             />
           </Reveal>
-          <dl className="mt-12 grid grid-cols-2 gap-5 lg:grid-cols-4">
-              {[
-                { icon: LayoutGrid, value: stats.programmeAreas, label: "Programme Areas" },
-                { icon: FolderTree, value: stats.programmeFields, label: "Programme Fields" },
-                { icon: Library, value: stats.files, label: "Files attached to trainings" },
-                { icon: GraduationCap, value: stats.trainings, label: "Training Sessions" },
-              ].map((stat, index) => {
+          <dl className={`mt-12 grid gap-5 ${statCards.length === 1 ? "grid-cols-1" : "grid-cols-2"} ${statColumns}`}>
+              {statCards.map((stat, index) => {
                 const Icon = stat.icon;
                 return (
                   <Reveal key={stat.label} delay={index * 0.06}>

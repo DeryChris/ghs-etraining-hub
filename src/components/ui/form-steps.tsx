@@ -27,6 +27,33 @@ export interface FormStep {
  * `noValidate`: on submit this component finds the first invalid control, brings
  * its step into view and only then asks the browser to complain about it.
  */
+/**
+ * Why the browser refused a control, in the page's own words.
+ *
+ * `validationMessage` is the browser's sentence and it is different in every
+ * browser, so it is only the fallback: the cases this form actually hits —
+ * a blank required field, and an end date before the start date — are named.
+ */
+function describeProblem(control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
+  const label =
+    control.getAttribute("aria-label") ??
+    control.labels?.[0]?.textContent?.trim().replace(/\s*\*\s*$/, "") ??
+    control.name;
+  const { validity } = control;
+  if (validity.valueMissing) return `${label} is required.`;
+  if (validity.rangeUnderflow && control instanceof HTMLInputElement && control.min) {
+    return `${label} cannot be before ${control.min}.`;
+  }
+  if (validity.rangeOverflow && control instanceof HTMLInputElement && control.max) {
+    return `${label} cannot be after ${control.max}.`;
+  }
+  if (validity.tooShort) return `${label} is too short.`;
+  if (validity.tooLong) return `${label} is too long.`;
+  if (validity.patternMismatch) return `${label} is not in the expected format.`;
+  if (validity.typeMismatch) return `${label} is not a valid ${control.type === "email" ? "e-mail address" : "value"}.`;
+  return control.validationMessage || `${label} needs attention.`;
+}
+
 export function FormSteps({
   steps,
   panels,
@@ -38,6 +65,8 @@ export function FormSteps({
   footer: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
+  /** What stopped the last Next, in words rather than in a browser bubble. */
+  const [problem, setProblem] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const last = steps.length - 1;
 
@@ -74,21 +103,37 @@ export function FormSteps({
       const step = panelOf(firstBad);
       if (step !== null && step !== index) setIndex(step);
       // Wait for the panel to be visible before the browser tries to focus it.
-      window.setTimeout(() => firstBad?.reportValidity(), 30);
+      window.setTimeout(() => {
+        if (!firstBad) return;
+        setProblem(describeProblem(firstBad));
+        firstBad.focus();
+      }, 30);
     };
 
+    // Typing answers the question, so the sentence goes away.
+    const onInput = () => setProblem(null);
     form.addEventListener("submit", onSubmit, true);
-    return () => form.removeEventListener("submit", onSubmit, true);
+    form.addEventListener("input", onInput);
+    return () => {
+      form.removeEventListener("submit", onSubmit, true);
+      form.removeEventListener("input", onInput);
+    };
   }, [index]);
 
   function next() {
     const panel = wrapRef.current?.querySelector<HTMLElement>(`[data-step-panel="${index}"]`);
     const bad = panel ? invalidIn(panel) : null;
     if (bad) {
-      bad.reportValidity();
+      /*
+       * `reportValidity()` pops the browser's own bubble — grey, native, and gone
+       * in three seconds. The sentence stays under the form until the answer
+       * changes, and it says which field it is about.
+       */
+      setProblem(describeProblem(bad));
       bad.focus();
       return;
     }
+    setProblem(null);
     setIndex((current) => Math.min(current + 1, last));
   }
 
@@ -141,6 +186,12 @@ export function FormSteps({
           {panel}
         </div>
       ))}
+
+      {problem && (
+        <p role="alert" className="rounded-control border border-danger/40 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
+          {problem}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
         <p className="text-xs text-ink-muted">

@@ -8,6 +8,7 @@ import { can } from "@/lib/rbac/capabilities";
 import type { Session } from "@/lib/server/session";
 import { noticeAudienceSchema, type NoticeAudience } from "@/lib/notice-audience";
 import { countBreakdownForNotice, recipientDetailsForNotice } from "@/lib/server/notice-recipient-queries";
+import { sqlTimestamp } from "@/lib/server/sql-time";
 
 export type NoticeHistoryStatus = "all" | "published" | "expired" | "withdrawn";
 
@@ -237,8 +238,8 @@ export async function getNoticeOverviewStats(session: Session): Promise<NoticeOv
   const [row] = await db
     .select({
       total: sql<number>`count(*)::int`,
-      published: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and (${notifications.expiresAt} is null or ${notifications.expiresAt} > ${now}))::int`,
-      expiringSoon: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and ${notifications.expiresAt} > ${now} and ${notifications.expiresAt} <= ${inSevenDays})::int`,
+      published: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and (${notifications.expiresAt} is null or ${notifications.expiresAt} > ${sqlTimestamp(now)}))::int`,
+      expiringSoon: sql<number>`count(*) filter (where ${notifications.withdrawnAt} is null and ${notifications.expiresAt} > ${sqlTimestamp(now)} and ${notifications.expiresAt} <= ${sqlTimestamp(inSevenDays)})::int`,
       drafts: sql<number>`(select count(*)::int from ${noticeDrafts} where ${noticeDrafts.createdById} = ${session.sub} and ${noticeDrafts.deletedAt} is null and ${noticeDrafts.publishedAt} is null)`,
     })
     .from(notifications)

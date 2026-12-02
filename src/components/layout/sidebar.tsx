@@ -118,7 +118,13 @@ export function Sidebar({ user, counts, collapsed = false, onToggleCollapse, onN
       <nav
         aria-label="Primary"
         className={cn(
-          "nav-scroll relative z-10 flex-1 space-y-6 overflow-y-auto py-6",
+          /*
+           * `min-h-0` is load-bearing: a flex child refuses to shrink below its
+           * content, so without it the menu pushed the account block past the
+           * bottom of a 768px-tall window and the sidebar clipped instead of
+           * scrolling.
+           */
+          "nav-scroll relative z-10 min-h-0 flex-1 space-y-6 overflow-y-auto py-6",
           collapsed ? "nav-scroll-rail px-0" : "px-3",
         )}
       >

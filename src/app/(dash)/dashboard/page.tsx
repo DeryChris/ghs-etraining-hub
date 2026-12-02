@@ -44,9 +44,12 @@ import { countReviewQueue } from "@/lib/server/authoring-queries";
 import { listRecentOpens } from "@/lib/server/learning-queries";
 import { listReturnedTrainings } from "@/lib/server/training-queries";
 import { listNotifications } from "@/lib/server/notification-queries";
+import { firstNameOf } from "@/lib/names";
 import { LearnerHome, greetingFor } from "./learner-home";
 import { requireSession } from "@/lib/server/rbac";
 import { isStaffRole } from "@/lib/viewer";
+
+export const metadata = { title: "Dashboard" };
 
 const NOTICES: Record<string, string> = {
   forbidden: "That page is not available for your role.",
@@ -168,8 +171,9 @@ export default async function DashboardPage({
           <div className="max-w-3xl">
             {/* Who you are, top-left, in the order a person would say it: the grade
                 you hold, then where you work, then the duty and the date. The
-                greeting below keeps the name, so "Good morning" is addressed to
-                somebody with a role and not to a first name floating alone. */}
+                greeting below uses the first name only — it used to prefix the
+                role, which read "Good morning, System administrator GHS System
+                Administrator" because a name is not a title. */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               {session.grade && (
                 <span className="inline-flex items-center rounded-full border border-primary/25 bg-primary/[0.10] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
@@ -186,7 +190,7 @@ export default async function DashboardPage({
             </div>
 
             <h1 id="dash-title" className="mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl xl:text-5xl">
-              {greetingFor(now)}, {duty} {session.name}.
+              {greetingFor(now)}, {firstNameOf(session.name)}.
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
               Welcome to your Training Library. Here is an overview of resource engagement and training activity in your authorised programme scope.

@@ -17,6 +17,8 @@ import { LIVE_REGION } from "@/lib/ghs-constants";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
 import { withinOr } from "@/lib/server/deadline";
 
+export const metadata = { title: "Notices" };
+
 export const dynamic = "force-dynamic";
 
 /**

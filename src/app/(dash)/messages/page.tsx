@@ -26,6 +26,8 @@ import { requireSession } from "@/lib/server/rbac";
 import { districtScopeOf } from "@/lib/server/district-scope";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
 
+export const metadata = { title: "Messages" };
+
 function parseBefore(value: string | undefined): Date | undefined {
   if (!value) return undefined;
   const date = new Date(value);
