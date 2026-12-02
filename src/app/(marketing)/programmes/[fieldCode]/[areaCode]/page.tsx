@@ -166,7 +166,6 @@ export default async function ProgrammeFieldPage({ params }: Props) {
       <section aria-labelledby="trainings-title" className="mx-auto max-w-7xl px-5 pb-28 sm:px-8 lg:px-10">
         <Reveal>
           <SectionHeading
-            eyebrow="Under this Programme Field"
             title={<span id="trainings-title">Trainings</span> as unknown as string}
             description="What GHS held for this Programme Field: the event, who led it, who attended — and the slides, attendance sheet and report on each training."
           />

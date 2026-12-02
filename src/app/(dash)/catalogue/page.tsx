@@ -56,8 +56,7 @@ export default async function LibraryPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Library"
-        title="Programmes, areas and their trainings"
+                title="Programmes, areas and their trainings"
         description="Every programme area GHS trains in, with the fields inside it. Open an area, then a field, to see the trainings held for it — and the files attached to each one."
         icon={<BookOpen className="h-7 w-7 text-primary" aria-hidden />}
         actions={

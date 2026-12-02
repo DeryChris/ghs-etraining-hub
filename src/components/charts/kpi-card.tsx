@@ -4,7 +4,14 @@ import { Activity, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 
-/** A headline number, its own trend and a restrained series-colour accent. */
+/**
+ * A headline number, its own trend, and the series colour on the sparkline only.
+ *
+ * The icon chip and the trend chip used to take the series colour too, so four
+ * cards in a row arrived in four different hues before a single number was read,
+ * and the badge behind "-12.4%" was as loud as the figure. Colour now appears
+ * where it encodes something — the shape of the series — and nowhere else.
+ */
 export interface KpiCardProps {
   icon: LucideIcon;
   label: string;
@@ -61,11 +68,6 @@ export function KpiCard({ icon: Icon, label, value, hint, delta, deltaLabel, spa
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-8 -top-10 z-0 h-32 w-36 rotate-12 rounded-[42%_58%_67%_33%/55%_41%_59%_45%] blur-2xl"
-        style={{ backgroundColor: `color-mix(in oklab, ${color} 10%, transparent)` }}
-      />
       <div className="relative z-10 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.11em] text-ink-muted">{label}</p>
@@ -73,10 +75,7 @@ export function KpiCard({ icon: Icon, label, value, hint, delta, deltaLabel, spa
             {typeof value === "number" ? value.toLocaleString("en-GB") : value}
           </p>
         </div>
-        <span
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-          style={{ backgroundColor: `color-mix(in oklab, ${color} 15%, transparent)`, color }}
-        >
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-hairline bg-surface-2 text-primary">
           <Icon className="h-5 w-5" aria-hidden />
         </span>
       </div>
@@ -86,13 +85,7 @@ export function KpiCard({ icon: Icon, label, value, hint, delta, deltaLabel, spa
       <div className="relative z-10 mt-auto flex items-end justify-between gap-3 pt-4">
         <Sparkline values={spark ?? []} color={color} id={gradientId} />
         {hasChange && (
-          <span
-            className="inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
-            style={{
-              backgroundColor: `color-mix(in oklab, ${color} 12%, transparent)`,
-              color,
-            }}
-          >
+          <span className="inline-flex min-h-7 items-center gap-1 rounded-control border border-hairline bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-ink-muted">
             {typeof delta === "number" ? (
               up ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /> : <ArrowDownRight className="h-3.5 w-3.5" aria-hidden />
             ) : (

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, MessageSquareWarning, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { LoginForm } from "@/components/auth/login-form";
+import { buttonClass } from "@/components/ui/button";
 import { AuthSplit } from "../auth-split";
 import { GettingStarted } from "@/components/auth/getting-started";
 import { safeNextPath } from "@/lib/safe-redirect";
@@ -18,8 +19,11 @@ const ERRORS: Record<string, string> = {
  * The form is the right half and holds only what a returning visitor needs: their
  * staff ID, their password, and two ways out — "create an account" for people the
  * directory knows but who have never signed in, and the Complaint Hub for people
- * the form has failed. Both sit under the Sign in button in that order, because
- * that is the order they are reached for.
+ * the form has failed.
+ *
+ * The ways out are one quiet button and one sentence. They used to be two more
+ * full-width buttons in gold and red, so the page offered three equally loud
+ * actions and a divider that repeated the sentence underneath it.
  */
 export default async function LoginPage({
   searchParams,
@@ -45,35 +49,21 @@ export default async function LoginPage({
         <div className="space-y-3">
           <Link
             href="/register"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-[var(--accent)] px-5 text-[15px] font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent)]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className={buttonClass({ variant: "secondary", className: "min-h-11 w-full text-[15px]" })}
           >
             <UserPlus className="h-4 w-4" aria-hidden />
             Create an account
           </Link>
 
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1 bg-hairline" aria-hidden />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Trouble signing in?</span>
-            <span className="h-px flex-1 bg-hairline" aria-hidden />
-          </div>
-
-          <Link
-            href="/help"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-danger/40 bg-danger/10 px-5 text-[15px] font-bold text-danger transition-colors hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
-          >
-            <MessageSquareWarning className="h-4 w-4" aria-hidden />
-            Complaint Hub
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-
-          <p className="text-center text-[12px] leading-relaxed text-ink-muted">
-            Cannot sign in or used the wrong contact details during account setup?{" "}
+          <p className="text-center text-[13px] leading-relaxed text-ink-muted">
+            Cannot sign in, or used the wrong contact details during account setup?{" "}
             <Link href="/help" className="font-semibold text-primary underline underline-offset-4">
               Visit the Help &amp; Complaint Hub
             </Link>{" "}
             and keep your reference number.
           </p>
         </div>
+
       </div>
     </AuthSplit>
   );

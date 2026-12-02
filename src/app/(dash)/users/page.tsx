@@ -158,8 +158,7 @@ export default async function UsersPage({
   return (
     <div className="space-y-7">
       <PageHeader
-        eyebrow="Administration"
-        title="User management"
+                title="User management"
         description={
           scope.scoped
             ? `Staff accounts, platform access and roles for ${scopedDistrict ?? "your district"}. You can give staff, facilitator or unit head; administrators are created above you. Every change is capability-checked on the server and written to the audit trail.`

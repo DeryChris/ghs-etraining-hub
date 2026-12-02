@@ -55,7 +55,7 @@ export default async function AreaPage({ params }: { params: Promise<{ fieldCode
         </ol>
       </nav>
 
-      <PageHeader eyebrow={`${field.name} · ${area.code}`} title={area.name} description={area.description ?? undefined} />
+      <PageHeader title={area.name} description={area.description ?? undefined} />
 
       <section aria-labelledby="trainings-heading" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">

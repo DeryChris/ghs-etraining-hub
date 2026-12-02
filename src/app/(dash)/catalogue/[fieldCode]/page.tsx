@@ -36,8 +36,7 @@ export default async function FieldPage({ params }: { params: Promise<{ fieldCod
       </nav>
 
       <PageHeader
-        eyebrow={field.code}
-        title={field.name}
+                title={field.name}
         description={field.description ?? undefined}
         icon={<FieldTileIcon code={field.code} size={54} />}
       />

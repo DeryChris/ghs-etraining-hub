@@ -75,8 +75,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Administration"
-        title="Settings"
+                title="Settings"
         description="How this deployment is configured, and what still has to be set outside the application. Nothing here can change policy that the audit trail depends on."
         actions={
           <Link href="/users" className={buttonClass({ variant: "ghost" })}>

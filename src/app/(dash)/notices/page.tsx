@@ -128,8 +128,7 @@ export default async function NoticesPage({
   return (
     <div className="space-y-7">
       <PageHeader
-        eyebrow="Notice Management Centre"
-        title="Notices & Announcements"
+                title="Notices & Announcements"
         description="Create official announcements, reach the right GHS personnel and manage the notices you have sent."
       />
       {degraded && (

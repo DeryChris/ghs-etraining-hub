@@ -166,8 +166,7 @@ export default async function ProgrammeFieldsPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Administration"
-        title="Programme Areas"
+                title="Programme Areas"
         description="Organise the Programme Areas and the specialised fields inside them — the vocabulary every training activity in the Upper West Region is classified with."
         actions={
           <ActionDialog

@@ -7,8 +7,7 @@ export const metadata: Metadata = { title: "Privacy notice" };
 export default function PrivacyPage() {
   return (
     <LegalPage
-      eyebrow="Privacy notice"
-      title={`How the ${SITE.name} handles your personal data`}
+            title={`How the ${SITE.name} handles your personal data`}
       intro="This notice explains what the platform records about you, why, who can see it, and how you can ask questions or make a request."
       updated={SITE.policyUpdated}
       sections={[
