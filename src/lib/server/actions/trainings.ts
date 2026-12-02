@@ -15,7 +15,7 @@ import {
   trainingResources,
   trainingSessions,
 } from "@/db/schema";
-import { checkUpload } from "@/lib/material-workflow";
+import { checkUpload } from "@/lib/upload-rules";
 import {
   createMaterialUploadTarget,
   inspectMaterialObject,

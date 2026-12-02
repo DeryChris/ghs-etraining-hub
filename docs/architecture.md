@@ -211,17 +211,35 @@ the more exotic effects in a deck. The viewers say so where they notice one, and
 the original stays one click away. A file the readers cannot open says so
 plainly with the download beside it instead of showing an empty frame.
 
-## 9. Material authoring pipeline
+## 9. Where a file lives
+
+**A file belongs to the training it was used at.** That is ADR‑0031, and it replaced the material
+library this document used to describe: a versioned `materials` catalogue with its own draft, upload,
+submit, publish, supersede and archive steps, browsed by programme area. Two document systems meant a
+reader could not tell what a document was for, and "upload a document" was a destination of its own.
+
+What exists now:
 
 | Step | Where | Rule |
 | --- | --- | --- |
-| Draft | `createDraftAction` → `materials` row, state `DRAFT` | `material.create`, Programme Field scope |
-| Upload | `requestUploadAction` → signed slot; `finaliseUploadAction` → `material_versions` row | `material.upload_version`, MIME/size allowlist, checksum recorded |
-| Submit | `submitForReviewAction` → version `IN_REVIEW` | `material.submit_review`, transition checked by `canTransition` |
-| Review | `recordReviewDecisionAction` → `review_assignments` row | `material.review`, reviewer ≠ uploader, reason required to reject |
-| Publish | `publishVersionAction` → version `PUBLISHED`, previous version `SUPERSEDED`, `materials.currentVersionId` flipped | `material.publish` + `publishBlockers()` (two‑person rule) |
-| Archive | `archiveMaterialAction` → `ARCHIVED` | `material.archive`; versions and audit entries retained |
-| Notify | `broadcastNoticeAction` → `notifications` row with `audience_filter` | `notification.broadcast`; audited `NOTIFICATION_BROADCAST` |
+| Upload | `requestTrainingResourceAction` → signed slot; `finaliseTrainingResourceAction` → `training_resources` row | `training.manage` for the training's area, MIME/size allowlist (`upload-rules.ts`), bytes go straight to storage |
+| Replace / remove | `replaceTrainingResourceAction`, `removeTrainingResourceAction` | Same grant; one row changes and the old object is deleted |
+| Read | `/trainings/[id]`, and `/api/trainings/[id]/resources/[resourceId]/file` | A resource of a `PENDING` or `REJECTED` training is visible to its filer and the reviewers of its field, nobody else |
+| Sign-off | `reviewTrainingAction` → `review_state` | A unit head of the field; the filer cannot decide their own. Rejection keeps the row, and editing it resubmits (`docs/qa.md` §6e) |
+
+What the retirement left behind:
+
+* The `materials`, `material_versions` and `review_assignments` tables. They are the record of what
+  was published, and deleting them buys nothing.
+* `recordReviewDecisionAction`, so a version that was sent for review before the retirement can still
+  be decided. A decision closes it: refusal returns it to `DRAFT`, approval is recorded against the
+  version, and the queue hides any version carrying a decision (`undecidedVersion()` in
+  `authoring-queries.ts`). Nothing is published from there — there is no library to publish into.
+* `src/lib/upload-rules.ts` — the allowlist, per-type ceiling and extension map both upload paths
+  share, named for what it is rather than for the pipeline it used to serve.
+
+Everything else went: `/authoring`, the draft and upload forms, the submit/publish/archive actions,
+the material viewer and card, the public material listing, and their schemas.
 
 Notices share the same cohort vocabulary: `notifications.audience_filter` holds only the dimensions
 that were narrowed (`region`/`directorate`/`grade`), and `src/lib/notification-audience.ts` decides

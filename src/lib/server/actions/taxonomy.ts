@@ -661,7 +661,6 @@ export async function assignAreaFacilitatorAction(
 
   if (failure) return backTo(PATH + anchor, { error: failure });
   revalidatePath(PATH);
-  revalidatePath("/authoring");
   return backTo(PATH + anchor, {
     notice: "Assigned. They can author in this Programme Field now.",
   });
@@ -706,7 +705,6 @@ export async function unassignAreaFacilitatorAction(
 
   if (failure) return backTo(PATH + anchor, { error: failure });
   revalidatePath(PATH);
-  revalidatePath("/authoring");
   return backTo(PATH + anchor, {
     notice: "Assignment removed. Their existing material stays published.",
   });

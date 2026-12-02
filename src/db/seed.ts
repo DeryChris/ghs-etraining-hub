@@ -94,7 +94,7 @@ async function main() {
 
   console.log("Seed complete");
   console.log(`   Bootstrap administrator: ${ADMIN_EMAIL} (GHS-000001; credentials unchanged by this seed)`);
-  console.log("   Training materials: none created. Add only approved, source-backed resources through authoring.");
+  console.log("   Training resources: none created. Attach only approved, source-backed files to the training they were used at.");
   console.log("   Training sessions: none created. Record only verified sessions.");
   if (people === 0) {
     console.log("");

@@ -108,7 +108,7 @@ const AUDIENCE: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: FlaskConical, title: "Laboratory Professionals", body: "Find approved resources in Programme Fields relevant to laboratory work, when available." },
   { icon: MapPinned, title: "Public Health Professionals", body: "Browse published materials under relevant Programme Areas and Programme Fields." },
   { icon: GraduationCap, title: "Training Facilitators", body: "Submit and maintain materials within their assigned Programme Area or Programme Field scope." },
-  { icon: Users, title: "Programme Teams", body: "Find published resources organised under the Programme Areas and Programme Fields they support; authoring access is assigned separately." },
+  { icon: Users, title: "Programme Teams", body: "Find the trainings GHS has held, organised under the Programme Areas and Programme Fields they support, with the slides, attendance sheets and reports that came with them." },
   { icon: ShieldCheck, title: "Unit Heads and Administrators", body: "Unit heads review submissions within their assigned scope; system administrators manage access and reference data." },
 ];
 
