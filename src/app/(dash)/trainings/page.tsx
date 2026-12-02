@@ -193,8 +193,7 @@ export default async function TrainingsPage({
       <LiveRefresh label="trainings" />
 
       <PageHeader
-        eyebrow="Trainings"
-        title="Training register"
+                title="Training register"
         description="Find Training Session records, including plans and records marked as held. Filter by Programme Area, Programme Field, year, location, status or review state. Open a training to see the files attached to it."
         actions={
           <div className="flex flex-wrap items-center gap-2">

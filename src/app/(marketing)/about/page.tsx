@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ClipboardPen, Eye, History, Lock, Search, ShieldCheck, Users } from "lucide-react";
 import { Reveal } from "@/components/marketing/reveal";
@@ -12,10 +11,9 @@ export const metadata: Metadata = {
   description: `Why the ${SITE.name} exists, how it works and who can access it.`,
 };
 
-const SUBSECTIONS: { id: string; eyebrow: string; title: string; body: string[] }[] = [
+const SUBSECTIONS: { id: string; title: string; body: string[] }[] = [
   {
     id: "purpose",
-    eyebrow: "Our Purpose",
     title: "Make institutional training knowledge easier to organise, retrieve and maintain.",
     body: [
       `The ${SITE.fullName} is an institutional digital platform designed to improve the organisation, management and accessibility of training materials associated with programmes within the ${SITE.regionName}.`,
@@ -24,7 +22,6 @@ const SUBSECTIONS: { id: string; eyebrow: string; title: string; body: string[] 
   },
   {
     id: "why",
-    eyebrow: "Why the Library Exists",
     title: "Training knowledge should never get lost.",
     body: [
       "Training teams may need to retain slides, documents and references after a session. When materials are shared only through informal channels, they can be difficult to retrieve and keep current.",
@@ -33,7 +30,6 @@ const SUBSECTIONS: { id: string; eyebrow: string; title: string; body: string[] 
   },
   {
     id: "how",
-    eyebrow: "How the Platform Works",
     title: "A clear hierarchy, from programme to resource.",
     body: [
       "Programme Areas contain Programme Fields, and every training GHS ran is recorded against one field inside one area. Anyone can browse Programme Areas and see the trainings held for each field. After signing in, staff can open a training to read the slides, attendance sheet and report attached to it, subject to their role and audience.",
@@ -41,7 +37,6 @@ const SUBSECTIONS: { id: string; eyebrow: string; title: string; body: string[] 
   },
   {
     id: "resources",
-    eyebrow: "Resource Management",
     title: "Version history follows each published update.",
     body: [
       "A new upload does not overwrite the existing file. When a newer version is approved, earlier versions remain in the history and are clearly distinguished from the current version for authorised users.",
@@ -49,7 +44,6 @@ const SUBSECTIONS: { id: string; eyebrow: string; title: string; body: string[] 
   },
   {
     id: "accountability",
-    eyebrow: "Institutional Accountability",
     title: "Reviewed before it goes live, and never silently deleted.",
     body: [
       "Submissions, reviews, approvals, updates and withdrawals are recorded. A second person reviews material before publication, and the activity record behind each resource is preserved for reference.",
@@ -57,7 +51,6 @@ const SUBSECTIONS: { id: string; eyebrow: string; title: string; body: string[] 
   },
   {
     id: "access",
-    eyebrow: "Who Can Access the Library",
     title: "Authorised Ghana Health Service personnel.",
     body: [
       "An active GHS staff directory record is required. A person with an unclaimed record can verify their Staff ID on the public registration page and set a password; that form cannot add a new staff-directory record. Access to materials and management actions follows the account's assigned role and scope.",
@@ -95,28 +88,16 @@ const PHOTO_CREDITS = [
 export default function AboutPage() {
   return (
     <>
-      <section aria-labelledby="about-title" className="hero-glow relative overflow-hidden">
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-12 lg:gap-12 lg:px-10">
-          <Reveal className="space-y-7 lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">About the Library</p>
-            <h1 id="about-title" className="text-balance text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+      <section aria-labelledby="about-title" className="border-b border-hairline">
+        <div className="mx-auto max-w-4xl px-5 pb-16 pt-16 sm:px-8 sm:pt-24">
+          <Reveal className="space-y-5">
+            <h1 id="about-title" className="text-balance text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
               About the {SITE.name}
             </h1>
             <p className="max-w-2xl text-lg leading-relaxed text-ink-muted">
               The {SITE.fullName} is an institutional digital platform designed to improve the organisation, management
               and accessibility of training materials associated with programmes within the {SITE.regionName}.
             </p>
-          </Reveal>
-          <Reveal delay={0.1} className="lg:col-span-5">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-hero border border-hairline shadow-lift">
-              <Image
-                src="/images/stock/doctor-portrait.jpg"
-                alt="A smiling doctor in a white coat with a stethoscope"
-                fill
-                sizes="(min-width: 1024px) 480px, 100vw"
-                className="object-cover"
-              />
-            </div>
           </Reveal>
         </div>
       </section>
@@ -132,7 +113,6 @@ export default function AboutPage() {
           <div className="mx-auto grid max-w-7xl gap-8 px-5 sm:px-8 lg:grid-cols-[0.42fr_0.58fr] lg:px-10">
             <Reveal>
               <div className="space-y-3 lg:sticky lg:top-24 lg:self-start">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{section.eyebrow}</p>
                 <h2 id={`${section.id}-title`} className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
                   {section.title}
                 </h2>
@@ -156,7 +136,6 @@ export default function AboutPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <Reveal>
             <SectionHeading
-              eyebrow="Access"
               title={<span id="roles-title">Different access for different responsibilities.</span> as unknown as string}
               description="Access follows the directory role and assigned scope. Unit heads carry a review duty; system administrators manage access and reference data. Changes to authority are recorded."
             />

@@ -24,8 +24,7 @@ export default async function NotificationsPage() {
       <LiveRefresh label="notifications" seconds={30} />
 
       <PageHeader
-        eyebrow="Official notices"
-        title="Notifications"
+                title="Notifications"
         description={unread > 0 ? `${unread} unread ${unread === 1 ? "notice" : "notices"}.` : "You are up to date."}
         actions={
           unread > 0 ? (

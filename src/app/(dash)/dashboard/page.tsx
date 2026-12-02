@@ -149,55 +149,34 @@ export default async function DashboardPage({
 
       {/* ── Welcome and role-aware actions ──────────────────────────────── */}
       <section aria-labelledby="dash-title" className="surface-card hero-glow relative overflow-hidden p-6 sm:p-8 xl:p-10">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 560 220"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[52%] text-primary opacity-[0.13] md:block"
-        >
-          <path
-            d="M0 124h96l24-25 33 58 45-111 52 91 30-31h64l18 20 30-42 24 51 25-33h86"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path d="M0 174h560" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.4" />
-          <circle cx="349" cy="144" r="4" fill="currentColor" />
-          <circle cx="456" cy="102" r="4" fill="currentColor" />
-        </svg>
-
         <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-end">
           <div className="max-w-3xl">
-            {/* Who you are, top-left, in the order a person would say it: the grade
-                you hold, then where you work, then the duty and the date. The
-                greeting below uses the first name only — it used to prefix the
-                role, which read "Good morning, System administrator GHS System
-                Administrator" because a name is not a title. */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              {session.grade && (
-                <span className="inline-flex items-center rounded-full border border-primary/25 bg-primary/[0.10] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-                  {session.grade}
-                </span>
-              )}
-              <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[0.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.13em] text-primary">
-                <span className="flag-stripe h-1.5 w-7 rounded-full" aria-hidden="true" />
-                Upper West Regional Health Directorate
-              </span>
-              <span className="text-xs font-semibold text-ink-muted">
-                {duty} · {formatDate(now)}
-              </span>
-            </div>
+            {/* Who you are, in the order a person would say it: the grade you
+                hold, the duty, then the date. The greeting below uses the first
+                name only — it used to prefix the role, which read "Good morning,
+                System administrator GHS System Administrator" because a name is
+                not a title. */}
+            <p className="text-xs font-semibold text-ink-muted">
+              {session.grade ? `${session.grade} · ` : ""}
+              {duty} · {formatDate(now)}
+            </p>
 
-            <h1 id="dash-title" className="mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl xl:text-5xl">
+            {/*
+             * The greeting is set at the size of a page title, not a banner: at
+             * `xl:text-5xl` on a 24-inch screen it filled the first fold, and the
+             * line under it said "welcome to your Training Library" to somebody
+             * who had just signed in to it. What is left is the sentence that
+             * tells them whose numbers these are.
+             */}
+            <h1 id="dash-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {greetingFor(now)}, {firstNameOf(session.name)}.
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
-              Welcome to your Training Library. Here is an overview of resource engagement and training activity in your authorised programme scope.
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+              Figures below cover {session.role === "SYSTEM_ADMIN" ? "the whole service" : "your authorised programme scope"}.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
-              <Link href={primaryAction.href} className={buttonClass({ className: "min-h-11 rounded-[var(--radius-pill)] px-5" })}>
+              <Link href={primaryAction.href} className={buttonClass({ className: "min-h-11 px-5" })}>
                 <PrimaryActionIcon className="h-4 w-4" aria-hidden="true" />
                 {primaryAction.label}
                 {primaryAction.href === "/review" && reviewerCount !== null && (
@@ -205,22 +184,22 @@ export default async function DashboardPage({
                 )}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link href="/catalogue" className={buttonClass({ variant: "secondary", className: "min-h-11 rounded-[var(--radius-pill)] px-5" })}>
+              <Link href="/catalogue" className={buttonClass({ variant: "secondary", className: "min-h-11 px-5" })}>
                 <BookOpen className="h-4 w-4" aria-hidden="true" />
                 Browse Library
               </Link>
-              <Link href="/trainings" className={buttonClass({ variant: "ghost", className: "min-h-11 rounded-[var(--radius-pill)] px-4" })}>
+              <Link href="/trainings" className={buttonClass({ variant: "ghost", className: "min-h-11 px-4" })}>
                 <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 Trainings
               </Link>
               {reviewer && primaryAction.href !== "/review" && (
-                <Link href="/review" className={buttonClass({ variant: "ghost", className: "min-h-11 rounded-[var(--radius-pill)] px-4" })}>
+                <Link href="/review" className={buttonClass({ variant: "ghost", className: "min-h-11 px-4" })}>
                   <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                   Review queue{reviewerCount && reviewerCount > 0 ? ` · ${reviewerCount}` : ""}
                 </Link>
               )}
               {session.role === "SYSTEM_ADMIN" && primaryAction.href !== "/programme-fields" && (
-                <Link href="/programme-fields" className={buttonClass({ variant: "ghost", className: "min-h-11 rounded-[var(--radius-pill)] px-4" })}>
+                <Link href="/programme-fields" className={buttonClass({ variant: "ghost", className: "min-h-11 px-4" })}>
                   <FolderTree className="h-4 w-4" aria-hidden="true" />
                   Manage Programme Areas
                 </Link>

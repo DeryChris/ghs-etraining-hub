@@ -7,8 +7,7 @@ export const metadata: Metadata = { title: "Terms of use" };
 export default function TermsPage() {
   return (
     <LegalPage
-      eyebrow="Terms of use"
-      title={`Using the ${SITE.name}`}
+            title={`Using the ${SITE.name}`}
       intro={`These terms apply to every person who signs in to the ${SITE.fullName}. By using the service you agree to them.`}
       updated={SITE.policyUpdated}
       sections={[

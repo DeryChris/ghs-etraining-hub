@@ -8,13 +8,11 @@ export interface LegalSection {
 
 /** Shared layout for policy pages. Every page carries a clear draft notice until legal sign-off. */
 export function LegalPage({
-  eyebrow,
   title,
   intro,
   updated,
   sections,
 }: {
-  eyebrow: string;
   title: string;
   intro: string;
   updated: string;
@@ -25,7 +23,6 @@ export function LegalPage({
       <section className="hero-glow relative overflow-hidden">
         <div className="mx-auto max-w-4xl px-5 pb-10 pt-16 sm:px-8 sm:pt-24">
           <Reveal className="space-y-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
             <h1 className="text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-ink sm:text-5xl">{title}</h1>
             <p className="text-lg leading-relaxed text-ink-muted">{intro}</p>
             <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Last updated {updated}</p>

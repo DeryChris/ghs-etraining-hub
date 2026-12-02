@@ -92,7 +92,6 @@ export default async function ProgrammeAreaPage({ params }: Props) {
       <section aria-labelledby="fields-title" className="mx-auto max-w-7xl px-5 pb-28 sm:px-8 lg:px-10">
         <Reveal>
           <SectionHeading
-            eyebrow="Nested under this area"
             title={<span id="fields-title">Programme Fields</span> as unknown as string}
             description="Explore the Programme Fields under this Programme Area. Open a field to see the trainings GHS held for it, and the files attached to each one."
           />

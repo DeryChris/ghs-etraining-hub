@@ -106,8 +106,7 @@ export default async function InsightsPage() {
       )}
 
       <PageHeader
-        eyebrow="Insights"
-        title={admin ? "Service insights" : "Programme insights"}
+                title={admin ? "Service insights" : "Programme insights"}
         description={
           admin
             ? "Material opens, downloads, uploaded versions and Training register records across the service. Opens are counted once per person per day; downloads come from the audit trail."

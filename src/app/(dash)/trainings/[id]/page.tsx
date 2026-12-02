@@ -212,11 +212,6 @@ export default async function TrainingDetailPage({
 
       <div className="space-y-4">
         <PageHeader
-          eyebrow={
-            training.fieldName
-              ? `${training.fieldName}${training.areaName ? ` · ${training.areaName}` : ""}`
-              : "Trainings"
-          }
           title={training.title}
           description={training.targetGroup ? `For ${training.targetGroup}.` : undefined}
           actions={

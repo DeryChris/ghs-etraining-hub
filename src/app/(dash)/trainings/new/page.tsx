@@ -41,8 +41,7 @@ export default async function NewTrainingPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Trainings"
-        title="New training"
+                title="New training"
         description="Create a Training Session record under a Programme Area and Programme Field. Add a date and location when known, then update its status as the event changes."
         actions={
           <Link href="/trainings" className={buttonClass({ variant: "ghost" })}>

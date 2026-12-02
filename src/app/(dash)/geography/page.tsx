@@ -105,8 +105,7 @@ export default async function GeographyPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Administration"
-        title="Geography & Facilities"
+                title="Geography & Facilities"
         description={description}
         actions={region && canManageNational ? <AddDistrictDialog region={region} /> : undefined}
       />

@@ -12,7 +12,7 @@ import { useId } from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { NAV_ICONS } from "@/components/layout/nav-icons";
 import { NavLinkPending } from "@/components/layout/nav-link-pending";
-import { SidebarFlagLine, SidebarSeal, SidebarTrace } from "@/components/layout/sidebar-art";
+import { SidebarFlagLine } from "@/components/layout/sidebar-art";
 import type { ShellUser } from "@/components/layout/types";
 import { STAFF_ROLE_LABELS } from "@/lib/labels";
 import { staffRoleOf } from "@/lib/rbac/capabilities";
@@ -51,8 +51,6 @@ export function Sidebar({ user, counts, collapsed = false, onToggleCollapse, onN
 
   return (
     <div className="nav-surface relative flex h-full flex-col overflow-hidden">
-      <SidebarTrace className="text-white" />
-      <SidebarSeal className="-bottom-12 -right-12 h-52 w-52 text-[var(--nav-active)]" />
 
       <div className={cn("relative z-10 flex h-16 items-center gap-2", collapsed ? "justify-center px-2" : "justify-between px-5")}>
         {/*
@@ -133,7 +131,7 @@ export function Sidebar({ user, counts, collapsed = false, onToggleCollapse, onN
             <p
               id={`nav-section-${group.id}`}
               className={cn(
-                "px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--nav-active)]",
+                "px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50",
                 collapsed && "sr-only",
               )}
             >
@@ -171,21 +169,34 @@ export function Sidebar({ user, counts, collapsed = false, onToggleCollapse, onN
                           ? "mx-auto grid h-11 w-11 place-items-center"
                           : "flex min-h-11 items-center gap-3 px-3",
                         active
-                          ? "text-[var(--nav-active-ink)]"
+                          ? "text-white"
                           : "text-[var(--nav-muted)] hover:bg-white/10 hover:text-[var(--nav-ink)]",
                       )}
                     >
+                      {/*
+                        * The selected destination is a quiet wash with the flag
+                        * gold as a rule at its edge. It used to be a solid gold
+                        * slab: the brightest thing in the frame, competing with
+                        * the page the visitor had just asked for.
+                        */}
                       {active && (
                         <motion.span
                           layoutId={indicatorId}
                           aria-hidden
-                          className="absolute inset-0 rounded-control bg-[var(--nav-active)] shadow-panel"
+                          className="absolute inset-0 rounded-control bg-white/12 ring-1 ring-inset ring-white/15"
                           transition={{ type: "spring", stiffness: 480, damping: 40 }}
+                        />
+                      )}
+                      {active && !collapsed && (
+                        <span
+                          aria-hidden
+                          className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-[var(--nav-active)]"
                         />
                       )}
                       <Icon
                         className={cn(
                           "relative h-[18px] w-[18px] shrink-0 transition-transform duration-fast",
+                          active && "text-[var(--nav-active)]",
                           /* The nudge belongs to the expanded list; in the rail it
                              would shift an otherwise centred icon by 2px. */
                           !active && !collapsed && "group-hover:translate-x-0.5",

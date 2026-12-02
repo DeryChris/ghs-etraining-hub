@@ -46,8 +46,7 @@ export default async function ReviewQueuePage() {
       <LiveRefresh label="review queue" />
 
       <PageHeader
-        eyebrow="Quality assurance"
-        title="Review queue"
+                title="Review queue"
         description="Everything waiting for your decision: material versions sent for review, and trainings filed by facilitators. What you see is decided by the Programme Areas and Programme Fields you hold — not by when the item arrived — so appointing a unit head brings everything already waiting with it. You cannot decide on something you uploaded yourself."
       />
 

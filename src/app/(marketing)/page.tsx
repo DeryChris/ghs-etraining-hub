@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -23,7 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { UpperWestMap } from "@/components/brand/illustrations";
-import { CtaArt, HeroArt, MapArt } from "@/components/marketing/landing-art";
+import { MapArt } from "@/components/marketing/landing-art";
 import { CountUp } from "@/components/marketing/count-up";
 import { Faq } from "@/components/marketing/faq";
 import { Reveal } from "@/components/marketing/reveal";
@@ -184,122 +183,44 @@ export default async function LandingPage() {
   return (
     <>
       {/* ── Hero (7.2) ──────────────────────────────────────────────────── */}
-      <section aria-labelledby="hero-title" className="relative overflow-hidden">
-        <HeroArt />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:pb-24 lg:pt-20">
-          <div className="space-y-7 lg:col-span-6">
-            <Reveal>
-              <p className="inline-flex items-center gap-2.5 rounded-[var(--radius-pill)] border border-hairline bg-surface/80 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted backdrop-blur">
-                <span className="relative flex h-2 w-2" aria-hidden>
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                </span>
-                Ghana Health Service · Upper West Regional Health Directorate
-              </p>
-            </Reveal>
+      {/*
+       * The hero used to be a stock photograph of health workers with three
+       * floating cards of invented interface on top of it. Both are gone: a
+       * photograph of people who do not work here, and mock screens that are
+       * not screens, are decoration standing where an explanation should be.
+       * What is left is the sentence that says what this is, and the two ways
+       * in.
+       */}
+      <section aria-labelledby="hero-title" className="border-b border-hairline">
+        <div className="mx-auto max-w-4xl px-5 pb-16 pt-16 sm:px-8 sm:pt-24 lg:pb-20 lg:pt-28">
+          <Reveal>
+            <h1
+              id="hero-title"
+              className="text-balance text-4xl font-extrabold leading-[1.06] tracking-tight text-ink sm:text-5xl"
+            >
+              Knowledge organised. <span className="text-primary">Training resources within reach.</span>
+            </h1>
+          </Reveal>
 
-            <Reveal delay={0.06}>
-              <h1 id="hero-title" className="text-balance text-[2.75rem] font-extrabold leading-[1.04] tracking-tight text-ink sm:text-6xl lg:text-[4rem]">
-                Knowledge organised.{" "}
-                <span className="text-primary">Training resources within reach.</span>
-              </h1>
-            </Reveal>
+          <Reveal delay={0.06}>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">
+              The {SITE.fullName} keeps a record of the trainings GHS runs in the {SITE.regionName} and the files
+              attached to them. Browse Programme Areas and Programme Fields; a published training and its files appear
+              under the field it was filed in.
+            </p>
+          </Reveal>
 
-            <Reveal delay={0.12}>
-              <div className="max-w-xl space-y-4">
-                <p className="text-base leading-relaxed text-ink-muted sm:text-lg">
-                  The {SITE.fullName} provides a centralised platform for organising, managing and accessing institutional
-                  training materials.
-                </p>
-                <p className="text-base leading-relaxed text-ink-muted sm:text-lg">
-                  Browse Programme Areas and Programme Fields. Published Training Materials appear under their Programme Field when
-                  they are available, with the current published version identified.
-                </p>
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.18}>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href="/programmes"
-                  className={buttonClass({ className: "h-12 rounded-[var(--radius-pill)] px-6 text-[15px] shadow-lift" })}
-                >
-                  Explore Programme Areas
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
-                <Link
-                  href="/login"
-                  className={buttonClass({ variant: "secondary", className: "h-12 rounded-[var(--radius-pill)] px-6 text-[15px]" })}
-                >
-                  Sign in to the Library
-                </Link>
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.24}>
-              <p className="text-sm text-ink-muted">
-                A central resource for training materials in the {SITE.regionName}.
-              </p>
-            </Reveal>
-          </div>
-
-          <div className="relative lg:col-span-6">
-            <Reveal delay={0.1}>
-              <div className="relative mx-auto max-w-[34rem]">
-                <div
-                  aria-hidden
-                  className="absolute -inset-4 -z-10 rounded-[2.5rem] opacity-70"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%, color-mix(in oklab, var(--accent) 18%, transparent))",
-                  }}
-                />
-                <div className="relative aspect-[4/3] overflow-hidden rounded-hero border border-hairline shadow-lift sm:aspect-[16/11]">
-                  <Image
-                    src="/images/stock/health-workers.jpg"
-                    alt="Four Ghanaian health workers — a nurse, a midwife, a doctor and a laboratory scientist — standing together in a hospital corridor"
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 540px, 100vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-canvas/70 via-transparent to-transparent" aria-hidden />
-                </div>
-
-                {/* Floating interface composition: decorative representations of real
-                    platform capabilities, never the only source of information. */}
-                <div aria-hidden className="glass drift absolute -left-4 top-10 hidden w-60 rounded-card border border-hairline p-4 shadow-lift sm:block">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-mint text-primary">
-                      <FileText className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">Illustrative interface</p>
-                      <p className="text-sm font-bold text-ink">Training Material</p>
-                      <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
-                        <History className="h-3.5 w-3.5" /> Version history
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div aria-hidden className="glass absolute -bottom-6 right-4 w-64 rounded-card border border-hairline p-4 shadow-lift sm:right-0" style={{ animation: "drift 8s ease-in-out -2s infinite" }}>
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-ink">
-                      <ClipboardCheck className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-ink">Review before publication</p>
-                      <p className="text-xs leading-relaxed text-ink-muted">Designated reviewers assess submissions before publication.</p>
-                    </div>
-                  </div>
-                </div>
-                <div aria-hidden className="glass absolute -top-5 right-6 hidden items-center gap-2 rounded-[var(--radius-pill)] border border-hairline px-3.5 py-2 shadow-panel sm:flex">
-                  <History className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-xs font-semibold text-ink">Version history</span>
-                </div>
-              </div>
-            </Reveal>
-          </div>
+          <Reveal delay={0.12}>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/programmes" className={buttonClass({ className: "min-h-11 px-5" })}>
+                Explore Programme Areas
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link href="/login" className={buttonClass({ variant: "secondary", className: "min-h-11 px-5" })}>
+                Sign in to the Library
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -309,7 +230,6 @@ export default async function LandingPage() {
         <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
           <Reveal>
             <SectionHeading
-              eyebrow="The library at a glance"
               title={<span id="stats-title">The library at a glance.</span> as unknown as string}
               description="Counts are drawn from publicly visible taxonomy, the files attached to published Training Sessions, and those sessions themselves, recorded for the Upper West Region."
             />
@@ -396,7 +316,6 @@ export default async function LandingPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <Reveal>
             <SectionHeading
-              eyebrow="Capabilities"
               title={<span id="features-title">Everything organised in one place.</span> as unknown as string}
               description="A structured approach to managing training resources, from initial submission to approved publication and future reference."
             />
@@ -424,7 +343,6 @@ export default async function LandingPage() {
       <section aria-labelledby="how-title" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
         <Reveal>
           <SectionHeading
-            eyebrow="How it works"
             title={<span id="how-title">From resource submission to easy access.</span> as unknown as string}
             description="The library provides a structured approach to managing institutional training materials throughout their lifecycle."
           />
@@ -460,7 +378,6 @@ export default async function LandingPage() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <Reveal>
               <SectionHeading
-                eyebrow="Programme Areas"
                 title={<span id="areas-title">Explore our Programme Areas.</span> as unknown as string}
                 description="Browse the Programme Areas configured for the Upper West Regional Health Directorate. Open a Programme Area to view its Programme Fields; listings for published Training Materials appear under the relevant Programme Field when available."
               />
@@ -498,7 +415,6 @@ export default async function LandingPage() {
         <Reveal>
           <div className="space-y-6">
             <SectionHeading
-              eyebrow="Version history"
               title={<span id="history-title">Version history for published materials.</span> as unknown as string}
               description="Knowing which version is current and how a document changed helps authorised staff manage published training materials."
             />
@@ -547,7 +463,6 @@ export default async function LandingPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <Reveal>
             <SectionHeading
-              eyebrow="Who it serves"
               title={<span id="audience-title">Supporting the healthcare workforce.</span> as unknown as string}
               description="A shared resource environment for professionals involved in healthcare delivery, programme work and institutional training."
             />
@@ -597,7 +512,6 @@ export default async function LandingPage() {
         <Reveal delay={0.08}>
           <div className="space-y-6">
             <SectionHeading
-              eyebrow="Regional identity"
               title={<span id="region-title">Serving the {SITE.regionName}.</span> as unknown as string}
               description={`The ${SITE.fullName} provides a centralised environment for organising and accessing training resources associated with programmes delivered within the region.`}
             />
@@ -619,7 +533,7 @@ export default async function LandingPage() {
       <section aria-labelledby="faq-title" className="mx-auto grid max-w-7xl gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
           <div className="space-y-5">
-            <SectionHeading eyebrow="Questions" title={<span id="faq-title">Answers before you sign in.</span> as unknown as string} />
+            <SectionHeading title={<span id="faq-title">Answers before you sign in.</span> as unknown as string} />
             <p className="text-sm text-ink-muted">
               Still stuck? Read the{" "}
               <Link href="/contact" className="font-semibold text-primary underline-offset-4 hover:underline">
@@ -638,31 +552,28 @@ export default async function LandingPage() {
       <section aria-labelledby="cta-title" className="px-5 pb-24 sm:px-8 lg:px-10">
         <Reveal>
           <div className="relative mx-auto max-w-7xl overflow-hidden rounded-hero bg-primary px-8 py-14 text-primary-ink sm:px-14 sm:py-20">
-            <CtaArt />
             <div className="relative grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-center">
               <div className="space-y-4">
                 <h2 id="cta-title" className="text-3xl font-extrabold leading-tight sm:text-4xl">
                   Your training resources, organised and accessible.
                 </h2>
                 <p className="max-w-xl text-base leading-relaxed text-primary-ink/85">
-                  Browse the Programme Areas and Programme Fields configured for the Upper West Regional Health Directorate. Open a
-                  Programme Field to see the trainings held for it, or sign in to the Training Library to read what came with them.
-                </p>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-ink/70">
-                  For authorised Ghana Health Service personnel.
+                  Browse the Programme Areas and Programme Fields configured for the Upper West Regional Health
+                  Directorate. Open a Programme Field to see the trainings held for it, or sign in — access is for
+                  authorised Ghana Health Service personnel — to read what came with them.
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                 <Link
                   href="/programmes"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-accent px-6 text-[15px] font-bold text-accent-ink transition-transform duration-fast hover:-translate-y-0.5"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 bg-accent px-6 text-[15px] font-bold text-accent-ink transition-colors duration-fast hover:bg-accent/90"
                 >
                   Explore Programme Areas
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex h-12 items-center justify-center rounded-[var(--radius-pill)] border border-primary-ink/30 px-6 text-[15px] font-semibold text-primary-ink transition-colors hover:bg-primary-ink/10"
+                  className="inline-flex min-h-11 items-center justify-center border border-primary-ink/30 px-6 text-[15px] font-semibold text-primary-ink transition-colors hover:bg-primary-ink/10"
                 >
                   Sign in to the Library
                 </Link>
