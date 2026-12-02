@@ -53,6 +53,8 @@ export function StaffShell({
   const pathname = usePathname();
   const [searchOpen, setSearchOpen] = useState(false);
   const scrolled = useScrolled();
+  /** The bar takes a panel when content passes under it, or while search is open. */
+  const elevated = scrolled || searchOpen;
 
   /** The two counters a staff reader gets. They never see the review queue. */
   const badge = (count: NavCount | undefined) =>
@@ -67,12 +69,13 @@ export function StaffShell({
         Skip to main content
       </a>
 
-      <header
-        className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-base ${
-          scrolled ? "glass border-hairline shadow-panel" : "border-transparent bg-canvas"
-        }`}
-      >
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
+        <div className="mx-auto w-full max-w-7xl">
+          <div
+            className={`flex h-16 items-center gap-3 rounded-[var(--radius-hero)] border px-4 transition-[background-color,border-color,box-shadow] duration-base sm:px-5 ${
+              elevated ? "glass border-hairline shadow-panel" : "border-transparent bg-transparent"
+            }`}
+          >
           <Link
             href="/dashboard"
             aria-label={`${SITE.name} — dashboard`}
@@ -149,8 +152,11 @@ export function StaffShell({
           </div>
         </div>
 
-        {searchOpen && (
-          <div id="staff-search-mobile" className="border-t border-hairline bg-canvas px-4 pb-4 pt-3 sm:px-6 xl:hidden">
+          {searchOpen && (
+            <div
+              id="staff-search-mobile"
+              className="mt-2 rounded-[var(--radius-hero)] border border-hairline bg-surface p-3 shadow-panel xl:hidden"
+            >
             <form action="/trainings" method="get" role="search" className="relative">
               <label htmlFor="staff-search-small" className="sr-only">
                 Search the library
@@ -167,9 +173,10 @@ export function StaffShell({
                 placeholder="Search documents, videos and practicals"
                 className={`${inputClass} h-11 rounded-[var(--radius-pill)] pl-10`}
               />
-            </form>
-          </div>
-        )}
+              </form>
+            </div>
+          )}
+        </div>
       </header>
 
       <main
