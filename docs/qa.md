@@ -149,6 +149,24 @@ mobile, and a 200 % zoom check for horizontal scrolling.
 6. Try to save an end before the start, a window longer than 90 days, and a three-word message: each is
    refused with its own sentence and nothing is written.
 
+## 7c. Audit centre drill
+
+1. As a facilitator or district officer, open `/audit` → "The audit trail is for administrators"; the
+   destination is not in their navigation, and `POST`ing the verify action directly is refused.
+2. As an administrator, `/audit` lists the newest entry first, each row reading as Created / Changed /
+   Withdrawn / Read rather than as a SCREAMING_SNAKE identifier.
+3. Filter by an action from the list, then by a person, then by a date range that excludes everything:
+   the counts on the filter say how many each value has, and the empty state distinguishes "nothing
+   matches" from "the trail is empty".
+4. Open a row's **Details**: the panel shows who, when, the redacted metadata, the entry's hash and the
+   previous hash, and the list behind it has not moved. Close it with Escape and the same row is still
+   under the pointer.
+5. **Verify chain** reports the count verified. Edit a row by hand
+   (`update audit_logs set action = 'TAMPERED' where id = …`), verify again: it reports the break and
+   says what that means. Restore from backup afterwards, and confirm the next verification is clean.
+6. `select action, count(*) from audit_logs where action like 'AUDIT_%' group by 1` shows one
+   `AUDIT_LOG_VIEWED` per visit and one `AUDIT_CHAIN_VERIFIED` per check.
+
 ## 8. Load & pool drill
 
 k6: 5,000 virtual users, 60 % `/dashboard`, 30 % material viewer, 10 % PDF stream. Assert p95 < 1.5 s,

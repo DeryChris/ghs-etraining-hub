@@ -29,7 +29,8 @@ export type NavIcon =
   | "notice"
   | "users"
   | "complaint"
-  | "settings";
+  | "settings"
+  | "audit";
 
 /** Unread/outstanding counts the shell already knows how to fetch. */
 export type NavCount = "messages" | "notifications" | "reviews";
@@ -167,6 +168,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "taxonomy",
         roles: ADMIN_ONLY,
         hint: "The programme areas and fields a training plan is filed under",
+      },
+      {
+        href: "/audit",
+        label: "Audit trail",
+        icon: "audit",
+        roles: ADMIN_ONLY,
+        hint: "Every privileged action in order, with the hash chain that proves nothing was edited",
       },
       { href: "/settings", label: "Settings", icon: "settings", roles: ADMIN_ONLY },
     ],
