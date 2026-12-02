@@ -42,36 +42,25 @@ function first(value: string | string[] | undefined): string | null {
 /**
  * Geography & Facilities — one operational region, read at a glance.
  *
- * The page used to be a management console: region chips (sixteen of them, only
- * one of which the service covers), an inline district list, an inline edit form
- * per district, and a sub-district and facility panel that unfolded further down
- * the same page. Every one of those forms pushed the thing being read off the
- * screen, and the reference regions sat beside the real one as though choosing
- * them were an option.
+ * Two layers. The page shows the Upper West Region, its counts and a directory of
+ * district cards; everything that changes a record is an overlay opened from a
+ * card (`components/geography/`), so the directory never moves under the pointer.
  *
- * It is now two layers. The page shows the Upper West Region, its counts and a
- * directory of district cards. Everything that changes a record is an overlay
- * opened from a card (see `components/geography/`), so the directory never moves
- * under the pointer and the page can be read without being navigated.
- *
- * The other region records in `regions` are untouched. They are shared reference
- * data — a staff row, a training or a facility may point at them — and hiding
- * them is a read filter (`listLiveGeography`), never a delete. Nothing here
- * removes, renames or re-parents a record to make the page show one region.
+ * The other region rows are shared reference data that staff, trainings and
+ * facilities may point at. Hiding them is a read filter (`listLiveGeography`),
+ * never a delete.
  */
 export default async function GeographyPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  /*
-   * Regions and districts are national reference data, so only an administrator
-   * creates or renames them. Everything below a district — its sub-districts and
-   * its facilities — changes in the district that lives with it, which is the
-   * work of that district's HR officer. The page shows each caller their own
-   * slice; the actions refuse anything outside it, whether or not a form was
-   * rendered.
-   */
+/*
+ * Regions and districts are national reference data, so only an administrator
+ * creates or renames them. Sub-districts and facilities change in the district
+ * that lives with them, which is that district's HR officer's work: the page
+ * shows each caller their own slice, and the actions refuse the rest.
+ */
   const session = await requireRole(["SYSTEM_ADMIN", "DISTRICT_HR"]);
   const scope = districtScopeOf(session);
   const canManageNational = !scope.scoped;
@@ -124,7 +113,7 @@ export default async function GeographyPage({
         />
       ) : (
         <>
-          {/* ── The one operational region ───────────────────────────────── */}
+          {/* The one operational region */}
           <section
             aria-labelledby="region-overview-heading"
             className="relative isolate overflow-hidden rounded-card border border-hairline bg-surface shadow-panel"
@@ -192,7 +181,7 @@ export default async function GeographyPage({
             </div>
           </section>
 
-          {/* ── Compact statistics ───────────────────────────────────────── */}
+          {/* Compact statistics */}
           <section aria-label="Geographical statistics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: "Active region", value: 1, icon: MapPin, tone: "text-primary" },
@@ -208,7 +197,7 @@ export default async function GeographyPage({
             ))}
           </section>
 
-          {/* ── District directory ───────────────────────────────────────── */}
+          {/* District directory */}
           <section aria-labelledby="districts-heading" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>

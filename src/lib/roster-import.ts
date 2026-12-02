@@ -1,21 +1,12 @@
 /**
  * Turning a pasted list of employee numbers into something a server can act on.
  *
- * The register is on paper, in a spreadsheet column, or in a WhatsApp message
- * from the facilitator. Asking an officer to retype forty six-digit numbers one
- * at a time is how rosters end up half-recorded, so the panel takes the column
- * as it was pasted.
- *
- * Rules, deliberately forgiving about layout and strict about content:
- * - any mix of newlines, commas, semicolons, tabs and spaces separates numbers;
- * - surrounding whitespace and a leading apostrophe (what Excel leaves behind
- *   when a number is stored as text) are dropped;
- * - a token must look like an employee number — digits, optionally with the
- *   internal separator form — and nothing else survives;
- * - repeats collapse, so pasting the same column twice is harmless;
- * - a silly-long paste is truncated rather than sent, and the caller is told.
+ * Forgiving about layout, strict about content: newlines, commas, semicolons,
+ * tabs and spaces all separate numbers; surrounding whitespace and a leading
+ * apostrophe (what Excel leaves behind) are dropped; a token that does not look
+ * like an employee number does not survive; repeats collapse; a silly-long paste
+ * is truncated and the caller is told.
  */
-
 /** How many numbers one paste may carry. A session larger than this is a data-entry error. */
 export const ROSTER_PASTE_LIMIT = 500;
 

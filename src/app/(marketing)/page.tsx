@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   description: SITE.description,
 };
 
-/* ── Platform capabilities (7.5) ──────────────────────────────────────────── */
+// Platform capabilities (7.5)
 
 const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   {
@@ -74,7 +74,7 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   },
 ];
 
-/* ── How the platform works (7.6) ─────────────────────────────────────────── */
+// How the platform works (7.6)
 
 const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   {
@@ -99,7 +99,7 @@ const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   },
 ];
 
-/* ── Who the platform serves (7.9) ────────────────────────────────────────── */
+// Who the platform serves (7.9)
 
 const AUDIENCE: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: HeartPulse, title: "Nurses and Midwives", body: "Browse materials published for nursing and midwifery programmes, when available." },
@@ -112,7 +112,7 @@ const AUDIENCE: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: ShieldCheck, title: "Unit Heads and Administrators", body: "Unit heads review submissions within their assigned scope; system administrators manage access and reference data." },
 ];
 
-/* ── FAQ ──────────────────────────────────────────────────────────────────── */
+// FAQ
 
 const FAQ = [
   {
@@ -183,7 +183,7 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* ── Hero (7.2) ──────────────────────────────────────────────────── */}
+      {/* Hero (7.2) */}
       {/*
        * The hero used to be a stock photograph of health workers with three
        * floating cards of invented interface on top of it. Both are gone: a
@@ -240,7 +240,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ── Statistics (7.3) ─────────────────────────────────────────────── */}
+      {/* Statistics (7.3) */}
       {statCards.length > 0 && (
       <section aria-labelledby="stats-title" className="border-y border-hairline bg-surface/70">
         <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
@@ -272,7 +272,7 @@ export default async function LandingPage() {
       </section>
       )}
 
-      {/* ── Problem and solution (7.4) ───────────────────────────────────── */}
+      {/* Problem and solution (7.4) */}
       <section aria-labelledby="problem-title" className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
           <div className="space-y-6">
@@ -327,7 +327,7 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* ── Platform capabilities (7.5) ──────────────────────────────────── */}
+      {/* Platform capabilities (7.5) */}
       <section aria-labelledby="features-title" className="bg-surface/60 py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <Reveal>
@@ -355,7 +355,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ── How the platform works (7.6) ─────────────────────────────────── */}
+      {/* How the platform works (7.6) */}
       <section aria-labelledby="how-title" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
         <Reveal>
           <SectionHeading
@@ -387,7 +387,7 @@ export default async function LandingPage() {
         </ol>
       </section>
 
-      {/* ── Programme Areas showcase (7.7) ───────────────────────────────── */}
+      {/* Programme Areas showcase (7.7) */}
       {previewAreas !== null && (
       <section aria-labelledby="areas-title" className="bg-surface/60 py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
@@ -426,7 +426,7 @@ export default async function LandingPage() {
       </section>
       )}
 
-      {/* ── Resource management and version history (7.8) ────────────────── */}
+      {/* Resource management and version history (7.8) */}
       <section aria-labelledby="history-title" className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
           <div className="space-y-6">
@@ -474,7 +474,7 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* ── Who the platform serves (7.9) ────────────────────────────────── */}
+      {/* Who the platform serves (7.9) */}
       <section aria-labelledby="audience-title" className="bg-surface/60 py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <Reveal>
@@ -519,7 +519,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ── Regional identity (7.10) ─────────────────────────────────────── */}
+      {/* Regional identity (7.10) */}
       <section aria-labelledby="region-title" className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
           <div className="relative overflow-hidden rounded-hero border border-hairline bg-surface p-8 shadow-panel sm:p-10">
@@ -556,7 +556,7 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* ── FAQ ──────────────────────────────────────────────────────────── */}
+      {/* FAQ */}
       <section aria-labelledby="faq-title" className="mx-auto grid max-w-7xl gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
           <div className="space-y-5">
@@ -575,7 +575,7 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* ── Final call to action (7.11) ──────────────────────────────────── */}
+      {/* Final call to action (7.11) */}
       <section aria-labelledby="cta-title" className="px-5 pb-24 sm:px-8 lg:px-10">
         <Reveal>
           <div className="relative mx-auto max-w-7xl overflow-hidden rounded-hero bg-primary px-8 py-14 text-primary-ink sm:px-14 sm:py-20">

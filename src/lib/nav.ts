@@ -1,30 +1,16 @@
 /**
  * The signed-in navigation, in one place.
  *
- * Pure data: no React, no database, no server-only imports, so the menu can be
- * unit-tested and rendered identically in the sidebar and anywhere else that
- * needs to know what a role may reach. Whether a role *may* use a destination is
- * still decided on the server (`requireRole` / `checkCapability`); this module
- * only decides what is worth showing, so a learner never sees a door they cannot
- * open.
+ * Pure data — no React, no database — so the menu can be unit-tested and drawn
+ * the same way wherever a destination is listed. Whether a role may *use* one is
+ * decided on the server (`requireRole`, `checkCapability`); this module only
+ * decides what is worth showing. An item whose roles exclude the viewer
+ * disappears, and a section left with no items goes with it.
  *
- * Sections are the headings in the sidebar. An item whose roles exclude the
- * viewer disappears, and a section that loses all of its items disappears with
- * it — which is why the administrator sees "Author" holding only the review
- * queue, while a facilitator sees their materials and notices there too.
- *
- * The learner does not use the sections at all: `STAFF_NAV` below is the top bar
- * of the reading shell (ADR-0027), and a test keeps the two lists in step.
- *
- * "Trainings" is the flat, filterable list of events (ADR-0013).
- * "Library" is the way in by subject — programme area, then programme field, then
- * the trainings and material filed under it (ADR-0014). They were briefly one
- * screen, which left the trainings list sharing space with the taxonomy; they are two
- * doors again because people arrive with one of two questions — "what ran this
- * year?" or "what exists for malaria?".
- *
- * There is no separate "Catalogue" item and no separate "Library" item: the
- * catalogue route is the library, and searching it is what the header box does.
+ * "Trainings" is the flat, filterable list of events (ADR-0013). "Library" is the
+ * way in by subject — Programme Area, then Programme Field, then what is filed
+ * under it (ADR-0014). There is no separate catalogue item: that route is the
+ * library, and the header search box is how it is searched.
  */
 import type { Role } from "@/lib/rbac/capabilities";
 
@@ -77,11 +63,8 @@ const STAFF: readonly Role[] = ["SYSTEM_ADMIN", "DISTRICT_HR", "FACILITATOR"];
 /**
  * Who is offered the compose link.
  *
- * The administrator was originally left to find /notices from elsewhere; that
- * read as "the notice centre is not part of my job" on the one account that
- * addresses the whole region, so the link is now offered to everybody who may
- * send. A district officer needs it for their district, a facilitator for their
- * cohorts, and the administrator for the region.
+ * Everybody who may send a notice: an administrator for the region, a district
+ * officer for their district, a facilitator for their cohorts.
  */
 const NOTICE_SENDERS: readonly Role[] = ["SYSTEM_ADMIN", "FACILITATOR", "DISTRICT_HR"];
 const ADMIN_ONLY: readonly Role[] = ["SYSTEM_ADMIN"];
@@ -191,21 +174,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 ];
 
 /**
- * The learner's five destinations — a top bar, not a sidebar.
+ * The staff top bar — five destinations, not a sidebar (ADR-0027).
  *
- * Members of staff are trained, not administered: they open the library, read
- * what their programme published, and write to a facilitator. A rail built for
- * people who live in tables made the product look like a management console and
- * pushed the two things they do most (find material, pick up where they left
- * off) into a corner. So the learner gets the same shape as the public site —
- * brand, five links, search, their account — and a bottom bar on a phone, which
- * is how most of them will see it.
- *
- * What is *not* here matters as much: no insights, no review queue, no user
- * administration, and no "My activity" tab. Their activity is on the dashboard,
- * where they will actually meet it (ADR‑0027).
+ * Members of staff read what their programme published and write to a
+ * facilitator; they do not administer anything. So they get the public site's
+ * shape (brand, links, search, their account) and a bottom bar on a phone.
+ * No insights, no review queue, no user administration, no separate activity
+ * tab — their activity is on the dashboard.
  */
-export interface LearnerNavItem {
+export interface StaffNavItem {
   href: string;
   label: string;
   icon: NavIcon;
@@ -213,7 +190,7 @@ export interface LearnerNavItem {
   count?: NavCount;
 }
 
-export const STAFF_NAV: readonly LearnerNavItem[] = [
+export const STAFF_NAV: readonly StaffNavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/catalogue", label: "Library", icon: "library" },
   { href: "/trainings", label: "Trainings", icon: "training" },

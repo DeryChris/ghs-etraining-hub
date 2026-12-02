@@ -40,7 +40,7 @@ describe("navFor", () => {
     expect(facilitator).not.toContain("/programme-fields");
   });
 
-  it("keeps a learner to the shared destinations only", () => {
+  it("keeps a member of staff to the shared destinations only", () => {
     expect(hrefs("LEARNER")).toEqual([
       "/dashboard",
       "/catalogue",
@@ -52,7 +52,7 @@ describe("navFor", () => {
     expect(navFor("LEARNER").map((section) => section.id)).toEqual(["learn", "community"]);
   });
 
-  it("draws the learner's top bar from the same five destinations", () => {
+  it("draws the staff top bar from the same five destinations", () => {
     expect(STAFF_NAV.map((item) => item.href)).toEqual(hrefs("LEARNER"));
     expect(STAFF_NAV.map((item) => item.label)).toEqual([
       "Dashboard",

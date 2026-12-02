@@ -29,7 +29,7 @@ export async function signOutAction(): Promise<void> {
   redirect("/login");
 }
 
-/* ── Sign in ──────────────────────────────────────────────────────────────── */
+// Sign in
 
 export interface SignInState {
   error: string | null;

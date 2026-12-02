@@ -1,19 +1,13 @@
 /**
  * What a failed database connection actually means.
  *
- * `/api/health` could say "the training database is not reachable", which is
- * true, unhelpful and identical for six different faults: a host name that no
- * longer resolves, a suspended project, a refused port, a wrong password, a
- * missing database, or a TLS handshake the server will not accept. Every one of
- * those has a different fix and none of them is "try again".
+ * "Not reachable" is true, unhelpful, and identical for six different faults, each
+ * with its own fix. The error's `code` separates them, and is safe to publish —
+ * an errno or a SQLSTATE, never the password, user or query. The remedy is
+ * written as the next action, not as a diagnosis.
  *
- * The error's `code` is the fact that separates them, and it is safe to publish:
- * it is an errno or a SQLSTATE, never the password, the user or the query. The
- * remedy is written as the next action, not as a diagnosis.
- *
- * Pure module — no server-only imports, so the mapping is unit-tested.
+ * Pure module: the mapping is unit-tested.
  */
-
 export interface ConnectionProblem {
   /** `ENOTFOUND`, `28P01`, `CONNECT_TIMEOUT` … or `UNKNOWN`. */
   code: string;
@@ -67,12 +61,9 @@ const MESSAGE_HINTS: { match: RegExp; code: string }[] = [
 ];
 
 /**
- * A failure inside SQLSTATE class 42 is the database *answering*: it parsed the
- * statement, looked for the object, and did not find it. That is a build and a
- * database from different versions, not a connection problem — and calling it
- * one sends people to re-paste a connection string that is already correct.
- * (`42703` is the one that shipped here: the query selected `users.grade`, the
- * database still had `users.cadre`, and the health check said "not reachable".)
+ * A failure in SQLSTATE class 42 is the database answering: it parsed the
+ * statement and did not find the object. That is a build and a database from
+ * different versions, not a connection problem.
  */
 const SCHEMA_CODES = new Set([
   "42703", // undefined_column

@@ -4,19 +4,11 @@ import { cn } from "@/lib/utils";
 /**
  * The container a data table lives in.
  *
- * Two rules, learned from the directory page:
- *
- * 1. **No fixed height.** A table is as tall as its rows. A container with a
- *    `max-h` either scrolls a page of results into a letterbox or, worse, clips
- *    the last row. The only scroll region here is horizontal, and only when the
- *    columns genuinely cannot fit the width available.
- * 2. **No hard pixel minimum on the table.** `min-w-[980px]` forced a horizontal
- *    scrollbar on a laptop that had room for the columns, because the number was
- *    chosen for a different screen. Cells wrap and truncate instead, and the
- *    table takes the width it is given.
- *
- * Menus and dialogs must not be rendered inside the scrolling box — they portal
- * out (see `RowMenu`). Anything that needs to escape is a sibling of this shell.
+ * No fixed height: a table is as tall as its rows, so a `max-h` would clip the
+ * last one. No hard pixel minimum either — `min-w-[980px]` forced a scrollbar on
+ * a laptop with room to spare. The only scroll region is horizontal, and only
+ * when the columns genuinely cannot fit. Menus and dialogs portal out (see
+ * `RowMenu`); nothing that must escape the box is rendered inside it.
  */
 export function TableShell({
   children,

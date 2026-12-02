@@ -22,22 +22,20 @@ import { checkCapability } from "@/lib/server/rbac";
 import { backTo, failureMessage } from "./managed-form";
 
 /*
- * The database keeps legacy names: `programme_fields` is the parent Programme
- * Area table, and `programme_areas` is the child Programme Field table. The
- * actions below use the public vocabulary in their messages. Administrators
- * only (`taxonomy.manage`), and every change is audited in the same transaction
- * as the write: renaming a node rewrites what past plans say they covered.
+ * `programme_fields` is the parent Programme Area table and `programme_areas` the
+ * child Programme Field table; the actions use the public vocabulary in their
+ * messages. Administrators only (`taxonomy.manage`), and every change is audited
+ * in the same transaction as the write: renaming a node rewrites what past plans
+ * say they covered.
  *
- * Codes are generated when the administrator does not supply one, and never
- * change afterwards: they appear in exports and in the seeder's natural keys.
+ * Codes are generated when none is supplied and never change afterwards — they
+ * appear in exports and in the seeder's natural keys.
  *
  * Flow rule, applied in every action here: no redirect inside a `try`.
  * `redirect()` works by throwing, so a `catch` around it would swallow the
- * navigation and report a failure for a change that actually succeeded. The
- * work happens in the `try`, the sentence is assembled after it, and `backTo`
- * is the last thing the action does — outside the `catch`.
+ * navigation and report a failure for a change that succeeded. `backTo` is the
+ * last thing an action does, outside the `catch`.
  */
-
 const PATH = "/programme-fields";
 
 interface Actor {
@@ -106,7 +104,7 @@ async function availableAreaCode(
   return `${base}-${Date.now().toString(36).toUpperCase().slice(-4)}`;
 }
 
-/* ── Programme Areas (database table: programme_fields) ─────────────────── */
+// Programme Areas (database table: programme_fields)
 
 export async function createProgrammeFieldAction(
   formData: FormData,
@@ -346,7 +344,7 @@ export async function deleteProgrammeFieldAction(
   return backTo(PATH, { notice: "Programme area deleted." });
 }
 
-/* ── Programme Fields (database table: programme_areas) ─────────────────── */
+// Programme Fields (database table: programme_areas)
 
 export async function createProgrammeAreaAction(
   formData: FormData,
@@ -596,7 +594,7 @@ export async function deleteProgrammeAreaAction(
   return backTo(PATH + anchor, { notice: "Programme field deleted." });
 }
 
-/* ── Who may author in an area ──────────────────────────────────────────── */
+// Who may author in an area
 
 /**
  * Assigns a staff member to one child Programme Field (legacy

@@ -6,27 +6,14 @@ import { LIVE_REGION } from "@/lib/ghs-constants";
 import { readFlags } from "./lib/staff-sheet";
 
 /*
- * Suspend every CHPS compound — or bring them back.
+ * `npm run facilities:chps` — suspend every CHPS compound, or bring them back.
  *
- *   npm run facilities:chps -- --dry-run      what would change, writes nothing
- *   npm run facilities:chps                   suspend them
- *   npm run facilities:chps -- --reactivate   put them back
+ *   npm run facilities:chps -- --dry-run
+ *   npm run facilities:chps [--reactivate] [--all-regions]
  *
- * "Suspend" is the app's own lifecycle: `facilities.is_active = false`. Nothing
- * is deleted, no staff posting is moved and no training loses its venue — a
- * suspended facility simply stops being offered for new records, and the screens
- * that show it say so. The geography page can do this one row at a time; this is
- * the same change for the whole type, which is the thing a list of four hundred
- * compounds makes impossible to click.
- *
- * Scope is the live region, because that is the geography the platform is
- * actually used in — the other regional records are reference data and appear
- * nowhere in the app. `--all-regions` includes them.
- *
- * This is a maintenance change, like a seed or a migration: it writes no entry
- * to the application's audit chain, because that chain records what a named
- * person did inside the app. Run it with `--dry-run` first and keep the summary
- * it prints.
+ * Sets `facilities.is_active`; nothing is deleted and no posting moves. Scoped
+ * to the live region unless `--all-regions`. A maintenance change, so it writes
+ * no audit row — see docs/runbooks.md.
  */
 
 const args = readFlags(process.argv, "suspend-chps-facilities.ts");

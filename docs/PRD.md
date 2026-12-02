@@ -6,7 +6,7 @@
 
 **Service scope:** Upper West Region, Ghana
 
-**Implementation contract:** [`AGENTS.md`](../AGENTS.md)
+**Implementation contract:** [`agents.md`](agents.md)
 
 This document replaces the obsolete national-rollout/CPD requirements previously in this file.
 Current decisions are recorded in the accepted ADRs, especially [0012](./decisions/0012-sessions-geography-and-traffic.md),

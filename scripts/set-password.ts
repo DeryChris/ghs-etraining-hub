@@ -5,28 +5,14 @@ import { client, db } from "../src/db/client";
 import { users } from "../src/db/schema";
 
 /**
- * Set an account's password from the command line.
+ * `npm run user:password` — set an account's password from the command line.
  *
  *   npm run user:password -- --email=head@ghs.gov.gh --password='a long phrase'
  *   npm run user:password -- --id=GHS-000042 --password='a long phrase'
- *   npm run user:password -- 42 'a long phrase'
  *
- * Somebody locked out is the one case where the application cannot help: there is
- * no e-mail delivery yet, so an administrator issues a reset link with
- * `npm run user:reset-password` and hands it over, or — when even that is not
- * possible — sets a known password here and passes it on.
- *
- * The account is identified by e-mail address, by employee number (`GHS-000042`,
- * `000042` or `42` — the digits are what matter, as at sign-in) or by its UUID.
- * The password is hashed with the same bcrypt cost the application uses (12) and
- * is never printed, logged or stored in shell history by this script.
- *
- * Flags:
- *   --email <address>       find by e-mail
- *   --id <staff-id|uuid>    find by employee number or row id
- *   --password <secret>     the new password (10 characters or more)
- *   --must-change           force a change at next sign-in (default: no)
- *   --dry-run               resolve the account and stop
+ * The account is found by e-mail, employee number or row id; the password is
+ * hashed at the application's cost (12) and never printed. Flags and the
+ * reset-link path: docs/runbooks.md.
  */
 const MIN_LENGTH = 10;
 
@@ -56,7 +42,7 @@ function args(argv: string[]): { flags: Map<string, string | true>; positional: 
 }
 
 function usage(message?: string): never {
-  if (message) console.error(`✖ ${message}\n`);
+  if (message) console.error(`error: ${message}\n`);
   console.error("Usage:");
   console.error("  npm run user:password -- --email you@ghs.gov.gh --password='a long phrase'");
   console.error("  npm run user:password -- --id GHS-000042 --password='a long phrase'");
@@ -112,12 +98,12 @@ async function main(): Promise<void> {
     .limit(5);
 
   if (rows.length === 0) {
-    console.error(`✖ No account matches ${email ?? id}. Nothing was changed.`);
+    console.error(`error: No account matches ${email ?? id}. Nothing was changed.`);
     process.exitCode = 1;
     return;
   }
   if (rows.length > 1) {
-    console.error(`✖ That identifier matches ${rows.length} accounts. Use --email, or the exact employee number:`);
+    console.error(`error: That identifier matches ${rows.length} accounts. Use --email, or the exact employee number:`);
     for (const row of rows) console.error(`   ${row.staffId}  ${row.email}  ${row.fullName}`);
     process.exitCode = 1;
     return;
@@ -125,7 +111,7 @@ async function main(): Promise<void> {
 
   const person = rows[0];
   if (!person.isActive) {
-    console.error(`✖ ${person.fullName} (${person.staffId}) is deactivated. Reactivate the account first.`);
+    console.error(`error: ${person.fullName} (${person.staffId}) is deactivated. Reactivate the account first.`);
     process.exitCode = 1;
     return;
   }
@@ -159,7 +145,7 @@ async function main(): Promise<void> {
     .where(eq(users.id, person.id));
 
   /* The directory is read through caches; drop them so the next page load agrees. */
-  console.log(`\n✔ Password set for ${person.fullName} (${person.staffId}).`);
+  console.log(`\nok: Password set for ${person.fullName} (${person.staffId}).`);
   console.log(`  ${mustChange ? "They must choose a new one at next sign-in." : "It works immediately."}`);
   console.log("  They can sign in with either their employee number or their e-mail address.");
   console.log("  Other sessions stay signed in; this changes the password only.");
@@ -167,7 +153,7 @@ async function main(): Promise<void> {
 
 main()
   .catch((error: unknown) => {
-    console.error("✖ Failed:", error instanceof Error ? error.message : error);
+    console.error("error: Failed:", error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
   .finally(async () => {

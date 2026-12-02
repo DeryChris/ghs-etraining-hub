@@ -206,7 +206,7 @@ export async function openComplaintCount(
   return row?.n ?? 0;
 }
 
-/* ── The thread ─────────────────────────────────────────────────────────────── */
+// The thread
 
 export interface ComplaintMessage {
   id: string;

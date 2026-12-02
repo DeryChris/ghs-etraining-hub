@@ -73,7 +73,7 @@ export default async function MessagesPage({
   const activeId = isUuid(withParam) ? withParam : null;
   const activeComplaintId = isUuid(params.complaint) ? params.complaint : null;
 
-  // Match the existing complaints desk rules: learners have no complaint queue;
+  // Match the existing complaints desk rules: members of staff have no complaint queue;
   // District HR is constrained to its district by listComplaints itself.
   const districtScope = districtScopeOf(session);
   const complaintBoundary = districtScope.scoped

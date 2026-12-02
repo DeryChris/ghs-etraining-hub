@@ -6,7 +6,7 @@ import type { Viewer } from "@/lib/viewer";
  * missing key means "any", and a null filter means everyone (docs/architecture.md §9).
  *
  * Matching is intentionally strict: if a notice is limited to the Pharmacy
- * directorate, a learner whose directorate is blank does not see it. Guessing in
+ * directorate, a member of staff whose directorate is blank does not see it. Guessing in
  * the other direction would leak a notice to the wrong cohort.
  */
 export const AUDIENCE_KEYS = ["region", "directorate", "grade", "district"] as const;

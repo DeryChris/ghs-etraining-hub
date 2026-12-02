@@ -16,22 +16,11 @@ import type { Session } from "@/lib/server/session";
 /**
  * What a member of staff lands on.
  *
- * The shape is the one every learning platform settled on, because it answers
- * the three questions people actually arrive with, in this order:
- *
- *   1. *What was I doing?* — the hero names it and offers it back as one button.
- *   2. *What did I read?* — the reading record, folded into the page rather than
- *      kept on a tab of its own (ADR‑0027). Totals sit in the hero strip; the
- *      list of opens sits beside the announcements.
- *
- * There is nothing to sign here. The library is for reading, and reading leaves
- * a record of opens; it does not ask anyone to certify that they have read.
- *
- * Everything here is a link to material or to a training; there is no chart on
- * this page. Charts are for the people who run the programmes — they are on the
- * staff dashboard, which is a different page for a different job.
+ * It answers the two questions people arrive with: what was I reading (the hero
+ * names it and offers it back), and what did I read (the record, folded into the
+ * page rather than kept on a tab — ADR-0027). Everything here links to material
+ * or a training. No chart: charts belong to the people who run programmes.
  */
-
 export function greetingFor(now: Date): string {
   const hour =
     Number(
@@ -61,7 +50,7 @@ export async function StaffHome({ session }: { session: Session }) {
 
   return (
     <div className="space-y-10">
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
+      {/* Hero */}
       <section aria-labelledby="home-title" className="surface-card hero-glow relative overflow-hidden p-6 sm:p-9">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-4">
@@ -106,7 +95,7 @@ export async function StaffHome({ session }: { session: Session }) {
         </div>
       </section>
 
-      {/* ── Announcements ───────────────────────────────────────────────── */}
+      {/* Announcements */}
       <div className="grid gap-8">
         <aside aria-labelledby="announcements-heading" className="space-y-4">
           <div className="flex items-center justify-between">
@@ -156,7 +145,7 @@ export async function StaffHome({ session }: { session: Session }) {
         </aside>
       </div>
 
-      {/* ── Explore ──────────────────────────────────────────────────────── */}
+      {/* Explore */}
       {fields.length > 0 && (
         <section aria-labelledby="explore-heading" className="space-y-4">
           <div>

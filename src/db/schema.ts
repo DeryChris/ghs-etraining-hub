@@ -345,7 +345,7 @@ export const rateLimitWindows = pgTable("rate_limit_windows", {
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 }, (t) => [index("rate_limit_windows_reset_idx").on(t.resetAt)]);
 
-/* ── Geography (reference data) ─────────────────────────────────────────────
+/* Geography (reference data)
  * The Upper West Region is the pilot: personnel, trainings and facilities are
  * named by region → district → sub-district → facility. Reference rows are
  * maintained here rather than typed per session, so a district is spelled one
@@ -401,7 +401,7 @@ export const facilities = pgTable("facilities", {
   isActive: boolean("is_active").notNull().default(true),
 }, (t) => [uniqueIndex("facilities_district_name_idx").on(t.districtId, t.name)]);
 
-/* ── Programme taxonomy (legacy table names; interface Areas → Fields) ──────
+/* Programme taxonomy (legacy table names; interface Areas → Fields)
  * Keep this mapping explicit: stored names predate the user-facing hierarchy.
  *
  *   programme_fields  = parent Programme Areas
@@ -460,7 +460,7 @@ export const areaFacilitators = pgTable("area_facilitators", {
   index("area_facilitators_user_idx").on(t.userId),
 ]);
 
-/* ── Trainings (physical table: training_sessions) ───────────────────────────
+/* Trainings (physical table: training_sessions)
  * The registry behind the Trainings tab. A row may be planned (PLANNED), held
  * (COMPLETED) or cancelled (CANCELLED). Attendee counts and notes are optional
  * fields; they are not required to create a record.
@@ -588,7 +588,7 @@ export const fieldFacilitators = pgTable("field_facilitators", {
   index("field_facilitators_user_idx").on(t.userId),
 ]);
 
-/* ── Views ──────────────────────────────────────────────────────────────────
+/* Views
  * Traffic is stored at one row per person, material and Accra calendar day.
  * Repeated opens update the last-viewed timestamp but never inflate the daily
  * reporting grain. Downloads are already in the audit trail; together they
@@ -609,7 +609,7 @@ export const materialViews = pgTable("material_views", {
   index("material_views_day_idx").on(t.viewedOn),
 ]);
 
-/* ── Complaints ────────────────────────────────────────────────────────────────
+/* Complaints
  * The Complaint Hub is how a member of staff reaches a human when the system is
  * the problem: a forgotten password, a wrong name, a course that will not open.
  * The row is the record — who asked, what happened, what was done about it and

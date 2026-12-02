@@ -260,7 +260,7 @@ function MenuItem({
   );
 }
 
-/* ── Password ──────────────────────────────────────────────────────────────── */
+// Password
 
 function ResetPasswordDialog({
   userId,
@@ -362,7 +362,7 @@ function ResetPasswordDialog({
   );
 }
 
-/* ── Access ────────────────────────────────────────────────────────────────── */
+// Access
 
 function AccessDialog({
   userId,
@@ -471,7 +471,7 @@ function AccessDialog({
   );
 }
 
-/* ── Details ───────────────────────────────────────────────────────────────── */
+// Details
 
 function DetailsDialog({
   userId,
@@ -734,7 +734,7 @@ function DetailsDialog({
   );
 }
 
-/* ── Active ────────────────────────────────────────────────────────────────── */
+// Active
 
 function ActiveToggle({
   userId,

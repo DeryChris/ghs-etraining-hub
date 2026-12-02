@@ -254,10 +254,10 @@ async function main() {
   await checkDatabase("DATABASE_URL", runtime, true);
   if (direct !== runtime) await checkDatabase("DIRECT_URL", direct, false);
 
-  const icon: Record<Level, string> = { ok: "✓", warn: "!", fail: "✗" };
+  const marker: Record<Level, string> = { ok: "ok  ", warn: "warn", fail: "FAIL" };
   console.log("\nGHS-UWRHD-TL database doctor\n");
   for (const result of results) {
-    console.log(`  ${icon[result.level]} ${result.label}`);
+    console.log(`  ${marker[result.level]}  ${result.label}`);
     for (const line of result.detail.split("\n")) console.log(`      ${line}`);
   }
 

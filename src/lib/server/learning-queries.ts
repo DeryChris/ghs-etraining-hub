@@ -23,7 +23,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (match) => `\\${match}`);
 }
 
-/* ── Fields & areas ────────────────────────────────────────────────────── */
+// Fields & areas
 
 export interface FieldCard {
   id: string;
@@ -214,7 +214,7 @@ export async function getAreaByCode(code: string, viewer: Viewer | null) {
   return row ?? null;
 }
 
-/* ── Materials ─────────────────────────────────────────────────────────── */
+// Materials
 
 export interface MaterialListItem {
   id: string;
@@ -287,7 +287,7 @@ function libraryFilters(input: { query: string; type: MaterialType | null; viewe
 /**
  * One page of results (24 cards) plus the total, so the UI shows "1–24 of 87"
  * and a next link rather than 120 cards in one document. Pagination is part of
- * the bandwidth contract (AGENTS.md §2.6).
+ * the bandwidth contract (docs/agents.md §2.6).
  */
 export async function searchLibrary(input: {
   query: string;
@@ -361,9 +361,9 @@ export async function getMaterialDetail(materialId: string, viewer: Viewer) {
   return row ?? null;
 }
 
-/* ── Learner dashboard ─────────────────────────────────────────────────── */
+// Staff dashboard
 
-/* ── Personal activity ─────────────────────────────────────────────────── */
+// Personal activity
 
 /** A material this person opened, most recent first. Activity, nothing more. */
 export interface RecentOpen {

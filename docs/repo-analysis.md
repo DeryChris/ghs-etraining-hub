@@ -1,4 +1,4 @@
-# GHS-ELN — Repository Analysis
+# GHS-ELN — repository analysis
 
 > **Renamed 16 November 2026.** The product is now the **Ghana Health Service Training Library
 > (GHS-TL)**. Everything below was written when it was called GHS-ELN and is kept verbatim as the
@@ -31,7 +31,7 @@ A **well-disciplined, unusually coherent Next.js 16 / React 19 / Drizzle / Supab
 
 | Dimension | Grade | Note |
 | --- | --- | --- |
-| Architecture & layering | **A−** | Conventions from `AGENTS.md` are genuinely followed (no `db` in components, `server-only`, adapters, zod at boundary) |
+| Architecture & layering | **A−** | Conventions from `docs/agents.md` are genuinely followed (no `db` in components, `server-only`, adapters, zod at boundary) |
 | Type safety / lint | **A** | `tsc --noEmit` and `eslint` both clean, zero `any`, zero non-null assertions |
 | Security design | **B** | Strong identity model, RBAC, audit + RLS migration; undermined by vulnerable deps, weak CSP, no rate limiting |
 | Feature completeness | **C** | Learner read paths + progress + messaging shipped; most operational/admin surfaces absent |
@@ -160,7 +160,7 @@ Browser
 
 ## 8. Performance & scalability (against the "metered mobile data" premise)
 
-- **No pagination anywhere.** Library caps at 120 rows (`learning-queries.ts:205`), conversations scan 400 messages into JS (`messaging-queries.ts:28`), transcript caps at 500, notifications 50. `AGENTS.md` §2.6 explicitly requires pagination above 25 rows.
+- **No pagination anywhere.** Library caps at 120 rows (`learning-queries.ts:205`), conversations scan 400 messages into JS (`messaging-queries.ts:28`), transcript caps at 500, notifications 50. `docs/agents.md` §2.6 explicitly requires pagination above 25 rows.
 - **Message inbox is O(all messages).** `listConversations()` fetches up to 400 rows and aggregates in memory — no cursor, no `DISTINCT ON`, and **`direct_messages` has no index at all** beyond its PK.
 - **Missing indexes:** `materials` has only `(space_id)` — no `(state, is_published, space_id)` for the universal published-content filter; `notifications`, `comments`, `certificates`, `material_progress` (unique pair only), `direct_messages` unindexed for their access patterns.
 - **Every marketing page makes two Supabase Auth round-trips** (proxy `getUser()` + `(marketing)/layout.tsx → resolveAccount()`), and `/` additionally runs `listCategories()` + `getPublicStats()` uncached. For a 3G audience the landing page should be static/CDN-cached with a cookie-presence check instead of a network call.

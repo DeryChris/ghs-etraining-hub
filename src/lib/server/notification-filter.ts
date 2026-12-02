@@ -7,13 +7,15 @@ import type { Viewer } from "@/lib/viewer";
  * Which notices a person can see, as SQL.
  *
  * Kept apart from the queries that use it so it can be rendered and inspected
- * without a database. The audience comparison interpolates three values straight
- * into SQL, and drizzle *drops* an `undefined` parameter rather than binding NULL —
- * so a viewer object without those keys renders `= )`, a syntax error instead of a
- * mild mismatch. The session-derived viewer always carries null, but a viewer built
- * by hand (a harness, a future serialized session) may not.
+ * without a database. Three audience values are interpolated straight into SQL,
+ * and drizzle *drops* an `undefined` parameter rather than binding NULL, which
+ * renders `= )` — a syntax error instead of a mild mismatch. The session-derived
+ * viewer always carries null; a hand-built one may not.
+ *
+ * Correlated subqueries use the query builder (eq/and/exists), never raw column
+ * references inside `sql`: those render unqualified in some contexts, so `id`
+ * would bind to the subquery's own table.
  */
-
 /*
  * Correlated subqueries are built with the query builder (eq/and/exists), never with
  * raw column references inside sql``. Raw references render unqualified in some

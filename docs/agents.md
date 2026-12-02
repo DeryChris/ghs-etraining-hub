@@ -1,4 +1,4 @@
-# AGENTS.md — Ghana Health Service Training Library (GHS-TL)
+# Agent contract — Ghana Health Service Training Library (GHS-TL)
 
 > **Status — read this first.** This file was written before the product narrowed to
 > what it is now, and parts of it describe a system that no longer exists. The rules
@@ -15,12 +15,12 @@
 > | `src/db/index.ts` singleton | `src/db/client.ts` (drizzle + postgres-js). |
 > | `src/lib/queries/**` | `src/lib/server/*-queries.ts`, with writes in `src/lib/server/actions/**`. |
 > | `public/uploads/**` | `src/lib/server/blob-store.ts` behind one interface; nothing calls a storage SDK from a component. |
-> | "Programme field → Programme area" | The interface says Programme **Area** (parent) → Programme **Field** (child). The *tables* are still named the old way round — see [programme-taxonomy-naming.md](docs/programme-taxonomy-naming.md). |
+> | "Programme field → Programme area" | The interface says Programme **Area** (parent) → Programme **Field** (child). The *tables* are still named the old way round — see [programme-taxonomy-naming.md](programme-taxonomy-naming.md). |
 >
-> Current descriptions of the system: [docs/architecture.md](docs/architecture.md),
-> [docs/data-model.md](docs/data-model.md), [docs/conventions.md](docs/conventions.md),
-> [docs/rbac.md](docs/rbac.md), [docs/decisions/](docs/decisions/README.md).
-> The repository-wide assessment is [REPO_ANALYSIS.md](REPO_ANALYSIS.md).
+> Current descriptions of the system: [architecture.md](architecture.md),
+> [data-model.md](data-model.md), [conventions.md](conventions.md),
+> [rbac.md](rbac.md), [decisions/](decisions/README.md).
+> The repository-wide assessment is [repo-analysis.md](repo-analysis.md).
 
 > **You are an autonomous engineering agent working on GHS-TL.**
 > This file is your contract. It is *not* generic advice — every rule below is scoped to this
@@ -59,7 +59,7 @@ material, low bandwidth, and auditability**.
 **Hard rules**
 
 1. **Drizzle is the ORM. Do not introduce Prisma.** The incoming PRD (v1) specified Prisma; the
-   engineering decision record [ADR‑0001](docs/decisions/README.md) supersedes it. Drizzle is
+   engineering decision record [ADR‑0001](decisions/README.md) supersedes it. Drizzle is
    edge‑friendly, has no generated client binary, and its schema lives in TypeScript next to the
    app so typecheck fails fast. If you find `prisma/*` in the repo, delete it.
 2. **Never call a storage SDK from a component.** Wrap every provider behind an interface in
@@ -152,47 +152,26 @@ migrations are versioned in this repository.
 | `src/db/schema.ts` + `drizzle/**` migrations | Virus-scanning worker (versions sit at `scanStatus = PENDING`) |
 | `src/lib/server/{session,rbac,audit,file-storage,authoring-queries,*-queries,rate-limit}.ts`, `src/lib/material-workflow.ts` | Category/space CRUD actions |
 | Capability matrix, hash-chained audit, cohort visibility, reading records, cohort-targeted notices | MFA enforcement, account lockout (needs an ICT policy decision) |
-| `tests/e2e/**` (public + optional credentialled smoke), CI workflow | Per-request CSP nonce (see docs/decisions/0007) |
+| `tests/e2e/**` (public + optional credentialled smoke), CI workflow | Per-request CSP nonce (see decisions/0007) |
 
 Do not re-implement what is here: extend it. When you add a mutation, follow the shape in §6
 and add its capability to the matrix with a test vector.
 
 ```
-AGENTS.md                  # you are here — the operating contract
-docs/PRD.md                # product requirements (v2, supersedes the client's v1)
-docs/architecture.md       # request lifecycle, rendering strategy, caching
-docs/data-model.md         # every table, column, index, and why
-docs/rbac.md               # the machine-readable capability matrix + test vectors
-docs/ui-ux.md              # design tokens, components, copy tone, a11y
-docs/conventions.md        # naming, commit, PR, error-handling conventions
-docs/qa.md                 # verification gates and manual QA scripts
-docs/migrations.md         # how schema changes ship (one Drizzle stream + db:check-chain)
-docs/decisions/**          # ADRs (identity/RLS/audit chain, CSP)
-drizzle/**                 # generated, reviewed SQL migrations (versioned)
-scripts/**                 # ops scripts (auth provisioning, audit-chain verification)
-tests/e2e/**               # Playwright specs (public + credentialled smoke)
-src/
-  app/
-    (auth)/                # /login, /forgot-password — no shell, no session required
-    (dash)/                # protected shell: /dashboard, /directorates, /messages, ...
-    api/                   # route handlers ONLY for webhooks, file streaming, health
-  components/
-    ui/                    # primitives: button, badge, card, dialog, table, toast (forwardRef, no domain logic)
-    layout/                # shell, sidebar, header, notification-center
-    materials/             # pdf-viewer, video-player, discussion-thread, lab-environment
-    analytics/             # recharts wrappers (client, dynamically imported)
-  db/
-    index.ts               # pooled Drizzle singleton (untouched)
-    schema.ts              # ALL tables (snake_case names, camelCase TS fields)
-    seed.ts                # idempotent seeder, run via `npm run db:seed`
-  lib/
-    server/                # server-only: session, rbac, audit, storage, queries, rate limits
-    client/                # browser-only helpers (fetchers, optimistic stores)
-    rbac/capabilities.ts   # shared (isomorphic) matrix — safe to import from tests
-    viewer.ts              # Viewer shape + isStaffRole(), used to scope content
-    ghs-constants.ts       # domain truth
-    format.ts              # dates (Intl, Africa/Accra), bytes, staff PIN masking
-    utils.ts               # cn() and nothing else
+agents.md          # this contract
+PRD.md             # product requirements (v2, supersedes the client's v1)
+architecture.md    # request lifecycle, rendering strategy, caching
+data-model.md      # every table, column, index, and why
+rbac.md            # the capability matrix + test vectors
+ui-ux.md           # design tokens, components, copy tone, a11y
+conventions.md     # naming, commit, PR, error-handling conventions
+qa.md              # verification gates and manual QA scripts
+migrations.md      # how schema changes ship (Drizzle stream + db:check-chain)
+runbooks.md        # operator scripts: staff import, passwords, facilities
+decisions/**       # ADRs (identity, RLS, audit chain, CSP)
+src/**             # the application
+drizzle/**         # one reviewed migration stream
+scripts/**         # operator scripts described in runbooks.md
 ```
 
 **Placement tests (ask before creating a file)**
@@ -229,7 +208,7 @@ export const users = pgTable("users", {
   `DELETE` a row that has audit or completion history — deactivate instead.
 * Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, review the SQL in
   `drizzle/`, commit it, apply with `npm run db:migrate`. `drizzle-kit push` is a sandbox-only
-  shortcut. Never edit an applied migration; add a new one. See docs/migrations.md.
+  shortcut. Never edit an applied migration; add a new one. See migrations.md.
 * Queries: select explicit columns (no `select *` on wide tables), paginate with `limit/offset`
   plus a stable `orderBy`, batch with `inArray` instead of N+1, wrap multi‑write flows in
   `db.transaction(...)`. Return **typed DTOs** from `src/lib/server/*-queries.ts` — components
@@ -276,7 +255,7 @@ export async function createSpace(input: unknown) {
 * Return `notFound()` (404) when a learner must not learn a resource exists; return
   `forbidden()` (403) only when existence is already known (e.g. "you are not a facilitator of
   this directorate"). Never leak the existence of admin surfaces in a 404 message body.
-* The capability matrix lives in `src/lib/rbac/capabilities.ts` as data, and `docs/rbac.md`
+* The capability matrix lives in `src/lib/rbac/capabilities.ts` as data, and `rbac.md`
   documents it. Every change to the matrix requires a matching test vector in
   `src/lib/rbac/capabilities.test.ts`, which sweeps every action × role so a new capability
   cannot ship unverified. Category-scoped facilitator actions are checked against
@@ -372,12 +351,12 @@ Additionally:
 
 ## 11. Workflow for an agent working in this repo
 
-1. **Orient.** `Read` AGENTS.md → `docs/PRD.md` → the relevant `docs/*.md`. Check the build board at
+1. **Orient.** `Read` agents.md → `PRD.md` → the relevant `*.md`. Check the build board at
    `/build` (this repo's own console app) for the current phase and next unblocked task.
 2. **Claim one task.** Small, vertical slices: schema + guard + action + UI + test + docs. Never
    "do the whole admin area" in one pass.
 3. **Record the decision.** If you deviate from the PRD, add an ADR at `/decisions` in the console
-   (or `docs/decisions/`) with context/decision/consequences. Undocumented deviation = bug.
+   (or `decisions/`) with context/decision/consequences. Undocumented deviation = bug.
 4. **Verify** with §10. If a gate fails, fix it before moving on — do not leave `TODO` in place of a
    failing gate.
 5. **Commit message convention:** `feat(space): publish flow with version bump` —
@@ -394,7 +373,7 @@ Additionally:
 - [ ] zod schema + inline field errors; hostile input rejected
 - [ ] Loading / empty / error states present
 - [ ] Types exact; no `any`, no non‑null `!` on data you did not verify
-- [ ] Docs updated (`docs/data-model.md` for schema, `docs/rbac.md` for matrix, `/build` status)
+- [ ] Docs updated (`data-model.md` for schema, `rbac.md` for matrix, `/build` status)
 - [ ] All §10 gates green
 
 ---
@@ -448,7 +427,7 @@ session): remind on session start, run typecheck + lint on stop, and block commi
 
 ## 14. When the PRD and reality disagree
 
-The client's PRD v1 is a good brief but it shipped **gaps**; `docs/PRD.md` is the superset v2 that
+The client's PRD v1 is a good brief but it shipped **gaps**; `PRD.md` is the superset v2 that
 this repo implements. The material differences (all intentional, all recorded as ADRs) are:
 
 1. **Prisma → Drizzle** (this repo's runtime and edge portability).

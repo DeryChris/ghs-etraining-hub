@@ -4,21 +4,18 @@ import { materials, programmeAreas, programmeFields } from "@/db/schema";
 import { isStaffRole, type Viewer } from "@/lib/viewer";
 
 /*
- * The predicates that decide what a viewer may see. Extracted from the learner
- * queries so every surface that reads published material (the library, insights, the public
- * programme list) answers the question the same way — a difference between two
- * copies of this rule is an access-control bug, not a display quirk.
+ * The predicates that decide what a viewer may see.
+ *
+ * Every surface that reads published material — the library, insights, the public
+ * programme list — answers this question the same way: a difference between two
+ * copies of the rule is an access-control bug, not a display quirk.
  *
  * Columns are always referenced through the drizzle table objects, never as raw
- * sql`` fragments: unqualified column names break correlated subqueries.
- *
- * Since ADR-0014 there is one taxonomy. In the user-facing hierarchy,
- * `programme_fields` stores parent Programme Areas and `programme_areas` stores
- * child Programme Fields; materials point to the child. "Live" means both
- * parent and child are not archived, and audience targeting is read from the
- * child Programme Field.
+ * `sql` fragments: unqualified names break correlated subqueries. In the
+ * user-facing hierarchy `programme_fields` holds parent Programme Areas and
+ * `programme_areas` holds child Programme Fields; material points at the child.
+ * "Live" means neither is archived.
  */
-
 /** Only live, published material — drafts belong to the authoring surfaces. */
 export const publishedMaterial = and(eq(materials.isPublished, true), eq(materials.state, "PUBLISHED"));
 

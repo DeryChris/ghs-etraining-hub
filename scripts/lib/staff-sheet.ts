@@ -1,33 +1,10 @@
 /**
  * The GHS staffing sheet, read once and cleaned once.
  *
- * `npm run staff:import` writes the rows straight into Postgres, and
- * `npm run staff:sql` writes the same rows as a `.sql` file. Both must produce
- * the same people with the same employee numbers and the same decisions about
- * dirty columns, so the reading lives here rather than in either script: a
- * second copy of this logic is a second opinion about who works where.
- *
- * ── What the sheet looks like ────────────────────────────────────────────────
- * The GHS export: Employee No., Surname, Firstname(s), Full name, Gender, Work
- * email, Work phone, Home mobile, Region, District / Division, Sub-district,
- * Facility / Unit, Facility type, Category. Quoted throughout, quotes doubled,
- * no embedded newlines — small enough to parse by hand rather than add a
- * dependency for one job.
- *
- * ── What is dirty, and what is done about it ─────────────────────────────────
- *   • `0` and `2147483647` in the phone columns: sentinels for "not recorded",
- *     written as null rather than printed on somebody's profile.
- *   • E-mails that are not addresses at all (`waeastdaha-@2019`), and the same
- *     corporate address on a dozen rows. `users.email` is unique, so a duplicate
- *     is a failed import, not a cosmetic problem: the first row keeps it and the
- *     rest fall back to signing in with their employee number, which is what
- *     most of this sheet does anyway.
- *   • "UpperWest" typed as a region, grade typos, trailing spaces: cleaned, not
- *     corrected. Guessing that "Human ResourceManager" is a grade is somebody
- *     else's job; this files it as written.
- *
- * Nothing here prints anything: no names, no numbers, no addresses. The counts
- * it returns are the only thing that leaves.
+ * `staff:import` writes these rows into Postgres and `staff:sql` writes them as
+ * a `.sql` file; both go through here so they agree about who works where.
+ * Column map and the dirty-value rules: docs/runbooks.md. Nothing here prints
+ * anything — the counts it returns are the only thing that leaves.
  */
 import { availableParallelism } from "node:os";
 import { createRequire } from "node:module";
@@ -35,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import type { facilities } from "@/db/schema";
 
-/* ── CSV ───────────────────────────────────────────────────────────────────── */
+// CSV
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -74,7 +51,7 @@ function parseCsv(text: string): string[][] {
 
 const clean = (value: string | undefined): string => (value ?? "").replace(/\s+/g, " ").trim();
 
-/* ── The shape both writers need ───────────────────────────────────────────── */
+// The shape both writers need
 
 export interface StaffRow {
   staffId: string;
@@ -227,7 +204,7 @@ export function parseStaffSheet(file: string, options: ParseOptions = {}): Parse
   return { rows, stats };
 }
 
-/* ── Geography vocabulary ──────────────────────────────────────────────────── */
+// Geography vocabulary
 
 export const DISTRICT_KIND = (name: string): "METROPOLITAN" | "MUNICIPAL" | "DISTRICT" => {
   const lower = name.toLowerCase();
@@ -271,7 +248,7 @@ export const regionSlug = (name: string): string =>
     .replace(/[^A-Z0-9]+/g, "")
     .slice(0, 8) || "UW";
 
-/* ── Passwords ─────────────────────────────────────────────────────────────── */
+// Passwords
 
 /** `<employee number>@123` — easy to say down a phone line, replaced at first sign-in. */
 export const defaultPassword = (staffId: string): string => `${staffId}@123`;
@@ -357,7 +334,7 @@ export async function hashPasswords(
   return results.flat();
 }
 
-/* ── Shared argument reading ───────────────────────────────────────────────── */
+// Shared argument reading
 
 /** `--file x`, `--file=x`, `--dry-run` — all three are things people type. */
 export function readFlags(argv: string[], scriptName: string): Map<string, string | true> {

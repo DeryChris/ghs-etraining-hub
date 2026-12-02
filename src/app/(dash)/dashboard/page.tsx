@@ -147,7 +147,7 @@ export default async function DashboardPage({
         </p>
       )}
 
-      {/* ── Welcome and role-aware actions ──────────────────────────────── */}
+      {/* Welcome and role-aware actions */}
       <section aria-labelledby="dash-title" className="surface-card hero-glow relative overflow-hidden p-6 sm:p-8 xl:p-10">
         <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-end">
           <div className="max-w-3xl">
@@ -219,7 +219,7 @@ export default async function DashboardPage({
         </div>
       </section>
 
-      {/* ── Returned items: a task, not a statistic ─────────────────────── */}
+      {/* Returned items: a task, not a statistic */}
       {session.role === "FACILITATOR" && returned === null && (
         <p role="status" className="rounded-control border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-ink">
           Returned Training Session records could not be loaded. Open Trainings to check for review notes.
@@ -273,7 +273,7 @@ export default async function DashboardPage({
         </section>
       )}
 
-      {/* ── KPI strip ───────────────────────────────────────────────────── */}
+      {/* KPI strip */}
       <section aria-labelledby="overview-heading" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -351,7 +351,7 @@ export default async function DashboardPage({
         )}
       </section>
 
-      {/* ── Primary, interactive engagement chart ───────────────────────── */}
+      {/* Primary, interactive engagement chart */}
       <section aria-labelledby="engagement-heading" className="space-y-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Resource engagement</p>
@@ -427,7 +427,7 @@ export default async function DashboardPage({
         </ChartCard>
       </section>
 
-      {/* ── Secondary analysis ──────────────────────────────────────────── */}
+      {/* Secondary analysis */}
       <div className="grid gap-6 xl:grid-cols-2">
         <ChartCard
           title="Resource Composition"
@@ -483,7 +483,7 @@ export default async function DashboardPage({
         </ChartCard>
       </div>
 
-      {/* ── Notifications ──────────────────────────────────────────────────
+      {/* Notifications
           The reading record that used to sit beside this listed opened
           materials. Material belongs to its training now (ADR-0031), so there
           is nothing standing alone to list. */}

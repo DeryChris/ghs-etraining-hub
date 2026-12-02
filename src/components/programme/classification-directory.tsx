@@ -38,24 +38,17 @@ import {
 /*
  * The Programme Area directory.
  *
- * Ten parent cards, two to a row on a desk, and nothing expands inside them: a
- * card is a summary with a menu, and the Programme Fields it holds live in a
- * right-side drawer that slides over the page. Expanding a card pushed the ones
- * beside and below it around, changed the page's height by several screens, and
- * put a form's worth of controls back into the middle of a list the moment it was
- * opened. A drawer is the same information in a place of its own, and it closes
- * with everything it opened.
+ * Ten cards, two to a row, and nothing expands inside them: a card is a summary
+ * with a menu, and the Programme Fields it holds open in a centred overlay that
+ * floats over the page. Expanding in place pushed the neighbouring cards around
+ * and changed the page height by several screens.
  *
- * The search is the part staff actually use: they know the field, not the area it
- * was filed under, so a hit on a child brings up its parent card with the matching
- * fields named on it, each one opening the drawer at that row.
- *
- * Server actions are passed in by the page (see `ClassificationActions`) rather
- * than imported here, so this file holds no server graph and the click tests can
- * stub every write. Panels are rendered by the card, never by the row menu that
- * opens them: the menu unmounts the moment an item is chosen.
+ * Search is the part staff use: they know the Field, not the Area it was filed
+ * under, so a hit on a child brings up its parent card with the matching Fields
+ * named, each opening the overlay at that row. Server actions are passed in by
+ * the page, so this file holds no server graph; panels are rendered by the card,
+ * never by the row menu that opens them.
  */
-
 type Assignable = { id: string; fullName: string; staffId: string };
 
 /** Which panel an area card currently has open. One at a time, by construction. */

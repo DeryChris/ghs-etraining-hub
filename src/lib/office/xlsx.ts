@@ -64,7 +64,7 @@ export interface Workbook {
 const DEFAULT_COLUMN_PX = 88;
 const DEFAULT_ROW_PX = 20;
 
-/* ── Styles ────────────────────────────────────────────────────────────────── */
+// Styles
 
 interface XfStyle {
   numFmtId: number;
@@ -166,7 +166,7 @@ function readStyles(xml: string | null) {
   return { numFmts, xfs };
 }
 
-/* ── Values ────────────────────────────────────────────────────────────────── */
+// Values
 
 const DATE_TOKENS = /(^|[^\\])[ymdhs]/i;
 
@@ -231,7 +231,7 @@ function formatNumber(value: number, numFmtId: number, numFmts: Map<number, stri
   return `${prefix}${body}${suffix}`;
 }
 
-/* ── The sheet ─────────────────────────────────────────────────────────────── */
+// The sheet
 
 interface CellLookup {
   shared: string[];
@@ -418,7 +418,7 @@ export async function readWorkbook(data: ArrayBuffer | Uint8Array): Promise<Work
   return { sheets };
 }
 
-/* ── Merges ────────────────────────────────────────────────────────────────── */
+// Merges
 
 export interface MergeSpan {
   rows: number;

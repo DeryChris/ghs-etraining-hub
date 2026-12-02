@@ -7,27 +7,17 @@ import { formatBytes, formatMimeType } from "@/lib/format";
 import { previewKindFor } from "@/lib/ghs-constants";
 
 /**
- * The file, opened in the page — and nothing around it.
+ * The file, opened in the page.
  *
- * A learner should never have to leave the library, find the download folder and
- * hunt for an app to read a document. So every accepted format has a way to be
- * read here:
+ * Every accepted format can be read here: PDF in the browser's viewer; image,
+ * video and audio in native elements (video served by range through the signed
+ * URL, so seeking works); Word, PowerPoint and Excel drawn from the file itself
+ * in the browser; text, Markdown and CSV as text.
  *
- *  - PDF: the browser's own viewer, framed.
- *  - Image, video, audio: native elements, with the video served by range through
- *    the signed URL so seeking works.
- *  - Word, PowerPoint, Excel: drawn from the file itself in the browser — pages for
- *    a document, the slide canvas for a deck, the grid for a sheet (`file-preview.tsx`).
- *  - Text, Markdown, CSV: shown as text.
- *
- * The frame is a strip of icons, not a paragraph: what the file is on the left,
- * three actions on the right, and the whole rest of the card is the file. That is
- * deliberate — on a 375 px screen every line of chrome above the document is a
- * line of the document the reader does not get.
- *
- * Expanding is CSS-first (`use-expand.ts`), because iOS Safari has no
- * `requestFullscreen` for anything but video and the browser's version of this
- * button therefore did nothing on a phone.
+ * The chrome is a strip of icons — what the file is on the left, three actions on
+ * the right — because on a 375 px screen every line above the document costs a
+ * line of the document. Expanding is CSS-first (`use-expand.ts`): iOS Safari has
+ * no `requestFullscreen` for anything but video.
  */
 export function MaterialViewer({
   materialId,

@@ -36,7 +36,7 @@ export interface TrainingVisibility {
   seeAll: boolean;
   /**
    * The programme grants this viewer is held to, or `undefined` for somebody
-   * unrestricted (an administrator, or a learner whose limit is publication
+   * unrestricted (an administrator, or a member of staff whose limit is publication
    * rather than grants). A facilitator with empty grants sees nothing.
    */
   grants?: ProgrammeGrants | null;

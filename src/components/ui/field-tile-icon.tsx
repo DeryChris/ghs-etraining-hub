@@ -82,19 +82,9 @@ const SKINS: Skin[] = [
 ];
 
 /**
- * One glyph per user-facing Programme Area, chosen from what it is about.
- *
- * These ten used to be hashed off the code like the colours, so "Clinical Care"
- * could be drawn as a microscope while "Finance and Audit" got a stethoscope —
- * the picture said nothing and the same subject looked different from the words
- * next to it. The colour still comes from the code (a stable identity, no data
- * needed to render it); the glyph now says what the Programme Area tile says:
- *
- *   Administration      a building          Policy / Planning   scales
- *   Clinical Care       a syringe           Public Health       a globe
- *   Family and Health   a family            Research            a flask
- *   Finance and Audit   a calculator        Supply Chain        a truck
- *   Health Promotion    a megaphone         Human Resource      a network
+ * One glyph per Programme Area, chosen from what it is about — Administration a
+ * building, Clinical Care a syringe, Supply Chain a truck, and so on. The colour
+ * comes from the code (stable identity); the glyph says what the tile says.
  */
 const FIELD_GLYPHS: Record<string, LucideIcon> = {
   "PF-ADM": Building2,
@@ -182,25 +172,15 @@ export function FieldTileIcon({
 /**
  * Programme-area identity.
  *
- * An area is a subject inside a field — "Infection Prevention", "Cold Chain",
- * "Maternal and Newborn Care" — so the glyph is chosen from the words in its
- * name rather than from its position, and the colour is hashed from its code, the
- * same way a field's is. Two areas of the same subject therefore look like
- * relatives wherever they appear, and the tile reads as an object sitting on the
- * card rather than a badge printed on it.
+ * A Programme Area is a subject inside a Programme Field, so its glyph is chosen
+ * from the words in its name and its colour hashed from its code. Areas of the
+ * same subject look like relatives wherever they appear.
  */
 /**
- * One glyph per subject, named exactly as the taxonomy names it.
- *
- * The regex list below guesses from words, and guessing is why a page of cards
- * showed the same stethoscope ten times: "NACP", "NTCP", "Anaesthesia", "Quality
- * Assurance" and half the rest matched nothing and fell through to the default.
- * A card whose picture is the same as its neighbour's says nothing. These are the
- * forty-seven programmes GHS supplied, each drawn as the thing it is about — an
- * insect for malaria, a ribbon for HIV, a hard hat for occupational health.
- *
- * Matched case-insensitively on the full name, so an administrator who renames a
- * programme gets a sensible guess from the regexes rather than a wrong picture.
+ * One glyph per subject, named exactly as the taxonomy names it, matched
+ * case-insensitively on the full name — an insect for malaria, a ribbon for HIV,
+ * a hard hat for occupational health. A name that matches nothing falls back to
+ * the regex list above, which guesses from words.
  */
 const NAMED_GLYPHS: Record<string, AreaGlyphKey> = {
   // Administration and Support Services

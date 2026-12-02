@@ -121,7 +121,7 @@ export function isMaterialType(value: string | null | undefined): value is Mater
   return (MATERIAL_TYPES as readonly string[]).includes(value ?? "");
 }
 
-/* ── Trainings and the reference geography ───────────────────────────────────
+/* Trainings and the reference geography
  * The Trainings tab and the two administration surfaces read these. Kept here
  * so a status or a district kind is spelled the same way in a list, a filter
  * and an export.
@@ -167,7 +167,7 @@ export function isFacilityOwnership(value: string | null | undefined): value is 
   return value === "GHS" || value === "CHAG" || value === "PRIVATE" || value === "OTHER";
 }
 
-/* ── Complaints ───────────────────────────────────────────────────────────────
+/* Complaints
  * The four things staff actually ask for, in their words rather than the
  * database's: "Changing of personal details", "Login access". The list is
  * closed so a complaint can be counted and routed, and every label can be read

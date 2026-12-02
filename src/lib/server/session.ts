@@ -10,7 +10,7 @@ import type { Role } from "@/lib/rbac/capabilities";
 /**
  * The signed-in identity. It carries the cohort attributes (region, directorate,
  * grade) that content visibility depends on, so a page never has to re-read the
- * user row to decide whether a material is meant for this learner.
+ * user row to decide whether a material is meant for this member of staff.
  */
 export interface Session {
   /** public.users.id — the identity every foreign key and audit row uses. */

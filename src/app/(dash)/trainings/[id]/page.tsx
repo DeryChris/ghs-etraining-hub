@@ -81,7 +81,7 @@ export default async function TrainingDetailPage({
    * A facilitator sees the trainings of the programme they hold, and no others.
    * Reading is not the loophole here: a URL typed from memory lands on the same
    * "no such training" card as a wrong id, so the register and the record agree
-   * about what exists. Administrators and learners are unaffected — a learner's
+   * about what exists. Administrators and members of staff are unaffected — a member of staff's
    * limit is publication, which the check below already applies.
    */
   const grants = session.role === "FACILITATOR" ? await programmeGrantsFor(session.sub) : undefined;

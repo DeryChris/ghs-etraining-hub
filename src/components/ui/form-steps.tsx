@@ -14,25 +14,19 @@ export interface FormStep {
 /**
  * A long form, in named steps, with nothing hidden from the server.
  *
- * The complaint was boredom, and the cause was thirteen fields in one undivided
- * grid: a wall with no beginning, no end and no sense of progress. Splitting the
- * form into "the basics", "where and when" and "the record" costs one click and
- * gives people a place to stop, a visible position, and a shorter list in front of
- * them at any moment.
+ * Thirteen fields in one grid is a wall with no beginning, no end and no sense of
+ * progress; named steps give people a position and a place to stop.
  *
- * Every panel stays mounted — inactive steps are `hidden`, not unmounted — for two
- * reasons: a dropdown whose options were filtered by an earlier answer keeps its
- * state, and the browser still posts every field, so the server sees the whole
- * form. Because a hidden required field cannot be focused, the form runs
- * `noValidate`: on submit this component finds the first invalid control, brings
- * its step into view and only then asks the browser to complain about it.
+ * Every panel stays mounted — inactive steps are `hidden`, not unmounted — so a
+ * filtered dropdown keeps its state and the browser still posts every field. A
+ * hidden required field cannot be focused, so the form runs `noValidate` and, on
+ * submit, finds the first invalid control, brings its step into view, and only
+ * then asks the browser to complain.
  */
 /**
- * Why the browser refused a control, in the page's own words.
- *
- * `validationMessage` is the browser's sentence and it is different in every
- * browser, so it is only the fallback: the cases this form actually hits —
- * a blank required field, and an end date before the start date — are named.
+ * Why the browser refused a control, in the page's own words. `validationMessage`
+ * differs in every browser, so it is only the fallback: a blank required field
+ * and a reversed date range are named.
  */
 function describeProblem(control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
   const label =

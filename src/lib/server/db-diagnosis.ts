@@ -10,25 +10,17 @@ export { EXPECTED_MIGRATIONS };
 /*
  * Is the database the one this build was written for?
  *
- * Twice now a deployment and its database have been out of step, and both times
- * it looked like a performance problem: three tabs showed "taking too long"
- * while every other page was fine, because those three read a table or column
- * that one side of the pair no longer had. The error is instant; the page's
- * deadline turned it into a timeout message, which is the wrong diagnosis.
+ * A deployment and its database out of step looks like a performance problem: the
+ * queries fail instantly, the page's deadline turns that into a timeout message,
+ * and the diagnosis is wrong. Drizzle records the migrations it has run in
+ * `drizzle.__drizzle_migrations`; this file knows how many this build expects and
+ * which file is missing.
  *
- * So the app asks the question directly. Drizzle records every migration it has
- * run in `drizzle.__drizzle_migrations`; this file knows how many this build
- * expects, and — more usefully — which file is missing.
- *
- * Counting alone was not enough. `drizzle-kit migrate` applies a file only when
- * its journal stamp is strictly newer than the newest row in that table, so four
- * entries sharing one stamp left 0017 permanently unapplied while `db:migrate`
- * printed success and `/api/health` reported "17 of 18" with no way to tell
- * which one or why. The stamps are fixed in `src/lib/migrations.ts`; the report
- * below now names the pending file and says when the timestamp rule is what is
- * blocking it, so the next person does not run `db:migrate` twice and give up.
+ * Counting alone is not enough — `drizzle-kit migrate` applies a file only when
+ * its journal stamp is strictly newer than the newest row, so a shared stamp can
+ * leave one file permanently unapplied. The report names the pending file and
+ * says when the timestamp rule is what blocks it.
  */
-
 export type MigrationState = "current" | "behind" | "ahead" | "unknown";
 
 export interface MigrationReport {

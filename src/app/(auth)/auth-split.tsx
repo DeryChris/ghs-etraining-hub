@@ -8,17 +8,8 @@ import type { ReactNode } from "react";
  *
  * Left: what this is and how to get in — the getting-started steps, the note for
  * people who used the old manual portal, what the complaint hub is for. Right:
- * the form, and nothing else.
- *
- * It was one narrow column for a while, on the theory that a split screen put the
- * explanation where nobody's eyes were. The opposite turned out to be true: the
- * explanation is read *before* the form by exactly the people who need it (first
- * sign-in, forgotten password, "does my old account still work?"), and stacking
- * it above the form pushed the password field off a phone screen. Side by side,
- * the panel is still the first thing that loads and the form is one glance away.
- *
- * Below `lg` the aside collapses to a short summary at the top of the card, so
- * the phone still gets the steps without a wall of green above the fields.
+ * the form and nothing else. Below `lg` the aside collapses to a short summary
+ * at the top of the card.
  */
 export function AuthSplit({ aside, children }: { aside: ReactNode; children: ReactNode }) {
   const reduce = useReducedMotion();

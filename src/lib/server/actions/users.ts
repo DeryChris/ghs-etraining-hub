@@ -627,7 +627,7 @@ export async function sendPasswordResetAction(_previous: UserActionState, formDa
   };
 }
 
-/* ── Password: set a temporary one and show it to the administrator ───────────
+/* Password: set a temporary one and show it to the administrator
  * No mail provider exists in this pilot, so "send the new details" means the
  * administrator reads them off the screen and hands them over. The plaintext is
  * returned once, never stored, and never written to the log.
@@ -715,7 +715,7 @@ export async function resetUserPasswordAction(
   };
 }
 
-/* ── Details ───────────────────────────────────────────────────────────────── */
+// Details
 
 const optionalId = z.string().uuid().optional().or(z.literal("").transform(() => undefined));
 
@@ -868,7 +868,7 @@ export async function updateUserDetailsAction(
   return { ok: true, message: `Details saved for ${parsed.data.fullName}.` };
 }
 
-/* ── Access: Programme Areas and Programme Fields ────────────────────────────
+/* Access: Programme Areas and Programme Fields
  * Legacy names: fieldIds point to parent Programme Areas; areaIds point to
  * child Programme Fields. Replaces the whole grant set in one transaction. A
  * Programme Area grant covers every child Programme Field, including later
