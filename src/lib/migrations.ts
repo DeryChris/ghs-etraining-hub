@@ -47,6 +47,7 @@ export const MIGRATIONS: readonly MigrationEntry[] = [
   { tag: "0026_notice_management_centre", when: 1797000000001 },
   { tag: "0027_notice_audit_lookup_index", when: 1797000000002 },
   { tag: "0028_audience_relationships", when: 1797000000003 },
+  { tag: "0029_settings_and_preferences", when: 1797000000004 },
 ];
 
 export const EXPECTED_MIGRATIONS = MIGRATIONS.length;

@@ -3,9 +3,26 @@ import { and, count, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/index";
 import { auditLogs, districts, notifications, users } from "@/db/schema";
+import { mutedTypes } from "@/lib/notifications";
 import { readByUser, visibleNotifications } from "@/lib/server/notification-filter";
+import { getPreferences } from "@/lib/server/settings-queries";
 import { describeAudience, isAudienceFilter, type AudienceFilter } from "@/lib/notification-audience";
 import type { Viewer } from "@/lib/viewer";
+
+/**
+ * The categories this viewer switched off in Settings, as a `not in (...)` clause.
+ *
+ * The values come from a constant list rather than from the request, so the SQL
+ * never carries anything a person typed. A viewer with nothing muted gets
+ * `undefined`, which `and()` treats as "no extra condition".
+ */
+async function mutedClause(viewer: Viewer) {
+  const prefs = await getPreferences(viewer.id);
+  const muted = mutedTypes(prefs.notifications);
+  if (muted.length === 0) return undefined;
+  const values = sql.join(muted.map((type) => sql`${type}`), sql`, `);
+  return sql`${notifications.type}::text not in (${values})`;
+}
 
 export async function listNotifications(viewer: Viewer, limit = 50) {
   const broadcastAudit = alias(auditLogs, "notification_broadcast_audit");
@@ -33,7 +50,7 @@ export async function listNotifications(viewer: Viewer, limit = 50) {
       ),
     )
     .leftJoin(auditSender, eq(auditSender.id, broadcastAudit.userId))
-    .where(visibleNotifications(viewer))
+    .where(and(visibleNotifications(viewer), await mutedClause(viewer)))
     .orderBy(desc(notifications.publishedAt))
     .limit(limit);
 }
@@ -42,7 +59,13 @@ export async function countUnreadNotifications(viewer: Viewer): Promise<number> 
   const [row] = await db
     .select({ n: count() })
     .from(notifications)
-    .where(and(visibleNotifications(viewer), sql`not exists (${readByUser(viewer.id)})`));
+    .where(
+      and(
+        visibleNotifications(viewer),
+        sql`not exists (${readByUser(viewer.id)})`,
+        await mutedClause(viewer),
+      ),
+    );
   return row?.n ?? 0;
 }
 

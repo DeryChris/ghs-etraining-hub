@@ -698,3 +698,31 @@ export const complaintMessages = pgTable("complaint_messages", {
   body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("complaint_messages_thread_idx").on(t.complaintId, t.createdAt)]);
+
+/*
+ * Settings (migration 0029).
+ *
+ * `system_settings` holds the few values an administrator changes for the whole
+ * deployment — today the support address and phone. `user_preferences` holds what
+ * one person chose for their own screen. They are separate tables because they
+ * have separate owners: one is a policy decision that needs an audit entry, the
+ * other is a preference that needs none.
+ */
+export const systemSettings = pgTable("system_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userPreferences = pgTable("user_preferences", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  theme: text("theme").notNull().default("system"),
+  density: text("density").notNull().default("comfortable"),
+  textSize: text("text_size").notNull().default("default"),
+  motion: text("motion").notNull().default("system"),
+  notificationPrefs: jsonb("notification_prefs").notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
