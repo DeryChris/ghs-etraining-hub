@@ -5,7 +5,7 @@
   "engines": {
     "node": "22.x"
   },
-  "description": "GHS-UWRHD Training Library — institutional training materials for the Upper West Region, reviewed, versioned and audited.",
+  "description": "GHS-UWRHD Training Library \u2014 institutional training materials for the Upper West Region, reviewed, versioned and audited.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -36,7 +36,8 @@
     "db:apply": "node scripts/apply-sql.mjs",
     "user:password": "node --conditions=react-server --import tsx scripts/set-password.ts",
     "staff:status": "node --conditions=react-server --import tsx scripts/staff-status.ts",
-    "facilities:chps": "node --conditions=react-server --import tsx scripts/suspend-chps-facilities.ts"
+    "facilities:chps": "node --conditions=react-server --import tsx scripts/suspend-chps-facilities.ts",
+    "bench:bcrypt": "node --conditions=react-server --import tsx scripts/bench-bcrypt.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1177.0",
