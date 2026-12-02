@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BANNER_LEVELS } from "@/lib/maintenance-banner";
 
 /**
  * What the Settings page accepts.
@@ -72,3 +73,26 @@ export function notificationPrefsFromForm(formData: FormData): Record<Notificati
     NOTIFICATION_CATEGORIES.map((category) => [category, formData.get(`notify.${category}`) === "on"]),
   ) as Record<NotificationCategory, boolean>;
 }
+
+/**
+ * The maintenance banner an administrator puts up.
+ *
+ * The message is the sentence people will read while something is broken, so it
+ * has a floor as well as a ceiling: "maintenance" alone tells nobody anything.
+ * The times are optional — an open-ended notice is legitimate — and the window
+ * rules themselves live in `maintenance-banner.ts`, where they are tested.
+ */
+export const maintenanceBannerSchema = z
+  .object({
+    message: z
+      .string()
+      .trim()
+      .min(12, "Say what is happening and what people should do — at least a dozen characters.")
+      .max(240, "Keep it to 240 characters: it has to fit on a phone."),
+    level: z.enum(BANNER_LEVELS),
+    startsAt: z.string().trim(),
+    endsAt: z.string().trim(),
+  })
+  .strict();
+
+export type MaintenanceBannerInput = z.infer<typeof maintenanceBannerSchema>;

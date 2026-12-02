@@ -133,6 +133,22 @@ mobile, and a 200 % zoom check for horizontal scrolling.
 * `insert into "materials" (... "type") values (..., 'ASSESSMENT_LINK')` still works: a training may
   attach the paper; the library stores the paper and nothing else.
 
+## 7b. Maintenance banner drill
+
+1. As an administrator, open **Settings → Operations**, put a banner up with a start time one minute
+   away and an end time ten minutes away. It is not on screen yet (`select * from maintenance_banner`
+   shows one active row).
+2. After the start time, load `/dashboard` and the public home page: the same sentence appears above
+   the content on both, in the level's tone, with the level named.
+3. As a district officer or facilitator, open `/settings?section=operations` → the **General** panel,
+   with no Operations link in the settings list.
+4. Replace the banner: still one active row, and `audit_logs` has `MAINTENANCE_BANNER_SET` twice, each
+   carrying the message, the level, the window and the sentence it replaced.
+5. Clear it: no banner anywhere, the row stays with `is_active = false`, and the trail has
+   `MAINTENANCE_BANNER_CLEARED`.
+6. Try to save an end before the start, a window longer than 90 days, and a three-word message: each is
+   refused with its own sentence and nothing is written.
+
 ## 8. Load & pool drill
 
 k6: 5,000 virtual users, 60 % `/dashboard`, 30 % material viewer, 10 % PDF stream. Assert p95 < 1.5 s,

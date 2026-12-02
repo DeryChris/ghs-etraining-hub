@@ -6,18 +6,27 @@ import { buttonClass } from "@/components/ui/button";
 import { DataUnavailable } from "@/components/ui/data-unavailable";
 import { PageHeader } from "@/components/ui/page-header";
 import { AppearanceForm } from "@/components/settings/appearance-form";
+import { MaintenanceBannerForm } from "@/components/settings/maintenance-banner-form";
 import { NotificationPreferencesForm } from "@/components/settings/notification-preferences-form";
 import { SettingsNav, isSettingsSection, type SettingsSectionId } from "@/components/settings/settings-nav";
 import { SupportContactsForm } from "@/components/settings/support-contacts-form";
 import { db } from "@/db/index";
 import { auditLogs } from "@/db/schema";
 import { displayOrigin } from "@/lib/app-url";
+import { BANNER_LEVEL_LABELS } from "@/lib/maintenance-banner";
 import { formatDateTime } from "@/lib/format";
 import { addressOf, STAFF_ROLE_LABELS } from "@/lib/labels";
 import { staffRoleOf } from "@/lib/rbac/capabilities";
 import { getDirectorySummary } from "@/lib/server/directory-queries";
 import { requireSession } from "@/lib/server/rbac";
-import { getPreferences, getSupportContacts } from "@/lib/server/settings-queries";
+import { describeRateLimit, DOCUMENT_RETENTION_YEARS, PASSWORD_HASH_COST, RATE_LIMIT_RULES } from "@/lib/server/operating-limits";
+import {
+  getMaintenanceBanner,
+  getOperationsStatus,
+  getPreferences,
+  getSupportContacts,
+} from "@/lib/server/settings-queries";
+import { SESSION_TTL_MS } from "@/lib/server/session-token";
 import { SITE } from "@/lib/site";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
 
@@ -73,8 +82,10 @@ export default async function SettingsPage({
   searchParams: Promise<{ section?: string }>;
 }) {
   const [session, params] = await Promise.all([requireSession(), searchParams]);
-  const section: SettingsSectionId = isSettingsSection(params.section) ? params.section : "general";
   const isAdmin = session.role === "SYSTEM_ADMIN";
+  const requested: SettingsSectionId = isSettingsSection(params.section) ? params.section : "general";
+  /* An administrator-only section is not a 404 for everybody else: they land on General. */
+  const section: SettingsSectionId = !isAdmin && requested === "operations" ? "general" : requested;
 
   const loaded = await withDeadline("settings", () =>
     mapLimit([
@@ -89,6 +100,8 @@ export default async function SettingsPage({
               .orderBy(desc(auditLogs.createdAt))
               .limit(1)
           : Promise.resolve([]),
+      () => (isAdmin ? getMaintenanceBanner() : Promise.resolve(null)),
+      () => (isAdmin ? getOperationsStatus() : Promise.resolve(null)),
     ]),
   );
 
@@ -102,7 +115,7 @@ export default async function SettingsPage({
     );
   }
 
-  const [prefs, contacts, summary, latestAudit] = loaded.data;
+  const [prefs, contacts, summary, latestAudit, banner, operations] = loaded.data;
   const origin = displayOrigin();
   const lastAudit = latestAudit[0];
   const roleLabel = addressOf(session.grade, STAFF_ROLE_LABELS[staffRoleOf({ role: session.role, unitHead: session.unitHead })]);
@@ -126,7 +139,7 @@ export default async function SettingsPage({
       />
 
       <div className="grid gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-8">
-        <SettingsNav active={section} />
+        <SettingsNav active={section} isAdmin={isAdmin} />
 
         <div className="min-w-0 space-y-6">
           {section === "general" && (
@@ -224,6 +237,116 @@ export default async function SettingsPage({
             </Panel>
           )}
 
+          {section === "operations" && isAdmin && operations && (
+            <>
+              <Panel
+                id="health"
+                title="Service health"
+                description="Read on this request from the database and the deployment's own configuration — not from a status file somebody forgot to update."
+              >
+                <dl>
+                  <Fact term="Database">
+                    {operations.database.reachable ? (
+                      "Answering"
+                    ) : (
+                      <span className="text-danger">{operations.database.message ?? "Not answering"}</span>
+                    )}
+                  </Fact>
+                  <Fact term="Schema">
+                    {operations.migrations.state === "unknown"
+                      ? "Built outside the migration chain"
+                      : `${operations.migrations.applied} of ${operations.migrations.expected} migrations applied`}
+                  </Fact>
+                  {operations.migrations.pending.length > 0 && (
+                    <Fact term="Not yet applied">
+                      <span className="font-mono text-xs">{operations.migrations.pending.join(", ")}</span>
+                    </Fact>
+                  )}
+                </dl>
+                {operations.migrations.remedy && (
+                  <p className="rounded-control border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-ink">
+                    {operations.migrations.remedy}
+                  </p>
+                )}
+                <dl className="pt-2">
+                  {operations.configuration.map((fact) => (
+                    <Fact key={fact.label} term={fact.label}>
+                      <span className={fact.ok === false ? "text-warn" : undefined}>{fact.value}</span>
+                      {fact.note && <span className="block text-xs font-normal text-ink-muted">{fact.note}</span>}
+                    </Fact>
+                  ))}
+                  <Fact term="Health probe">
+                    <a href="/api/health" className="text-primary underline-offset-4 hover:underline">
+                      /api/health
+                    </a>{" "}
+                    <span className="text-xs font-normal text-ink-muted">— add ?deep=pages to time a page&rsquo;s own reads</span>
+                  </Fact>
+                </dl>
+              </Panel>
+
+              <Panel
+                id="banner"
+                title="Maintenance banner"
+                description="One sentence above every page while something is being fixed. Shown to signed-in staff and to visitors on the public pages."
+              >
+                <MaintenanceBannerForm banner={banner} />
+                {banner && (
+                  <dl className="pt-2">
+                    <Fact term="Level">{BANNER_LEVEL_LABELS[banner.level]}</Fact>
+                    <Fact term="From">{formatDateTime(banner.startsAt)}</Fact>
+                    <Fact term="Until">
+                      {banner.endsAt ? formatDateTime(banner.endsAt) : "Until somebody clears it"}
+                    </Fact>
+                  </dl>
+                )}
+              </Panel>
+
+              <Panel
+                id="limits"
+                title="Limits in force"
+                description="Fixed in code rather than tuned per deployment, so they are the same on every environment and can be quoted in support conversations."
+              >
+                <dl>
+                  <Fact term="Session">{SESSION_TTL_MS / (24 * 60 * 60 * 1000)} days, then sign in again</Fact>
+                  <Fact term="Password hashing">bcrypt, cost {PASSWORD_HASH_COST}</Fact>
+                  <Fact term="Superseded documents">{DOCUMENT_RETENTION_YEARS} years, readable</Fact>
+                  <Fact term="Audit trail">Never pruned by the application</Fact>
+                </dl>
+                <div className="pt-2">
+                  <h3 className="text-sm font-semibold text-ink">Rate limits</h3>
+                  <ul className="mt-2 space-y-1 text-sm text-ink-muted">
+                    {Object.values(RATE_LIMIT_RULES).map((rule) => (
+                      <li key={rule.scope} className="flex items-baseline justify-between gap-4 border-b border-hairline/60 pb-1 last:border-0">
+                        <span>{rule.label}</span>
+                        <span className="font-semibold text-ink">{describeRateLimit(rule)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Panel>
+
+              <Panel
+                id="integrations"
+                title="Files and e-mail"
+                description="What this deployment can and cannot do, said plainly rather than offered as a switch that would do nothing."
+              >
+                <dl>
+                  <Fact term="File storage">
+                    {operations.storage.backend}
+                    {operations.storage.ceilingMb !== null && (
+                      <span className="font-normal text-ink-muted"> — up to {operations.storage.ceilingMb} MB per file</span>
+                    )}
+                  </Fact>
+                  <Fact term="Outgoing e-mail">
+                    {operations.email.configured ? "Configured" : <span className="text-ink-muted">Not configured</span>}
+                  </Fact>
+                </dl>
+                <p className="text-xs leading-relaxed text-ink-muted">{operations.storage.detail}</p>
+                <p className="text-xs leading-relaxed text-ink-muted">{operations.email.note}</p>
+              </Panel>
+            </>
+          )}
+
           {section === "policies" && (
             <Panel
               id="policies"
@@ -254,14 +377,13 @@ export default async function SettingsPage({
               description="Each of these is a deliberate gap, not a hidden control. Where it is configured today is written beside it."
             >
               <ul className="space-y-3">
-                <Pending done={false}>
-                  <strong className="font-semibold text-ink">Maintenance banner</strong> — the capability exists
-                  (<span className="font-mono text-xs">maintenance_banner.manage</span>) but there is no banner table yet.
+                <Pending done>
+                  <strong className="font-semibold text-ink">Maintenance banner</strong> — built, on the Operations section,
+                  with its window and the audit entry that records what people were told.
                 </Pending>
-                <Pending done={false}>
-                  <strong className="font-semibold text-ink">Retention and rate limits</strong> — set in code
-                  (<span className="font-mono text-xs">rate_limit_windows</span>, 7-year audit retention) rather than tuned per
-                  deployment.
+                <Pending done>
+                  <strong className="font-semibold text-ink">Retention and rate limits</strong> — shown read-only on the
+                  Operations section; they are set in code rather than tuned per deployment.
                 </Pending>
                 <Pending done={false}>
                   <strong className="font-semibold text-ink">Audit log viewer</strong> — the trail is written and verified by{" "}

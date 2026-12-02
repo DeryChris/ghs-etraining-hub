@@ -9,12 +9,11 @@ import { staffIdMatches } from "@/lib/server/staff-id-sql";
 import { sessions, users } from "@/db/schema";
 import type { Role } from "@/lib/rbac/capabilities";
 import { logAudit } from "@/lib/server/audit";
+import { PASSWORD_HASH_COST } from "@/lib/server/operating-limits";
 
-/**
- * Password hashing with bcrypt. Cost 12 is a good balance for 2026 hardware.
- */
+/** Password hashing with bcrypt, at the cost in `operating-limits.ts`. */
 export async function hashPassword(password: string): Promise<string> {
-  return hash(password, 12);
+  return hash(password, PASSWORD_HASH_COST);
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
