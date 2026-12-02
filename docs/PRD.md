@@ -62,7 +62,8 @@ Public browse is not a replacement or alias for `/catalogue`; the two surfaces m
 results because signed-in users can have different access.
 
 Signed-in users can also use role-authorised surfaces such as the dashboard, Trainings, messages,
-notifications, authoring, review, administration and insights. The capability matrix and route guards
+notifications, review, administration and insights. There is no authoring workspace: a file is
+attached to the training it was used at (ADR‑0031), and the training carries the review. The capability matrix and route guards
 in `docs/rbac.md` and `src/lib/rbac/` govern access; hiding a navigation item is not authorization.
 
 ### Account setup
@@ -96,9 +97,10 @@ from these aggregate values. A Training Session is an event record; it does not 
 
 - Programme taxonomy is reference data maintained by authorised staff. Seed data may install the
   source-backed taxonomy, but must not invent additional Areas or Fields.
-- Materials follow the existing authoring workflow: draft, upload, review, publish, supersede or
-  archive. Publication requires the configured second-person review rule, subject to the audited
-  system-administrator override.
+- A file is attached to the training it was used at and reviewed with that training (ADR‑0031):
+  a facilitator files the record, a unit head of its Programme Field approves or returns it, and the
+  filer never decides their own. The material authoring workflow named in earlier drafts of this
+  document was retired with the material library.
 - Public and signed-in queries must exclude material outside the caller's visibility scope. Public
   records may be cached only with the existing invalidation strategy; do not leak restricted
   audience data through aggregates or previews.

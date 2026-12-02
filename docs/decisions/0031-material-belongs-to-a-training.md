@@ -39,3 +39,20 @@ between trainings; it has to be attached to a training, or the product needs a n
 concept for it. The dead authoring actions and components are left in the tree for
 one more wave rather than deleted in the same commit as the route removal, so the
 diff stays reviewable.
+
+## Follow‑through (2026‑11)
+
+The "one more wave" in the paragraph above happened. Removed from the tree: the draft and upload
+forms, the submit/publish/archive controls and their actions, `listAuthoringMaterials`,
+`getAuthoringMaterial`, `listAuthoringAreas`, the material card and viewer, the view beacon, the
+public material listing, and the input schemas for the retired steps. What a folder of dead code
+costs became concrete: reading it as a missing screen is exactly the mistake it invites.
+
+Kept, deliberately: the tables; `recordReviewDecisionAction`, so a version already sent for review can
+be decided; and the shared upload rules, moved to `src/lib/upload-rules.ts` and named for what they
+do now.
+
+One behaviour changed with it. The review queue used to be emptied by publishing, and publishing is
+gone, so an approved version would have sat in the queue for ever. The queue and its sidebar badge now
+hide any version that carries a decision (`undecidedVersion()`), and the page says plainly that a
+decision publishes nothing.

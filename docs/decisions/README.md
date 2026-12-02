@@ -355,7 +355,9 @@ slides that were shown, the attendance sheet that was signed, the report that
 was written afterwards. There is no standing material library, no authoring
 workspace and no `/materials/<id>` page — a file is uploaded from the training
 it was used at and is read on that training. Public browse therefore lists the
-trainings held for a Programme Field, not the documents. See
+trainings held for a Programme Field, not the documents. The dead authoring
+actions and components were removed in the wave that followed; the review queue
+still decides versions that were already in flight. See
 `0031-material-belongs-to-a-training.md`.
 
 ## ADR‑0032 — A fourth role: District HR, scoped to one district

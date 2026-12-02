@@ -227,7 +227,7 @@ export function navFor(role: Role, options: { unitHead?: boolean } = {}): NavGro
 /**
  * Which item is "here". `/dashboard` matches exactly — it is the root of the
  * shell, so every other path would otherwise light it up. Everything else matches
- * itself and its sub-paths (`/authoring/abc` keeps "My materials" selected).
+ * itself and its sub-paths (`/trainings/abc` keeps "Trainings" selected).
  */
 export function isActiveHref(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";

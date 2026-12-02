@@ -16,7 +16,6 @@ describe("navFor", () => {
     expect(admin).toContain("/programme-fields");
     expect(admin).toContain("/settings");
     expect(admin).toContain("/review");
-    expect(admin).not.toContain("/authoring");
     // The administrator sends to the whole region, so the notice centre is theirs too.
     expect(admin).toContain("/notices");
   });
@@ -25,8 +24,7 @@ describe("navFor", () => {
     const facilitator = hrefs("FACILITATOR");
     expect(facilitator).toContain("/notices");
     // Material is uploaded from the training it belongs to, so there is no
-    // authoring workspace to walk into.
-    expect(facilitator).not.toContain("/authoring");
+    // authoring workspace to walk into (ADR-0031).
     // The review queue is a sign-off duty: administrators and unit heads only.
     expect(facilitator).not.toContain("/review");
     // The desk lives inside messages now, and the public help pages are for
@@ -62,7 +60,7 @@ describe("navFor", () => {
       "Notifications",
     ]);
     // Nothing administrative in a member of staff's bar.
-    for (const href of ["/insights", "/users", "/review", "/authoring", "/notices", "/settings"]) {
+    for (const href of ["/insights", "/users", "/review", "/notices", "/settings"]) {
       expect(STAFF_NAV.map((item) => item.href)).not.toContain(href);
     }
   });

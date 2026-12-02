@@ -72,18 +72,30 @@ mobile, and a 200 % zoom check for horizontal scrolling.
 
 ## 6. Content‑lifecycle drill
 
-1. Facilitator uploads a PDF from `/authoring/<id>` → version 1 `DRAFT`, scan `PENDING`; the bytes go
-   straight to storage via the signed slot (watch the network tab: no request body reaches Next.js).
-2. Submits for review → `/review` lists it for colleagues; the uploader sees "You uploaded this
-   version" instead of Approve/Send back.
-3. Publish with no approval → refused by `publishBlockers()` with a named blocker. After a colleague
-   approves, publish → `currentVersionId` points to v1 and audit `MATERIAL_PUBLISHED` is recorded.
-   A `SYSTEM_ADMIN` override without a reason of at least 10 characters is still refused.
-4. Upload v2 and submit it for review → v1 remains the current published version while v2 is pending.
-   After v2 is approved and published, the pointer changes to v2 and v1 becomes `SUPERSEDED`.
-5. Check the signed-in Staff activity view: opens and downloads may be attributed to the material and
-   version opened. No learner progress, attendance or completion record is created from that activity.
-6. The old version is clearly marked as superseded and remains available to authorised users.
+The material library — draft, upload, submit, review, publish — was retired in ADR‑0031. A file is
+attached to the training it was used at, and the training carries the review. This drill walks that
+path, then the one remainder of the old pipeline.
+
+1. As a facilitator, open a training you filed and add a resource: a PDF, a deck or a recording.
+   Watch the network tab — the bytes go straight to storage through the signed slot, with no request
+   body reaching Next.js. The file appears on the training immediately.
+2. Replace the file with a corrected version. The old bytes are removed, one row changes, and the
+   training's detail page and its `updatedAt` are the only visible difference.
+3. Remove the resource. The row and the stored object both go; the training's own record is untouched.
+4. A staff member who is neither the filer nor a reviewer of that area: the resource is not listed,
+   and its `/api/trainings/<id>/resources/<resourceId>/file` URL returns the not-found page rather
+   than the bytes. A training that is still `PENDING` review is invisible to everybody but its
+   filer and the reviewers of its field.
+5. The files of a rejected training travel with the training: correcting it and saving resubmits it
+   (§6e), and approval is what makes its resources reachable for everybody.
+
+The remainder: a material version that was sent for review before the retirement.
+
+6. `/review` lists it under "Material versions left in review", with the sentence saying nothing is
+   published from there. Send it back with a comment — the version returns to `DRAFT`, the queue no
+   longer lists it, and the decision is in the audit trail.
+7. Approve another one — the decision is recorded, the version leaves the queue, and nothing appears
+   in any library, because there is no longer one to appear in.
 
 ### 6a. Notice targeting drill
 

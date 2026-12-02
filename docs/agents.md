@@ -139,18 +139,19 @@ Northern, Oti, Savannah, Upper East, Upper West, Volta, Western, Western North),
 ### 4.0 What exists today vs. what you will build
 
 The learner-facing platform is live: sign-in by employee number (password + signed cookie),
-dashboard, the Trainings list, the Library (fields → areas → material viewer), library search with
-pagination, opens and downloads recorded per person and per version, personal activity, staff
-messaging, notifications, the marketing site, and the material authoring pipeline
-(draft → signed upload → review → publish → supersede → archive, ADR‑0008). Schema and Drizzle
-migrations are versioned in this repository.
+dashboard, the Trainings list, the Library (fields → areas → trainings filed there), the training
+page with its attachments and discussion, staff messaging, notifications and the marketing site. A
+file belongs to the training it was used at: it is uploaded from that training through a signed slot
+(ADR‑0008, ADR‑0031), replaced or removed there, and it follows the training's own review. The
+material authoring workspace was retired with ADR‑0031; only the review decision for versions sent
+before that retirement survives. Schema and Drizzle migrations are versioned in this repository.
 
 | Present and working | Not built yet (next milestones) |
 | --- | --- |
 | `src/app/(auth)/**`, `(dash)/**`, `(marketing)/**` | Remaining admin surfaces: the audit-log viewer |
-| `(dash)/authoring/**`, `(dash)/review/**`, `(dash)/notices/**` — draft, upload, review, publish, archive, targeted notices | Comments/discussion threads; message reporting |
+| `(dash)/review/**`, `(dash)/notices/**` — reviews (trainings, plus pre‑retirement material versions) and targeted notices | Message reporting; virus-scanning worker |
 | `src/db/schema.ts` + `drizzle/**` migrations | Virus-scanning worker (versions sit at `scanStatus = PENDING`) |
-| `src/lib/server/{session,rbac,audit,file-storage,authoring-queries,*-queries,rate-limit}.ts`, `src/lib/material-workflow.ts` | Category/space CRUD actions |
+| `src/lib/server/{session,rbac,audit,file-storage,authoring-queries,*-queries,rate-limit}.ts`, `src/lib/upload-rules.ts` | Category/space CRUD actions |
 | Capability matrix, hash-chained audit, cohort visibility, reading records, cohort-targeted notices | MFA enforcement, account lockout (needs an ICT policy decision) |
 | `tests/e2e/**` (public + optional credentialled smoke), CI workflow | Per-request CSP nonce (see decisions/0007) |
 

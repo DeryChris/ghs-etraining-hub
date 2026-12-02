@@ -5,7 +5,7 @@ import { verifyFileToken } from "@/lib/server/file-token";
  * Serves a file held in the database to a browser that was given a signed link.
  *
  * The link comes from `createMaterialSignedUrl`, which is only called after the
- * session and role checks in `/api/materials/[id]/file`. Signed links live for
+ * session and role checks in `/api/trainings/[id]/resources/[resourceId]/file`. Signed links live for
  * fifteen minutes, are bound to one key and purpose, and carry the download name
  * inside the signature — so this route serves what the server already agreed to,
  * and nothing else.

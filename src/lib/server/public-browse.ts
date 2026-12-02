@@ -1,8 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db/index";
-import { materials, materialVersions, programmeAreas, programmeFields, trainingSessions } from "@/db/schema";
+import { trainingSessions } from "@/db/schema";
 import { log } from "@/lib/server/logger";
 import {
   getFieldByCode,
@@ -12,8 +12,6 @@ import {
   type AreaCard,
   type FieldCard,
 } from "@/lib/server/learning-queries";
-import { audienceFor, fieldFor, liveArea, liveField, publishedMaterial } from "@/lib/server/visibility";
-import type { MaterialType, PriorityLevel } from "@/lib/labels";
 
 /**
  * Public browse queries for the signed-out programme pages.
@@ -99,71 +97,6 @@ export async function getPublicFieldByCode(code: string): Promise<BrowseRecord<F
     return await cachedFieldByCode(code);
   } catch (error) {
     return unavailable("public_field.unavailable", error);
-  }
-}
-
-// Training materials under one Programme Field
-
-export interface PublicMaterialCard {
-  id: string;
-  title: string;
-  summary: string | null;
-  type: MaterialType;
-  priority: PriorityLevel;
-  estimatedMinutes: number | null;
-  /** The approved version number, when a version record exists. */
-  version: number | null;
-  /** When the current version was published — the "Date Uploaded / Updated". */
-  updatedAt: Date | null;
-}
-
-/**
- * Published, visible training materials for one Programme Field, newest first.
- * Unpublished, withdrawn and archived versions are excluded by the same
- * predicates the signed-in library uses, so a public card can never present an
- * unapproved document as approved.
- */
-async function queryPublicMaterials(programmeAreaId: string): Promise<PublicMaterialCard[]> {
-  const rows = await db
-    .select({
-      id: materials.id,
-      title: materials.title,
-      summary: materials.summary,
-      type: materials.type,
-      priority: materials.priority,
-      estimatedMinutes: materials.estimatedMinutes,
-      version: materialVersions.version,
-      updatedAt: materialVersions.publishedAt,
-    })
-    .from(materials)
-    .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
-    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
-    .where(
-      and(
-        eq(materials.programmeAreaId, programmeAreaId),
-        publishedMaterial,
-        liveArea,
-        liveField,
-        fieldFor(null),
-        audienceFor(null),
-      ),
-    )
-    .leftJoin(materialVersions, eq(materialVersions.id, materials.currentVersionId))
-    .orderBy(desc(materials.updatedAt), asc(materials.title));
-  return rows;
-}
-
-const cachedMaterials = unstable_cache(
-  async (programmeAreaId: string) => queryPublicMaterials(programmeAreaId),
-  ["public-materials-in-field"],
-  { revalidate: 300, tags: ["taxonomy"] },
-);
-
-export async function listPublicMaterialsInField(programmeAreaId: string): Promise<BrowseList<PublicMaterialCard>> {
-  try {
-    return await cachedMaterials(programmeAreaId);
-  } catch (error) {
-    return unavailable("public_materials.unavailable", error);
   }
 }
 

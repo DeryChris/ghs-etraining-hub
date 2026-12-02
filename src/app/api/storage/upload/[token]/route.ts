@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { checkUpload } from "@/lib/material-workflow";
+import { checkUpload } from "@/lib/upload-rules";
 import { log } from "@/lib/server/logger";
 import { storageCeiling } from "@/lib/server/file-storage";
 import { verifyFileToken } from "@/lib/server/file-token";
@@ -7,10 +7,11 @@ import { verifyFileToken } from "@/lib/server/file-token";
 /**
  * The upload endpoint for deployments with no object storage.
  *
- * The browser is given a signed one-purpose URL by `requestUploadAction` and PUTs
- * the file here; the bytes land in `file_blobs` under the key the server chose. The
- * token is the only authority: the key, the expiry and the intent are inside it, and
- * the signature is the session secret.
+ * The browser is given a signed one-purpose URL by the training resource upload
+ * (`requestTrainingResourceAction`) and PUTs the file here; the bytes land in
+ * `file_blobs` under the key the server chose. The token is the only authority:
+ * the key, the expiry and the intent are inside it, and the signature is the
+ * session secret.
  *
  * Route handlers are not server actions, so the session cookie is not consulted —
  * that is the point. The token was issued to a signed-in person after the role
@@ -38,7 +39,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ tok
     return NextResponse.json({ error: ceiling.detail }, { status: 413 });
   }
 
-  // The same allowlist the material workflow uses, checked again on arrival: the
+  // The shared allowlist in upload-rules.ts, checked again on arrival: the
   // browser's content-type header is a claim, and this is where it stops being one.
   const check = checkUpload(declared, bytes.length);
   if (!check.ok) {

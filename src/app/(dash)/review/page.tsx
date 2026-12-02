@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/ui/empty-state";
 import { LiveRefresh } from "@/components/layout/live-refresh";
 import { PageHeader } from "@/components/ui/page-header";
-import { ReviewDecisionForm } from "@/components/authoring/version-actions";
+import { ReviewDecisionForm } from "@/components/authoring/review-decision-form";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { countReviewQueue, listPendingTrainings, listReviewQueue } from "@/lib/server/authoring-queries";
 import { requireRole } from "@/lib/server/rbac";
@@ -18,13 +18,18 @@ export const dynamic = "force-dynamic";
 /**
  * Everything waiting for a decision, in one queue.
  *
- * Two kinds of work land here: a material version sent for review, and a training
- * filed by a facilitator. Both are decided the same way — by whoever holds the
- * programme area — so both are listed, and both are found by looking at the
- * assignments that exist now rather than at who was a reviewer when the item
- * arrived. That is what makes an appointment retroactive: appoint a unit head
- * today and every training already waiting in their field is on this page on
- * their first visit, however old it is.
+ * Two kinds of work land here: a training filed by a facilitator, and — as a
+ * historical remainder — a material version sent for review before the authoring
+ * workspace was retired (ADR-0031). Both are decided the same way, by whoever
+ * holds the programme area, and both are found by looking at the assignments that
+ * exist now rather than at who was a reviewer when the item arrived. That is what
+ * makes an appointment retroactive: appoint a unit head today and every training
+ * already waiting in their field is on this page on their first visit, however
+ * old it is.
+ *
+ * A material decision closes the item. It publishes nothing, because there is no
+ * longer a library to publish into; the files live on the trainings they were
+ * used at. The section says so rather than asking a reviewer to guess.
  */
 export default async function ReviewQueuePage() {
   // Reviewing is an administrator duty, or a unit head's for their own fields —
@@ -115,7 +120,7 @@ export default async function ReviewQueuePage() {
       <section aria-labelledby="versions-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline gap-2">
           <h2 id="versions-heading" className="text-lg font-bold text-ink">
-            Material versions waiting
+            Material versions left in review
           </h2>
           <span className="text-sm text-ink-muted">
             {queue.length === 0 ? "nothing to decide" : `${queue.length} in review`}
@@ -125,9 +130,15 @@ export default async function ReviewQueuePage() {
         {queue.length === 0 ? (
           <ListEmptyState
             title="Nothing waiting"
-            description="When a colleague sends a version for review it appears here, with the change note they wrote."
+            description="These are versions that were sent for review before files moved onto trainings. Nothing new arrives here."
           />
         ) : (
+          <>
+            <p className="max-w-[75ch] text-sm leading-relaxed text-ink-muted">
+              These were sent for review before the authoring workspace was retired; new files are attached to the training
+              they were used at and are reviewed with it. Deciding one finishes it: a refusal returns the version to its
+              author, and an approval is recorded as the decision. Nothing is published from this page.
+            </p>
           <ul className="space-y-4">
             {queue.map((item) => {
               const ownUpload = item.uploadedById === session.sub;
@@ -157,6 +168,7 @@ export default async function ReviewQueuePage() {
               );
             })}
           </ul>
+          </>
         )}
       </section>
     </div>

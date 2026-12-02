@@ -843,7 +843,7 @@ function FieldRow({
       >
         <div className="space-y-4">
           <p className="text-xs leading-relaxed text-ink-muted">
-            These are the people who may author material in this Programme Field. It is an authoring scope, not a list
+            These are the people who may file trainings and their material in this Programme Field. It is a working scope, not a list
             of everyone who has attended a training in it.
           </p>
 
