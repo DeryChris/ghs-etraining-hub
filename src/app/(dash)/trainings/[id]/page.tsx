@@ -307,6 +307,17 @@ export default async function TrainingDetailPage({
         reviewNote={training.reviewNote}
         reviewedByName={training.reviewedByName}
         canReview={canReview}
+        correction={
+          mayManage ? (
+            <EditTrainingDialog
+              key={`correction:${training.id}:${training.updatedAt.getTime()}`}
+              fields={fields}
+              geography={geography}
+              initial={initial}
+              correction
+            />
+          ) : undefined
+        }
       />
 
       <TrainingResources

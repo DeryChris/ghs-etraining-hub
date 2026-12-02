@@ -127,6 +127,23 @@ mobile, and a 200 % zoom check for horizontal scrolling.
    slides, no speaker notes.
 4. Rotate to landscape with the panel open: the slide still fits, whole but not cropped.
 
+### 6e. Returned for correction, then resubmitted
+
+1. As a facilitator, save a training → `PENDING`. It is visible to you and to the unit heads of its
+   Programme Field, and absent from Trainings for everybody else.
+2. As the unit head assigned to that field, open it and press **Send back** with a note. A note is
+   required; the dialog refuses to send it back without one.
+3. As the facilitator, `/dashboard` now shows it under "Returned to you" with the unit head's note.
+   The training page's Review panel repeats the note and carries a **Correct what was asked** button.
+4. Press it, change the detail the note named, and save. Expect: the notice
+   "Corrections saved and sent back to the unit head for review.", the record back at `PENDING`, the
+   old note cleared, `TRAINING_UPDATED` in the audit trail, and a "A training was resubmitted"
+   notification for the field's unit heads.
+5. Reload the page: the panel reads "Pending review" and the dashboard no longer lists it as
+   returned. `/review` lists it again for the unit head.
+6. Try to approve your own resubmission: the review controls are not offered to the uploader, and
+   the action refuses with "Only a unit head of that programme area can review it.".
+
 ## 7. Assessment tables are gone
 
 * `select * from assessments` → `relation does not exist` on a database migrated past 0020.
