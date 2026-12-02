@@ -21,6 +21,9 @@ indexes so an agent does not have to reverse‑engineer them. Naming/style rules
 `programme_fields` is the parent **Programme Areas** table; `programme_areas` is the child **Programme
 Fields** table; `materials.programme_area_id` points to a child Programme Field. Public and signed-in
 interfaces present the hierarchy as **Programme Areas → Programme Fields → Training Materials**.
+Every reference is listed, and the rename that would end the confusion is written out, in
+[programme-taxonomy-naming.md](programme-taxonomy-naming.md); `src/db/schema.naming.test.ts` fails if the
+direction ever changes.
 
 ### users
 `ghsStaffId` (unique — the employee number as the payroll list prints it, plain digits such as

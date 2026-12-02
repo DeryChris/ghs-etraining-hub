@@ -1,17 +1,26 @@
-Build this as production software, not a prototype.
-
-1. Use Superpowers to clarify requirements and write acceptance criteria.
-2. Inspect the existing architecture before changing code.
-3. Use Context7 for every framework and library decision.
-4. Establish the design system before implementing UI.
-5. Include loading, empty, error, offline and permission states.
-6. Run linting, type checking, unit tests and integration tests.
-7. Use Playwright to test all critical flows at 390px, 768px and 1440px.
-8. Run accessibility, security and performance audits.
-9. Review the final diff using a separate reviewer agent.
-10. Do not claim completion while tests, console errors or security findings remain.
-
 # AGENTS.md — Ghana Health Service Training Library (GHS-TL)
+
+> **Status — read this first.** This file was written before the product narrowed to
+> what it is now, and parts of it describe a system that no longer exists. The rules
+> that survive are still binding; the descriptions of the stack, the domain and the
+> data model have been superseded. Where they disagree, the code and the decision
+> records win:
+>
+> | This file says | It is now |
+> | --- | --- |
+> | 16 administrative regions | One live region, Upper West (`LIVE_REGION` in `src/lib/ghs-constants.ts`). Other regions exist in the geography tables and are not served. |
+> | Materials filed under a programme area, versioned in an authoring workspace | A file is attached to the training it belongs to and nowhere else — ADR‑0031. |
+> | CPD credits, certificates, signatures | Retired — ADR‑0011, ADR‑0026, ADR‑0028. |
+> | Supabase auth, `src/lib/server/supabase-*` | Own session cookie and a bcrypt hash in `users` — ADR‑0015. There is no third-party identity provider. |
+> | `src/db/index.ts` singleton | `src/db/client.ts` (drizzle + postgres-js). |
+> | `src/lib/queries/**` | `src/lib/server/*-queries.ts`, with writes in `src/lib/server/actions/**`. |
+> | `public/uploads/**` | `src/lib/server/blob-store.ts` behind one interface; nothing calls a storage SDK from a component. |
+> | "Programme field → Programme area" | The interface says Programme **Area** (parent) → Programme **Field** (child). The *tables* are still named the old way round — see [programme-taxonomy-naming.md](docs/programme-taxonomy-naming.md). |
+>
+> Current descriptions of the system: [docs/architecture.md](docs/architecture.md),
+> [docs/data-model.md](docs/data-model.md), [docs/conventions.md](docs/conventions.md),
+> [docs/rbac.md](docs/rbac.md), [docs/decisions/](docs/decisions/README.md).
+> The repository-wide assessment is [REPO_ANALYSIS.md](REPO_ANALYSIS.md).
 
 > **You are an autonomous engineering agent working on GHS-TL.**
 > This file is your contract. It is *not* generic advice — every rule below is scoped to this
