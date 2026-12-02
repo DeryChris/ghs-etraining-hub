@@ -10,6 +10,7 @@ import { AccountMenu } from "@/components/layout/header";
 import { NAV_ICONS } from "@/components/layout/nav-icons";
 import { NotificationBell, type DrawerNotice } from "@/components/layout/notification-drawer";
 import { PageTransition } from "@/components/layout/page-transition";
+import { useScrolled } from "@/components/layout/use-scrolled";
 import type { ShellUser } from "@/components/layout/types";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { inputClass } from "@/components/ui/input";
@@ -51,8 +52,9 @@ export function LearnerShell({
 }) {
   const pathname = usePathname();
   const [searchOpen, setSearchOpen] = useState(false);
+  const scrolled = useScrolled();
 
-  /** The learner's two counters. A learner never sees the review queue. */
+  /** The two counters a staff reader gets. They never see the review queue. */
   const badge = (count: NavCount | undefined) =>
     count === "messages" ? counts.messages : count === "notifications" ? counts.notifications : 0;
 
@@ -65,7 +67,11 @@ export function LearnerShell({
         Skip to main content
       </a>
 
-      <header className="glass sticky top-0 z-40 border-b border-hairline">
+      <header
+        className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-base ${
+          scrolled ? "glass border-hairline shadow-panel" : "border-transparent bg-canvas"
+        }`}
+      >
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
           <Link
             href="/dashboard"
