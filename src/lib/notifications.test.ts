@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { notificationTypeEnum } from "@/db/schema";
-import { CATEGORY_LABELS, CATEGORY_TYPES, categoryOf, mutedTypes, resolveNotificationPrefs } from "@/lib/notifications";
+import {
+  CATEGORY_LABELS,
+  CATEGORY_TYPES,
+  categoryIsOptional,
+  categoryOf,
+  mutedTypes,
+  PROTECTED_TYPES,
+  resolveNotificationPrefs,
+} from "@/lib/notifications";
 import { NOTIFICATION_CATEGORIES } from "@/lib/schemas/settings";
 
 describe("notification categories", () => {
@@ -41,6 +49,18 @@ describe("notification preferences", () => {
     expect(prefs.messages).toBe(false);
     expect(prefs.trainings).toBe(true);
     expect(mutedTypes(prefs)).toEqual(["DIRECT_MESSAGE"]);
+  });
+
+  it("never mutes a service notice, whatever the preference says", () => {
+    const prefs = resolveNotificationPrefs({ system: false, account: false, messages: false });
+    expect(mutedTypes(prefs)).toEqual(["DIRECT_MESSAGE"]);
+    expect(PROTECTED_TYPES).toContain("SYSTEM_MAINTENANCE");
+  });
+
+  it("knows which categories can be switched off at all", () => {
+    expect(categoryIsOptional("messages")).toBe(true);
+    expect(categoryIsOptional("system")).toBe(false);
+    expect(categoryIsOptional("account")).toBe(false);
   });
 
   it("ignores a stored value that is not a boolean", () => {

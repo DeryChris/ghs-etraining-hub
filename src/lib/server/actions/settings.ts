@@ -6,6 +6,7 @@ import { db } from "@/db/index";
 import { maintenanceBanner, systemSettings, userPreferences } from "@/db/schema";
 import { log } from "@/lib/server/logger";
 import { logAudit } from "@/lib/server/audit";
+import { notifyMaintenanceBanner } from "@/lib/server/notify";
 import { requireRole, requireSession } from "@/lib/server/rbac";
 import { bannerTime, bannerWindowProblem } from "@/lib/maintenance-banner";
 import {
@@ -230,6 +231,10 @@ export async function saveMaintenanceBannerAction(
     log.error({ event: "settings.maintenance_banner_failed", error });
     return { error: "The banner was not saved. Try again in a moment." };
   }
+
+  /* Best-effort and outside the transaction: a banner that saved must not be
+   * rolled back because the bell could not be rung. */
+  await notifyMaintenanceBanner({ message: parsed.data.message, level: parsed.data.level, actorId: session.sub });
 
   revalidatePath("/settings");
   revalidatePath("/", "layout");

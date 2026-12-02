@@ -135,18 +135,28 @@ mobile, and a 200 % zoom check for horizontal scrolling.
 
 ## 7b. Maintenance banner drill
 
-1. As an administrator, open **Settings → Operations**, put a banner up with a start time one minute
-   away and an end time ten minutes away. It is not on screen yet (`select * from maintenance_banner`
-   shows one active row).
-2. After the start time, load `/dashboard` and the public home page: the same sentence appears above
-   the content on both, in the level's tone, with the level named.
-3. As a district officer or facilitator, open `/settings?section=operations` → the **General** panel,
-   with no Operations link in the settings list.
-4. Replace the banner: still one active row, and `audit_logs` has `MAINTENANCE_BANNER_SET` twice, each
-   carrying the message, the level, the window and the sentence it replaced.
-5. Clear it: no banner anywhere, the row stays with `is_active = false`, and the trail has
-   `MAINTENANCE_BANNER_CLEARED`.
-6. Try to save an end before the start, a window longer than 90 days, and a three-word message: each is
+1. As an administrator, open **Settings → Operations** and put an **Information** banner up with a start
+   time one minute away. Before the start, nothing appears (`select * from maintenance_banner` shows one
+   active row).
+2. After the start, load `/dashboard` and the public home page: the sentence is the **first thing at the
+   top of the document, above the header** — no scrolling, and the sticky header sits under it once it
+   scrolls away. It does not pulse.
+3. Put a **Warning** up: the same strip, with its bar and glyph pulsing; turn on *reduce motion* at the
+   OS level and confirm the pulse stops while the strip stays.
+4. Put a **Service interruption** up. As a facilitator or district officer, every signed-in page is the
+   interruption screen — no navigation, no content, the health probe link and who to ask. The public
+   pages show the same screen. As an **administrator**, the pages still work with the banner above them
+   and a line saying why you can still work; `/login` still loads for everybody, so an administrator
+   who is signed out can get back in.
+5. Each save lands the same sentence in **everybody's** bell as a *Service notice* at the matching
+   priority (CRITICAL for interruption). Confirm in Settings → Notifications that **Service notices** is
+   marked *always on* and cannot be switched off, and that a person who had switched it off before this
+   change still receives it.
+6. Replace the banner: still one active row, `audit_logs` has `MAINTENANCE_BANNER_SET` twice with the
+   sentence it replaced, and a second notice in the bell.
+7. Clear it: no strip anywhere, the row stays with `is_active = false`, `MAINTENANCE_BANNER_CLEARED` in
+   the trail, and the interruption screen is gone for everybody.
+8. Try to save an end before the start, a window longer than 90 days, and a three-word message: each is
    refused with its own sentence and nothing is written.
 
 ## 7c. Audit centre drill

@@ -58,7 +58,23 @@ export function categoryOf(type: string): NotificationCategory | null {
   return null;
 }
 
+/**
+ * Types that are delivered whatever a person asked for.
+ *
+ * A service interruption is not a preference: the notice that says the platform
+ * is down cannot be the one somebody muted last month, and a password reset they
+ * asked for cannot be silently dropped either.
+ */
+export const PROTECTED_TYPES: readonly string[] = ["SYSTEM_MAINTENANCE", "ACCOUNT"];
+
+/** The categories whose switch is honoured — everything except the protected types. */
+export function categoryIsOptional(category: NotificationCategory): boolean {
+  return CATEGORY_TYPES[category].some((type) => !PROTECTED_TYPES.includes(type));
+}
+
 /** Types the viewer has switched off, for a `not in (...)` filter. */
 export function mutedTypes(prefs: Record<NotificationCategory, boolean>): string[] {
-  return NOTIFICATION_CATEGORIES.filter((category) => !prefs[category]).flatMap((c) => [...CATEGORY_TYPES[c]]);
+  return NOTIFICATION_CATEGORIES.filter((category) => !prefs[category])
+    .flatMap((c) => [...CATEGORY_TYPES[c]])
+    .filter((type) => !PROTECTED_TYPES.includes(type));
 }

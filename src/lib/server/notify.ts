@@ -29,6 +29,7 @@ export type NoticeType =
   | "DIRECT_MESSAGE"
   | "COMPLAINT_UPDATE"
   | "ACCOUNT"
+  | "SYSTEM_MAINTENANCE"
   | "REVIEW_REQUEST";
 
 interface NoticeInput {
@@ -42,7 +43,7 @@ interface NoticeInput {
   audienceFilter?: AudienceFilter | null;
   /** Direct recipients instead of a broadcast. */
   userIds?: string[];
-  priority?: "LOW" | "MEDIUM" | "HIGH";
+  priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 }
 
 async function deliver(input: NoticeInput): Promise<void> {
@@ -219,7 +220,7 @@ export async function notifyAccount(input: {
   title: string;
   body: string;
   actorId?: string | null;
-  priority?: "LOW" | "MEDIUM" | "HIGH";
+  priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 }): Promise<void> {
   await deliver({
     title: input.title,
@@ -236,4 +237,35 @@ export async function notifyAccount(input: {
 export async function countActiveStaff(): Promise<number> {
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(eq(users.isActive, true));
   return row?.n ?? 0;
+}
+
+/**
+ * The maintenance banner, pushed to everybody's notification centre.
+ *
+ * A banner is easy to miss — it is above the fold on a page somebody may not be
+ * reading — so the same sentence lands in the bell as a `SYSTEM_MAINTENANCE`
+ * notice, at a priority that matches the level. It cannot be muted: a service
+ * interruption is not a preference (see `PROTECTED_TYPES` in
+ * `src/lib/notifications.ts`).
+ */
+export async function notifyMaintenanceBanner(input: {
+  message: string;
+  level: "INFO" | "WARNING" | "CRITICAL";
+  actorId: string;
+}): Promise<void> {
+  const title =
+    input.level === "CRITICAL"
+      ? "Service interruption"
+      : input.level === "WARNING"
+        ? "Service warning"
+        : "Service notice";
+
+  await deliver({
+    title,
+    body: input.message,
+    type: "SYSTEM_MAINTENANCE",
+    linkUrl: "/notifications",
+    actorId: input.actorId,
+    priority: input.level === "CRITICAL" ? "CRITICAL" : input.level === "WARNING" ? "HIGH" : "MEDIUM",
+  });
 }
