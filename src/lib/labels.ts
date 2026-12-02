@@ -52,6 +52,15 @@ export const ROLE_LABELS: Record<Role, string> = {
   LEARNER: "Staff",
 };
 
+/**
+ * How to name a member of staff: their grade, which is what they are called at
+ * work, and only the role word when the directory has no grade for them.
+ */
+export function addressOf(grade: string | null | undefined, roleLabel: string): string {
+  const trimmed = grade?.trim();
+  return trimmed ? trimmed : roleLabel;
+}
+
 /** Includes the unit head, which is chosen like a role but stored as a duty. */
 export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   ...ROLE_LABELS,

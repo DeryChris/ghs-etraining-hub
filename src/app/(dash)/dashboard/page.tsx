@@ -45,7 +45,7 @@ import { listRecentOpens } from "@/lib/server/learning-queries";
 import { listReturnedTrainings } from "@/lib/server/training-queries";
 import { listNotifications } from "@/lib/server/notification-queries";
 import { firstNameOf } from "@/lib/names";
-import { LearnerHome, greetingFor } from "./learner-home";
+import { StaffHome, greetingFor } from "./staff-home";
 import { requireSession } from "@/lib/server/rbac";
 import { isStaffRole } from "@/lib/viewer";
 
@@ -75,7 +75,7 @@ export default async function DashboardPage({
   const staff = isStaffRole(session.role);
 
   /* Members of staff on the roster get their reading home, not staff analytics. */
-  if (!staff) return <LearnerHome session={session} />;
+  if (!staff) return <StaffHome session={session} />;
 
   const period = isTrafficPeriod(requestedPeriod) ? requestedPeriod : "12w";
   const periodLabel = TRAFFIC_PERIOD_OPTIONS.find((option) => option.value === period)?.label ?? "12 weeks";

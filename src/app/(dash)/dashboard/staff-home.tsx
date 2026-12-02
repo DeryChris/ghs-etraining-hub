@@ -4,12 +4,13 @@ import { ProgrammeFieldTile } from "@/components/programme/programme-tile";
 import { ListEmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
-import { notificationTypeLabel } from "@/lib/labels";
+import { addressOf, notificationTypeLabel, STAFF_ROLE_LABELS } from "@/lib/labels";
 import { firstNameOf } from "@/lib/names";
 import { fieldHref, safeAppLink } from "@/lib/links";
 import { withinOr } from "@/lib/server/deadline";
 import { listFields } from "@/lib/server/learning-queries";
 import { listNotifications } from "@/lib/server/notification-queries";
+import { staffRoleOf } from "@/lib/rbac/capabilities";
 import type { Session } from "@/lib/server/session";
 
 /**
@@ -46,7 +47,7 @@ export function greetingFor(now: Date): string {
 }
 
 
-export async function LearnerHome({ session }: { session: Session }) {
+export async function StaffHome({ session }: { session: Session }) {
   const now = new Date();
 
   /*
@@ -74,7 +75,11 @@ export async function LearnerHome({ session }: { session: Session }) {
             >
               {greetingFor(now)}, {firstNameOf(session.name)}.
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-ink-muted">
+            <p className="mt-2 text-sm font-semibold text-ink-muted">
+              {addressOf(session.grade, STAFF_ROLE_LABELS[staffRoleOf({ role: session.role, unitHead: session.unitHead })])}
+              {session.staffId ? ` · ${session.staffId}` : ""}
+            </p>
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">
               Every training GHS held for your Programme Areas and Programme Fields is on record here — what it
               covered, who ran it, and the slides, attendance sheet and report that came with it.
             </p>

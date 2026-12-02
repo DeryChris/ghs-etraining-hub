@@ -14,7 +14,7 @@ import { useScrolled } from "@/components/layout/use-scrolled";
 import type { ShellUser } from "@/components/layout/types";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { inputClass } from "@/components/ui/input";
-import { isActiveHref, LEARNER_NAV, type NavCount } from "@/lib/nav";
+import { isActiveHref, STAFF_NAV, type NavCount } from "@/lib/nav";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -33,19 +33,19 @@ import { cn } from "@/lib/utils";
  * Both shells receive exactly the same props from `(dash)/layout.tsx`, so a page
  * does not know which one is drawing it.
  */
-export interface LearnerShellCounts {
+export interface StaffShellCounts {
   messages: number;
   notifications: number;
 }
 
-export function LearnerShell({
+export function StaffShell({
   user,
   counts,
   notifications,
   children,
 }: {
   user: ShellUser;
-  counts: LearnerShellCounts;
+  counts: StaffShellCounts;
   /** The newest few notices, for the drawer under the bell. */
   notifications: DrawerNotice[];
   children: ReactNode;
@@ -82,7 +82,7 @@ export function LearnerShell({
           </Link>
 
           <nav aria-label="Main" className="ml-4 hidden items-center gap-0.5 lg:flex">
-            {LEARNER_NAV.map((item) => {
+            {STAFF_NAV.map((item) => {
               const active = isActiveHref(pathname, item.href);
               const Icon = NAV_ICONS[item.icon];
               const unread = badge(item.count);
@@ -116,7 +116,7 @@ export function LearnerShell({
               role="search"
               className="relative hidden w-64 xl:block"
             >
-              <label htmlFor="learner-search" className="sr-only">
+              <label htmlFor="staff-search" className="sr-only">
                 Search the library
               </label>
               <Search
@@ -124,7 +124,7 @@ export function LearnerShell({
                 aria-hidden
               />
               <input
-                id="learner-search"
+                id="staff-search"
                 name="q"
                 type="search"
                 placeholder="Search the library"
@@ -136,7 +136,7 @@ export function LearnerShell({
               type="button"
               onClick={() => setSearchOpen((value) => !value)}
               aria-expanded={searchOpen}
-              aria-controls="learner-search-mobile"
+              aria-controls="staff-search-mobile"
               aria-label={searchOpen ? "Close search" : "Open search"}
               className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-hairline bg-surface text-ink-muted hover:text-ink xl:hidden"
             >
@@ -150,9 +150,9 @@ export function LearnerShell({
         </div>
 
         {searchOpen && (
-          <div id="learner-search-mobile" className="border-t border-hairline bg-canvas px-4 pb-4 pt-3 sm:px-6 xl:hidden">
+          <div id="staff-search-mobile" className="border-t border-hairline bg-canvas px-4 pb-4 pt-3 sm:px-6 xl:hidden">
             <form action="/trainings" method="get" role="search" className="relative">
-              <label htmlFor="learner-search-small" className="sr-only">
+              <label htmlFor="staff-search-small" className="sr-only">
                 Search the library
               </label>
               <Search
@@ -160,7 +160,7 @@ export function LearnerShell({
                 aria-hidden
               />
               <input
-                id="learner-search-small"
+                id="staff-search-small"
                 name="q"
                 type="search"
                 autoFocus
@@ -192,7 +192,7 @@ export function LearnerShell({
         className="glass fixed inset-x-0 bottom-0 z-40 border-t border-hairline pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto flex max-w-lg items-stretch justify-between px-1">
-          {LEARNER_NAV.map((item) => {
+          {STAFF_NAV.map((item) => {
             const active = isActiveHref(pathname, item.href);
             const Icon = NAV_ICONS[item.icon];
             const unread = badge(item.count);
@@ -218,7 +218,7 @@ export function LearnerShell({
                   {item.label}
                   {active && (
                     <motion.span
-                      layoutId="learner-tab-underline"
+                      layoutId="staff-tab-underline"
                       aria-hidden
                       className="h-0.5 w-6 rounded-full bg-primary"
                       transition={{ type: "spring", stiffness: 500, damping: 42 }}

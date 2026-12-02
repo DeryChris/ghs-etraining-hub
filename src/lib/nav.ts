@@ -13,7 +13,7 @@
  * it — which is why the administrator sees "Author" holding only the review
  * queue, while a facilitator sees their materials and notices there too.
  *
- * The learner does not use the sections at all: `LEARNER_NAV` below is the top bar
+ * The learner does not use the sections at all: `STAFF_NAV` below is the top bar
  * of the reading shell (ADR-0027), and a test keeps the two lists in step.
  *
  * "Trainings" is the flat, filterable list of events (ADR-0013).
@@ -213,7 +213,7 @@ export interface LearnerNavItem {
   count?: NavCount;
 }
 
-export const LEARNER_NAV: readonly LearnerNavItem[] = [
+export const STAFF_NAV: readonly LearnerNavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/catalogue", label: "Library", icon: "library" },
   { href: "/trainings", label: "Trainings", icon: "training" },

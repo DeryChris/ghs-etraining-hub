@@ -323,6 +323,11 @@ npm run staff:status`}
                         </span>
                         <div className="min-w-0">
                           <p className="font-semibold text-ink break-words">{row.fullName}</p>
+                          {/* The Posting column carries the grade from `md` up; on a phone it is hidden,
+                              so the name cell shows it instead. */}
+                          {row.grade && (
+                            <p className="text-xs font-semibold text-ink-muted md:hidden">{row.grade}</p>
+                          )}
                           {row.email && <p className="truncate text-xs text-ink-muted">{row.email}</p>}
                           <p className="mt-0.5 font-mono text-xs text-ink-muted">{row.staffId}</p>
                           <p className="mt-1 text-xs leading-relaxed text-ink-muted md:hidden">
