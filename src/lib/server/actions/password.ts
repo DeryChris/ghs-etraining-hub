@@ -88,6 +88,6 @@ export async function changePasswordAction(
 
   // The claim in the session cookie says "must change"; a fresh cookie is the
   // cleanest way to clear it and let the proxy stop redirecting.
-  await setSessionCookie({ ...session, mustChange: false }, 60 * 60 * 12);
+  await setSessionCookie({ ...session, mustChange: false }, 60 * 60 * 12, { retirePrevious: true });
   return { error: null, done: true };
 }

@@ -2,11 +2,11 @@ import "server-only";
 
 import { createHash } from "crypto";
 import { compare, hash } from "bcryptjs";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db/index";
 import { isNumericStaffId } from "@/lib/staff-id";
 import { staffIdMatches } from "@/lib/server/staff-id-sql";
-import { users } from "@/db/schema";
+import { sessions, users } from "@/db/schema";
 import type { Role } from "@/lib/rbac/capabilities";
 import { logAudit } from "@/lib/server/audit";
 
@@ -209,6 +209,16 @@ export async function resetPassword(token: string, newPassword: string): Promise
       passwordResetExpiresAt: null,
     })
     .where(eq(users.id, verified.userId));
+
+  /*
+   * A reset is also what somebody asks for when they think the account is in
+   * somebody else's hands, so every session issued before it stops working —
+   * including the one an attacker might be holding.
+   */
+  await db
+    .update(sessions)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(sessions.userId, verified.userId), isNull(sessions.revokedAt)));
 
   await logAudit({
     actor: { sub: verified.userId, role: "SYSTEM", name: "System", staffId: "SYSTEM" },
