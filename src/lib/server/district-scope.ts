@@ -6,26 +6,15 @@ import { isDistrictScoped } from "@/lib/rbac/capabilities";
 import type { Session } from "@/lib/server/session";
 
 /**
- * The boundary around a District HR.
+ * The boundary around a district HR officer.
  *
- * A district HR is an administrator for one district. Every action they take on a
- * person, a facility, a notice or a complaint is checked against this module, and
- * the check is made against the database on each call: the district they hold can
- * be changed between two requests, and a session cookie issued an hour ago would
- * still say the old one.
- *
- * Two failure modes are worth naming, because both look like working software:
- *
- *   * **No district assigned.** A row promoted to DISTRICT_HR without a
- *     `district_id` would otherwise be scoped by `district_id IS NULL`, which
- *     matches every person whose district is unknown — a sweep of all accounts
- *     with an unparseable district. The scope therefore refuses to build a filter
- *     at all when there is no district, and every caller treats that as "no".
- *   * **Scoping by name.** `users.district` is free text from the staff sheet. A
- *     boundary drawn on it would leak "Wa" into "Wa East". The boundary is
- *     `users.district_id`, a foreign key, and the text column is only ever shown.
+ * Everything they do to a person, facility, notice or complaint is checked here,
+ * against the database on each call — the district they hold can change between
+ * two requests. Two cases are refused rather than guessed at: an officer with no
+ * district (a `district_id IS NULL` filter would match every unplaced account),
+ * and any filter built on the free-text `users.district` instead of the
+ * `district_id` foreign key.
  */
-
 export interface DistrictScope {
   /** True when this session's authority is limited to one district. */
   scoped: boolean;

@@ -122,7 +122,7 @@ async function availableRegionCode(name: string, supplied: string | undefined): 
   return `${base.slice(0, 4)}-${Date.now().toString(36).toUpperCase().slice(-3)}`.slice(0, 8);
 }
 
-/* ── Regions ────────────────────────────────────────────────────────────── */
+// Regions
 
 export async function createRegionAction(formData: FormData): Promise<void> {
   const parsed = regionInput.safeParse({ name: field(formData, "name"), code: field(formData, "code") });
@@ -185,7 +185,7 @@ export async function deleteRegionAction(formData: FormData): Promise<void> {
   });
 }
 
-/* ── Districts ──────────────────────────────────────────────────────────── */
+// Districts
 
 export async function createDistrictAction(formData: FormData): Promise<void> {
   const parsed = districtInput.safeParse({
@@ -274,7 +274,7 @@ export async function deleteDistrictAction(formData: FormData): Promise<void> {
   });
 }
 
-/* ── Sub-districts ──────────────────────────────────────────────────────── */
+// Sub-districts
 
 export async function createSubDistrictAction(formData: FormData): Promise<void> {
   const parsed = subDistrictInput.safeParse({
@@ -369,7 +369,7 @@ export async function deleteSubDistrictAction(formData: FormData): Promise<void>
   );
 }
 
-/* ── Facilities ─────────────────────────────────────────────────────────── */
+// Facilities
 
 function facilityForm(formData: FormData) {
   return facilityInput.safeParse({

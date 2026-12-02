@@ -35,7 +35,7 @@ async function main() {
       set: { role: "SYSTEM_ADMIN", isActive: true, updatedAt: new Date() },
     });
 
-  // ── Programme taxonomy (fields → areas) ───────────────────────────────────
+  // Programme taxonomy (fields → areas)
   // Upserted on the code, so re-running after GHS revises the list updates the
   // names in place instead of duplicating rows — and an area added by hand from
   // /programme-fields is never touched. Sort order follows the source document.
@@ -74,7 +74,7 @@ async function main() {
     `   Programme taxonomy: ${PROGRAMME_FIELDS.length} fields, ${flatProgrammeAreas().length} areas`,
   );
 
-  // ── Reference geography ───────────────────────────────────────────────────
+  // Reference geography
   const geography = await seedGeography(db);
   console.log(
     `   Geography: ${geography.regions} regions, ${geography.districts} Upper West districts, ` +
@@ -92,23 +92,23 @@ async function main() {
     .from(users)
     .where(eq(users.role, "LEARNER"));
 
-  console.log("✅ Seed complete");
+  console.log("Seed complete");
   console.log(`   Bootstrap administrator: ${ADMIN_EMAIL} (GHS-000001; credentials unchanged by this seed)`);
   console.log("   Training materials: none created. Add only approved, source-backed resources through authoring.");
   console.log("   Training sessions: none created. Record only verified sessions.");
   if (people === 0) {
     console.log("");
-    console.log("   Learner accounts: none. Staff identities come from the authorised GHS staff sheet,");
+    console.log("   Staff accounts: none. Staff identities come from the authorised GHS staff sheet,");
     console.log("   which is personal data and is not included in this repository. Import it next:");
     console.log('     npm run staff:import -- --file "<path to Staff Data.csv>" --dry-run');
     console.log('     npm run staff:import -- --file "<path to Staff Data.csv>"');
     console.log("   Then check the result with: npm run staff:status");
   } else {
-    console.log(`   Learner accounts already in the directory: ${people} (npm run staff:status for the breakdown)`);
+    console.log(`   Staff accounts already in the directory: ${people} (npm run staff:status for the breakdown)`);
   }
 }
 
 main().catch((e) => {
-  console.error("❌ Seed failed:", e.message);
+  console.error("Seed failed:", e.message);
   process.exit(1);
 });

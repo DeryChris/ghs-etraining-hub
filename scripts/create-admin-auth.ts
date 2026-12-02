@@ -41,7 +41,7 @@ async function main(): Promise<void> {
     .limit(1);
 
   if (!row) {
-    console.error(`✖ No directory row for ${email}. Run the seeder first, then try again.`);
+    console.error(`error: No directory row for ${email}. Run the seeder first, then try again.`);
     process.exit(1);
   }
 
@@ -50,13 +50,13 @@ async function main(): Promise<void> {
     .set({ passwordHash: await hash(password, 12), isActive: true, failedLoginCount: 0, lockedUntil: null })
     .where(eq(users.id, row.id));
 
-  console.log(`✔ Password set for ${row.fullName} <${email}> (role ${row.role})`);
+  console.log(`ok: Password set for ${row.fullName} <${email}> (role ${row.role})`);
   console.log("  Sign in at /login. Nothing was written to disk: the hash is in public.users.");
 }
 
 main()
   .catch((error: unknown) => {
-    console.error("✖ Failed:", error instanceof Error ? error.message : error);
+    console.error("error: Failed:", error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
   .finally(async () => {

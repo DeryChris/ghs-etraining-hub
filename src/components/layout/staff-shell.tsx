@@ -24,9 +24,9 @@ import { cn } from "@/lib/utils";
  *
  * Why this exists beside `AppShell` (ADR‑0027). The sidebar is a good home for
  * somebody who administers the library — it holds a dozen destinations and a
- * working width that can be collapsed and remembered. A learner has five, two of
+ * working width that can be collapsed and remembered. A member of staff has five, two of
  * which are a reading list and a mailbox, and the rail made the product read as a
- * management console. So the learner's screens are wide, calm, and reachable from
+ * management console. So these screens are wide, calm, and reachable from
  * a phone with a thumb: the bottom bar is the same five links, not a hamburger
  * that hides them.
  *

@@ -1,18 +1,11 @@
 /**
- * Give a staff member who is already in public.users a temporary password.
+ * `npx tsx scripts/provision-auth-user.ts <email>` — a temporary password for a
+ * staff member who already has a `public.users` row.
  *
- *   npx tsx scripts/provision-auth-user.ts <email>            # create + temp password
- *   npx tsx scripts/provision-auth-user.ts <email> --reset    # issue a new temp password
+ *   npx tsx scripts/provision-auth-user.ts <email> [--reset]
  *
- * Why a script and not a UI: onboarding is an ICT operation, not something a
- * facilitator should be able to do from the app. Authority (role, area
- * assignment) lives in public.users and area_facilitators — never in a third
- * party's user metadata.
- *
- * Since the Neon migration there is no Supabase Auth: the password is a bcrypt
- * hash on the directory row itself, so this writes one column and nothing else.
- * The temporary password is printed once; it is never written to the database,
- * to a log, or to disk.
+ * Onboarding is an ICT operation, so it is a script and not a screen. The
+ * password is printed once and never stored. Docs: docs/runbooks.md.
  */
 import "@/lib/load-env";
 import { randomInt } from "node:crypto";
@@ -33,7 +26,7 @@ function temporaryPassword(): string {
 }
 
 function fail(message: string): never {
-  console.error(`✖ ${message}`);
+  console.error(`error: ${message}`);
   process.exit(1);
 }
 
@@ -79,7 +72,7 @@ async function main(): Promise<void> {
     .where(eq(users.id, directoryRow.id));
 
   console.log(
-    `✔ ${directoryRow.passwordHash ? "Password reset" : "Password set"} for ${directoryRow.fullName} <${email}>`,
+    `ok: ${directoryRow.passwordHash ? "Password reset" : "Password set"} for ${directoryRow.fullName} <${email}>`,
   );
   console.log("");
   console.log(`  Role (from the directory, not from any auth service): ${directoryRow.role}`);
@@ -90,7 +83,7 @@ async function main(): Promise<void> {
 
 main()
   .catch((error: unknown) => {
-    console.error("✖ Provisioning failed:", error instanceof Error ? error.message : error);
+    console.error("error: Provisioning failed:", error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
   .finally(async () => {

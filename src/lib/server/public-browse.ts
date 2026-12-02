@@ -37,7 +37,7 @@ function unavailable(event: string, error: unknown): undefined {
   return undefined;
 }
 
-/* ── Programme Areas (the parent taxonomy node) ──────────────────────────── */
+// Programme Areas (the parent taxonomy node)
 
 const cachedAreaByCode = unstable_cache(
   async (code: string) => getFieldByCode(code, null),
@@ -69,7 +69,7 @@ export async function listPublicAreas(): Promise<BrowseList<FieldCard>> {
   }
 }
 
-/* ── Programme Fields (the child taxonomy node) ──────────────────────────── */
+// Programme Fields (the child taxonomy node)
 
 const cachedFieldsInArea = unstable_cache(
   async (fieldId: string) => listAreasInField(fieldId, null),
@@ -102,7 +102,7 @@ export async function getPublicFieldByCode(code: string): Promise<BrowseRecord<F
   }
 }
 
-/* ── Training materials under one Programme Field ────────────────────────── */
+// Training materials under one Programme Field
 
 export interface PublicMaterialCard {
   id: string;
@@ -167,7 +167,7 @@ export async function listPublicMaterialsInField(programmeAreaId: string): Promi
   }
 }
 
-/* ── Trainings held for one Programme Field ────────────────────────────────
+/* Trainings held for one Programme Field
  * The public pages listed training *materials* here. Material is no longer a
  * standing library: a document is attached to the training it was used at
  * (ADR-0031), so what the public can see for a field is the trainings GHS held

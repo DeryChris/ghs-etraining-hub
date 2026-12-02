@@ -35,15 +35,15 @@ import {
 
 /**
  * The authoring pipeline: draft → upload → review → publish → supersede → archive.
+ *
  * Every rule that can be decided without a database lives in
- * src/lib/material-workflow.ts (and is unit-tested); this module only adds the
- * session, the category scope, the audit chain and the transaction.
+ * src/lib/material-workflow.ts (and is unit-tested); this module adds the session,
+ * the category scope, the audit chain and the transaction.
  */
-
 /**
- * Storage that was never configured is a deployment problem, and the person
- * uploading cannot fix it. Say who can, instead of "try again" — the retry will
- * fail identically until the S3 variables exist.
+ * A storage failure the uploader cannot fix says who can. With no S3 settings the
+ * file goes to the database instead (`file-storage.ts`); what can still fail is
+ * the platform's request body limit, and the message names it.
  */
 /**
  * Uploads no longer fail for want of a bucket: with no S3 settings the file is

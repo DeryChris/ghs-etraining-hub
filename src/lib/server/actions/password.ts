@@ -48,7 +48,7 @@ export async function backToSignIn(): Promise<void> {
   redirect("/login");
 }
 
-/* ── First sign-in / Settings: change your own password ───────────────────── */
+// First sign-in / Settings: change your own password
 
 export interface ChangePasswordState {
   error: string | null;

@@ -1,19 +1,11 @@
 /**
  * The app's public origin, resolved once and never allowed to throw.
  *
- * `metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL)` used to run at module
- * evaluation, so a single typo in a dashboard field — `https//ghstl.vercel.app`,
- * one missing colon — failed the entire production build with
- * "TypeError: Invalid URL", ten seconds after the compile had succeeded. An
- * environment variable typed by a human should not be able to do that; it should
- * be repaired when the intent is obvious, and fall back when it is not.
- *
- * Resolution order:
- *   1. `NEXT_PUBLIC_APP_URL`, after repair
- *   2. Vercel's own `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`
- *   3. localhost, which is only ever right in development
+ * A typo in `NEXT_PUBLIC_APP_URL` must not fail the build, so the value is
+ * repaired when the intent is obvious — `https//host` gains its colon — and falls
+ * back otherwise: `NEXT_PUBLIC_APP_URL`, then Vercel's
+ * `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`, then localhost.
  */
-
 export type AppUrlSource = "env" | "vercel" | "localhost";
 
 export interface AppUrlResolution {

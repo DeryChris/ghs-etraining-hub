@@ -5,27 +5,15 @@ import { useEffect } from "react";
 /**
  * Keeps what people have typed.
  *
- * A form that empties itself is a tax on whoever filled it in. Close the wrong
- * tab, lose the connection, get a validation message on field nine, hit the back
- * button — and the last ten minutes are gone. This component watches every form
- * on the page, saves its values while they are being typed, and puts them back
- * when the same form is shown again.
+ * Watches every form on the page, saves its values while they are typed, and
+ * puts them back when the same form is shown again. A form opts in by existing;
+ * the key comes from the page and the control names, and a form whose rows
+ * repeat sets `data-draft` to say which row it belongs to.
  *
- * It is deliberately one component rather than a wrapper around sixty-three
- * forms: a form opts in by existing. The key is derived from the page and the
- * names of the form's controls, which is stable across re-renders and across a
- * reload — and a form whose rows repeat (ten "Edit this area" dialogs) sets
- * `data-draft` to say which row it belongs to.
- *
- * What is never saved: passwords and file inputs. A password in sessionStorage
- * would outlive the tab it was typed in, and a file input cannot be restored
- * anyway.
- *
- * When a draft is cleared: on submit, once the page actually moves on (a redirect
- * or a closed overlay unmounts the form). A refused submission leaves the form
- * mounted, so the values stay — which is the point.
+ * Passwords and file inputs are never saved. A draft is cleared when the page
+ * actually moves on (a redirect, or the overlay closing) — a refused submission
+ * leaves the form mounted, so the values stay.
  */
-
 const PREFIX = "ghs:draft:v1:";
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const SKIP_TYPES = new Set(["password", "file", "submit", "button", "reset", "image", "hidden"]);

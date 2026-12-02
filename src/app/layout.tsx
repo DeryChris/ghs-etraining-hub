@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * resolved from node_modules at build time. next/font/google downloads at
  * build time, which fails in offline or egress-restricted CI — bundling the
  * variable fonts makes the build hermetic and removes a third-party request
- * from the critical path for learners on metered mobile data.
+ * from the critical path for staff on metered mobile data.
  */
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/inter";

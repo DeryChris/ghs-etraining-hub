@@ -6,7 +6,7 @@ import { UPPER_WEST_REGION } from "@/lib/ghana-map";
  * is not also in text.
  */
 
-/* ── Upper West silhouette ────────────────────────────────────────────────
+/* Upper West silhouette
  * The region on its own, from the same real boundaries — cropped to the
  * region's own bounding box so no other region appears, and marked at its
  * centroid. This is the regional identity asset: a shape you can point at,
@@ -38,7 +38,7 @@ export function UpperWestMap({ className }: { className?: string }) {
   );
 }
 
-/* ── Empty-state art ───────────────────────────────────────────────────────── */
+// Empty-state art
 
 export type EmptyArtVariant = "folder" | "inbox" | "pulse" | "search" | "bell";
 
@@ -92,7 +92,7 @@ export function EmptyArt({ variant = "folder", className }: { variant?: EmptyArt
   }
 }
 
-/* ── Health mark ─────────────────────────────────────────────────────────────
+/* Health mark
  * The service's own mark, for decorative slots that used to carry a seal. A heartbeat inside a ring, drawn from the same palette as the rest so it
  * reads as a quiet emblem rather than a badge.
  */

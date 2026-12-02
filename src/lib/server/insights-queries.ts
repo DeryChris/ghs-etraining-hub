@@ -115,7 +115,7 @@ export async function getInsights(viewer: Viewer): Promise<Insights> {
   };
 }
 
-/* ── Chart series ───────────────────────────────────────────────────────────
+/* Chart series
  * The numbers the insights page draws. Each series comes from one aggregate
  * query; bucketing happens in SQL (`date_trunc`) so the browser receives a few
  * hundred numbers rather than a row per event.
@@ -458,7 +458,7 @@ export async function getMyTraffic(userId: string, days = 30): Promise<{ opens: 
   };
 }
 
-/* ── Published material by type ──────────────────────────────────────────────
+/* Published material by type
  * The donut and the published-material KPI use the same publication, taxonomy
  * and viewer-scope predicates. Materials remain classified by their declared
  * type even if a current file is missing; otherwise that extra version check

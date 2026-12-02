@@ -1,6 +1,6 @@
 # QA — verification gates and manual scripts
 
-Automated gates (must be green before any task is marked done) are in `AGENTS.md` §10. This file is
+Automated gates (must be green before any task is marked done) are in `agents.md` §10. This file is
 the human/agent script library.
 
 ## 1. Command sequence

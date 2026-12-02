@@ -183,7 +183,7 @@ export function ComplaintForm({ initial }: { initial?: ComplaintFormInitial }) {
           { title: "The details", blurb: "what happened, in your words" },
         ]}
         panels={[
-          /* ── Step 1: who ─────────────────────────────────────────────────── */
+          // Step 1: who
           <div key="who" className="space-y-5">
             <div className="rounded-card border border-hairline bg-surface-2/50 p-4">
               <label htmlFor="staffId" className={labelClass}>
@@ -279,7 +279,7 @@ export function ComplaintForm({ initial }: { initial?: ComplaintFormInitial }) {
             </div>
           </div>,
 
-          /* ── Step 2: what went wrong ──────────────────────────────────────── */
+          // Step 2: what went wrong
           <div key="issue" className="space-y-5">
             <input type="hidden" name="issueType" value={issueType} />
             <div role="radiogroup" aria-label="What is the complaint about?" className="grid gap-2.5 sm:grid-cols-2">
@@ -419,7 +419,7 @@ export function ComplaintForm({ initial }: { initial?: ComplaintFormInitial }) {
             )}
           </div>,
 
-          /* ── Step 3: the words ────────────────────────────────────────────── */
+          // Step 3: the words
           <div key="details" className="space-y-5">
             <div>
               <label htmlFor="description" className={labelClass}>

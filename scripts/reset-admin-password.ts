@@ -31,11 +31,11 @@ async function main(): Promise<void> {
     .limit(1);
 
   if (!row) {
-    console.error(`✖ No directory row for ${email}.`);
+    console.error(`error: No directory row for ${email}.`);
     process.exit(1);
   }
   if (!row.isActive) {
-    console.error(`✖ ${row.fullName} is deactivated. Reactivate them before issuing a reset.`);
+    console.error(`error: ${row.fullName} is deactivated. Reactivate them before issuing a reset.`);
     process.exit(1);
   }
 
@@ -51,7 +51,7 @@ async function main(): Promise<void> {
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
   const url = `${base}/reset-password?token=${token}`;
 
-  console.log(`✔ Reset link issued for ${row.fullName} <${email}> (role ${row.role})`);
+  console.log(`ok: Reset link issued for ${row.fullName} <${email}> (role ${row.role})`);
   console.log("");
   console.log(`  ${url}`);
   console.log("");
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
 
 main()
   .catch((error: unknown) => {
-    console.error("✖ Failed:", error instanceof Error ? error.message : error);
+    console.error("error: Failed:", error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
   .finally(async () => {

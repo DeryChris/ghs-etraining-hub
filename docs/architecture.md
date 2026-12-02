@@ -7,7 +7,7 @@
 > attribute, but is not part of the current taxonomy; older directorate/space references below
 > describe the former hierarchy, not additional current product areas.
 
-Companion to `AGENTS.md` (contract) and `docs/PRD.md` (requirements). This file explains *how the
+Companion to `agents.md` (contract) and `docs/PRD.md` (requirements). This file explains *how the
 request lifecycle works* so an agent never has to guess where code belongs.
 
 ## 1. Rendering strategy

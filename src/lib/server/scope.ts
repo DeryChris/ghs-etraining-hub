@@ -7,22 +7,15 @@ import { isStaffRole, type Viewer } from "@/lib/viewer";
 /**
  * Row scope for any query that reads across programmes.
  *
- * A SYSTEM_ADMIN is unscoped. A facilitator is limited to the Programme Areas
- * and Programme Fields they hold: `field_facilitators` grants the parent
- * database `programme_fields` row (user-facing Programme Area), while
- * `area_facilitators` grants one child `programme_areas` row (Programme Field).
- * Both are read from the database, never from the request (docs/rbac.md §2).
- * A learner gets `false`, because these queries back staff surfaces; learner
- * reads use the visibility predicates in `visibility.ts` instead.
+ * An administrator is unscoped. A facilitator is limited to the grants they hold,
+ * read from the database on every call and never from the request: a parent
+ * `programme_fields` row (on screen, a whole Programme Area) or one child
+ * `programme_areas` row (a Programme Field). A staff member gets `false` — these
+ * queries back staff surfaces; staff reads use `visibility.ts`.
  *
- * The database names preserve the older reversed vocabulary. ADR-0014 moved
- * legacy directorate grants to the taxonomy, and the migration expanded those
- * grants to the Programme Fields under each corresponding Programme Area.
- *
- * IMPORTANT: this predicate refers to `programme_areas.id`, so queries using it
- * must join `programme_areas`. These grants define material-authoring scope, not
- * Trainings register access. Training queries use the visibility rules in
- * `training-queries.ts` instead.
+ * The predicate refers to `programme_areas.id`, so a query using it must join
+ * that table. It bounds material authoring, not the Trainings register, which
+ * uses the rules in `training-queries.ts`.
  */
 export function scopeFor(viewer: Viewer): SQL | undefined {
   if (!isStaffRole(viewer.role)) return sql`false`;

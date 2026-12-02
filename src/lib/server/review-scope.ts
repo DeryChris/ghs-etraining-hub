@@ -9,21 +9,12 @@ import type { Viewer } from "@/lib/viewer";
 /*
  * "What is waiting for this person to decide?"
  *
- * The answer is derived, every time it is asked, from the assignments that exist
- * right now — never from a list of reviewers captured when something was
- * submitted. That distinction is the whole point of this module. A queue built
- * from a snapshot at submit time goes stale the moment a unit head is appointed:
- * every item filed before their first day stays invisible to them, and the queue
- * silently stops matching the role. A unit head assigned to a Programme Area
- * can decide on records under all of its Programme Fields, however old — and
- * the moment the appointment exists, they see the queue.
- *
- * A grant may be at either level: the whole parent Programme Area (the legacy
- * `field_facilitators` table) or one child Programme Field (the legacy
- * `area_facilitators` table). Both are read here, and nothing is cached between
- * calls.
+ * Derived every time from the assignments that exist now — never from a list of
+ * reviewers captured at submit time, which goes stale the moment somebody is
+ * appointed. A unit head assigned to a Programme Area decides on records under
+ * all of its Fields, however old. Either level of grant is read here, and
+ * nothing is cached between calls.
  */
-
 export interface ReviewScope {
   /** Administrators decide everything. */
   all: boolean;
@@ -62,10 +53,9 @@ export async function reviewScopeFor(viewer: Viewer): Promise<ReviewScope> {
 /**
  * The SQL predicate for "this row falls in the viewer's scope".
  *
- * The caller supplies the parent and child taxonomy columns of the row under
- * test. In this schema, `field` means the parent Programme Area id and `area`
- * means the child Programme Field id; a material reaches its parent through the
- * Programme Field join.
+ * The caller supplies the parent and child taxonomy columns. In this schema
+ * `field` is the parent Programme Area id and `area` the child Programme Field
+ * id; a material reaches its parent through the Programme Field join.
  */
 export function reviewsInScope(
   scope: ReviewScope,

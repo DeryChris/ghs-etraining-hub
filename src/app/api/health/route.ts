@@ -21,20 +21,15 @@ import { log } from "@/lib/server/logger";
 import { currentRequestId } from "@/lib/server/request-context";
 
 /**
- * Liveness probe for the hosting platform and the uptime monitor. It answers
- * even when the database is down (503) — that is the point of a health check —
- * and the body carries the same request id the logs use, so a page can quote it.
+ * Liveness probe for the hosting platform and the uptime monitor. It answers even
+ * when the database is down (503) — that is the point — and carries the request id
+ * the logs use. It also checks that the tables this build expects exist, so a
+ * deploy against a database one migration behind fails here, by name, with the
+ * command that fixes it.
  *
- * It also checks that the tables this build expects actually exist. A deploy
- * against a database that is one migration behind is otherwise only discovered
- * when someone opens a page that touches the new table; here it is a named
- * failure with the command that fixes it.
- */
-
-/** Tables added by the newest migration first, so a stale database names itself. */
-/**
- * `?deep=serial` isolates the pool, `?deep=pages` the page's own data path and
- * `?deep=pages-burst` the all-at-once shape that a page used to have.
+ * `REQUIRED_TABLES` is ordered newest migration first, so a stale database names
+ * itself. `?deep=serial` isolates the pool, `?deep=pages` the page's own data path
+ * and `?deep=pages-burst` the all-at-once shape a page used to have.
  */
 type DeepMode = "parallel" | "serial" | "pages" | "pages-burst";
 
@@ -103,18 +98,11 @@ async function probe(
 /**
  * `?deep=pages` runs the page's own data functions, not stand-ins for them.
  *
- * The simple probes above can all come back in 200 ms while a tab still hangs:
- * they read one table each, whereas `/trainings` fans out five reads and resolves
- * a session first. This mode times those five plus the session lookup, so the
- * answer to "which part of the page never came back" is a URL, not a guess.
- *
- * `?deep=pages` paces those sections two at a time, exactly as the page does
- * now (see `mapLimit` in page-data.ts), so its verdict matches the tab.
- * `?deep=pages-burst` fires everything at once — the shape that was failing —
- * to keep the worst case observable.
- *
- * The page modules are imported lazily on purpose — a broken page must never be
- * able to take the liveness probe down with it.
+ * Table probes can all come back in 200 ms while a tab still hangs; this times
+ * the fan-out a real page does, paced two at a time as the page does (see
+ * `mapLimit` in page-data.ts). `?deep=pages-burst` fires everything at once to
+ * keep the worst case observable. Page modules are imported lazily, because a
+ * broken page must not take the liveness probe down with it.
  */
 async function pageProbes(mode: "mirror" | "burst" | "serial" = "mirror"): Promise<ProbeResult[]> {
   const { listTrainings, getTrainingSummary, getTrainingFilterOptions } = await import("@/lib/server/training-queries");
@@ -159,15 +147,10 @@ async function pageProbes(mode: "mirror" | "burst" | "serial" = "mirror"): Promi
 }
 
 /**
- * The leg no table probe covers. Every signed-in page resolves a session before
- * it reads anything, and until the Neon migration that meant a call to Supabase
- * Auth — a separate service on a separate connection that could stall while the
- * database looked innocent.
- *
- * Sessions are now a signed cookie plus one row in `sessions`, so the probe does
- * what the page does: verify a token and read the row back. It uses a throw-away
- * token that cannot match anything, so the answer says whether the cookie layer
- * and the table are working, not whether anybody is signed in.
+ * The leg no table probe covers: every signed-in page resolves a session before
+ * it reads anything. Sessions are a signed cookie plus one row in `sessions`, so
+ * the probe verifies a throw-away token and reads it back — it reports whether
+ * the cookie layer and the table work, not whether anybody is signed in.
  */
 async function sessionProbe(): Promise<ProbeResult> {
   const label = "session (cookie + sessions table)";

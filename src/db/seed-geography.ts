@@ -10,26 +10,15 @@ import {
 } from "./data/geography";
 
 /**
- * Reference geography, separated from the demo content.
+ * Reference geography, separate from the demo content.
  *
- * The full seeder also creates an administrator, a facilitator and three starter
- * materials — fine on a laptop, wrong on a live database that already has real
- * accounts. Geography is the one part a real deployment genuinely needs on day
- * one (the training form cannot go below "region" without it), so it lives here
- * and both the seeder and `npm run db:seed:geography` call it.
+ * The full seeder also creates demo accounts and starter material — fine on a
+ * laptop, wrong on a live database. Geography is the one part a deployment needs
+ * on day one, so both `db:seed` and `db:seed:geography` call this.
  *
  * Everything upserts on its natural key, so re-running after GHS supplies a
- * fuller facility list adds rows instead of duplicating them.
- *
- * The file it seeds from now carries the whole establishment list, which means a
- * database seeded from the older pilot subset needs reconciling, not just adding
- * to: district spellings changed, and a unit that is no longer listed should stop
- * being offered. Both are handled here rather than in a migration, because both
- * are data decisions that need to run again whenever the list is replaced.
- *
- * No `server-only` import on purpose: this module runs under `npm run db:seed`
- * and `npm run db:seed:geography`, and that guard throws in a plain Node process.
- * It belongs on modules a Client Component must never import, not on a seeder.
+ * fuller list adds rows instead of duplicating them. No `server-only` import:
+ * this runs in a plain Node process, where that guard throws.
  */
 export async function seedGeography(
   db: Db,
@@ -139,14 +128,9 @@ export async function seedGeography(
 /**
  * Move a database from the pilot subset's district spellings to the list's.
  *
- * Two cases, and the second is the one that actually happens: the pilot seeder
- * wrote "Nadowli-Kaleo" while the staff importer, reading the same list this file
- * now carries, wrote "Nadowli Kaleo" — so the database holds both, and simply
- * renaming one onto the other would collide on (region, name). When both exist
- * the old row is folded into the new one: its sub-districts and facilities are
- * re-pointed (or merged where the names match), any training placed in it is
- * moved, and the empty district is removed. Nothing a person sees changes except
- * that the duplicate disappears.
+ * When both spellings exist, the old row is folded into the new one: its
+ * sub-districts and facilities are re-pointed (or merged where the names match),
+ * its trainings are moved, and the empty district is removed.
  */
 async function reconcileDistrictNames(db: Db, regionId: string): Promise<number> {
   let moved = 0;

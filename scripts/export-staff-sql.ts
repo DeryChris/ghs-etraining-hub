@@ -1,34 +1,10 @@
 /**
  * `npm run staff:sql` — the staff sheet as one plain `.sql` file.
  *
- *   npm run staff:sql -- --file "Staff Data.csv"
- *   npm run staff:sql -- --file "Staff Data.csv" --out accounts.sql --no-passwords
+ *   npm run staff:sql -- --file "Staff Data.csv" [--out accounts.sql] [--no-passwords]
  *
- * The import script talks to Postgres itself; this one writes the same work as
- * SQL you can run with `npm run db:apply -- <file>`, paste into the Neon SQL
- * editor, or hand
- * to somebody who has the connection string and not the repository. It exists
- * because a six-thousand-row import is a long-running Node process holding a
- * pooled connection open, and that is the part that keeps failing on a laptop
- * several thousand kilometres from the database.
- *
- * ── What the file contains ───────────────────────────────────────────────────
- *   1. A comment header: how many people, when it was generated, and what the
- *      default password is. No names, no numbers, no addresses.
- *   2. Regions, districts, sub-districts and facilities — upserted by name, so
- *      running the file twice changes nothing.
- *   3. `users`, 100 rows to a statement, `on conflict ("ghs_staff_id") do
- *      update` on the identity columns only. A password that has since been
- *      changed is never overwritten.
- *
- * ── Passwords ────────────────────────────────────────────────────────────────
- * A bcrypt hash cannot be produced in SQL without `pgcrypto`'s crypt(), and the
- * app verifies with bcryptjs, so the hashes are computed here — in parallel, one
- * worker per core — and written into the file as literals. The file therefore
- * contains a valid bcrypt hash for every person: treat it like the staff sheet
- * itself (do not commit it, delete it once it has run). `--no-passwords` writes
- * the accounts with `password_hash` null instead; those people cannot sign in
- * until `npm run user:password` is run for them.
+ * Reads the sheet through scripts/lib/staff-sheet.ts, so the rows match
+ * `staff:import`. What ends up in the file, and how to run it: docs/runbooks.md.
  */
 import "@/lib/load-env";
 import { existsSync, writeFileSync } from "node:fs";
@@ -60,7 +36,7 @@ if (!file || !existsSync(file)) {
   process.exit(1);
 }
 
-/* ── Literals ──────────────────────────────────────────────────────────────── */
+// Literals
 
 /** A Postgres string literal, or `null`. Quotes are doubled, NULs removed. */
 function literal(value: string | null | undefined): string {
@@ -82,7 +58,7 @@ function chunks<T>(items: T[], size: number): T[][] {
 
 const split = (key: string): string[] => key.split("||");
 
-/* ── Main ──────────────────────────────────────────────────────────────────── */
+// Main
 
 async function main() {
   const { rows, stats } = parseStaffSheet(file as string, { limit: limit ?? undefined });
@@ -123,7 +99,7 @@ async function main() {
   push(" */");
   push("");
 
-  /* ── Geography ───────────────────────────────────────────────────────────── */
+  // Geography
 
   push("-- Regions");
   for (const name of [...new Set(rows.map((row) => row.region))]) {
@@ -192,7 +168,7 @@ async function main() {
     push("");
   }
 
-  /* ── People ──────────────────────────────────────────────────────────────── */
+  // People
 
   push("-- Accounts");
   const batches = chunks(rows, batchSize);
@@ -261,6 +237,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("✖ Could not write the SQL:", error instanceof Error ? error.message : error);
+  console.error("error: Could not write the SQL:", error instanceof Error ? error.message : error);
   process.exit(1);
 });

@@ -1,60 +1,12 @@
 /**
- * Import the GHS staff sheet: geography first, then one account per employee.
+ * `npm run staff:import` — the GHS staff sheet into geography and accounts.
  *
- * ── How to run it ─────────────────────────────────────────────────────────────
  *   npm run staff:import -- --file "C:\path\to\Staff Data.csv" --dry-run
  *   npm run staff:import -- --file "C:\path\to\Staff Data.csv"
  *
- *   --limit=50            stop after 50 people (a smoke test on real data)
- *   --batch=100           rows per statement (lower it if the network is slow)
- *   --from=1 --to=1000    a window of the sheet, so a failed run can be resumed
- *   --users-only          skip the geography pass (the tree is already there)
- *   --reset-passwords     re-issue <employee no.>@123 to everybody
- *
- * The sheet never enters this repository: the path is an argument, nothing is
- * committed, and the only output is a count per table. Every line of PII stays in
- * this process — no names, no phone numbers, no employee numbers are printed, and
- * the audit row records the batch, not the people.
- *
- * ── What it writes ────────────────────────────────────────────────────────────
- *   regions → districts → sub_districts → facilities   (matched by name)
- *   users                                               (role LEARNER, must change password)
- *
- * Every staff member lands as a LEARNER on purpose: the account exists, it can
- * sign in, and the people who should hold a duty are promoted from the directory
- * afterwards. Assigning roles from a spreadsheet would let a typo in a "Category"
- * column hand out review authority.
- *
- * ── Passwords ─────────────────────────────────────────────────────────────────
- *   The first password is `<employee number>@123`, and `must_change_password` is
- *   set, so the first sign-in can only choose a new one. It is deliberately easy
- *   to say and easy to replace; it is never stored in plain text and never
- *   printed. Re-running the import does NOT reset a password that has since been
- *   changed — pass `--reset-passwords` if that is what you actually want.
- *
- * ── Why this used to die halfway ──────────────────────────────────────────────
- *   Three separate ceilings, all of them hit by a six-thousand-row sheet:
- *
- *   1. `users.email` is unique and the sheet repeats corporate addresses, so a
- *      batch containing two of them was rejected by the database — the whole
- *      batch, after minutes of hashing. The first row now keeps the address and
- *      the rest fall back to the employee number (see `scripts/lib/staff-sheet.ts`).
- *   2. One statement per 250 people is ~3 500 bound parameters over a pooled
- *      Neon connection, and the pool's `statement_timeout` is 30 s. Batches are
- *      now 100 rows by default, written inside a transaction with the timeout
- *      lifted for that transaction only.
- *   3. bcrypt at cost 12 is a third of a second per person: 6 377 people is
- *      over half an hour single-file, which reads as "frozen". Hashing now runs
- *      on one worker per core, and only for people who do not exist yet.
- *
- * A failed batch is retried, then reported with its Postgres code, constraint
- * and a `--from` value to resume at. Nothing is written for that batch, so
- * re-running is always safe: `ghs_staff_id` is unique and the upsert is
- * identity-only.
- *
- * There is also `npm run staff:sql`, which writes the same rows as one `.sql`
- * file for the Neon SQL editor or `psql -f` when a long-running Node process is
- * not an option.
+ * Flags, the first-password rule and the failure modes are in
+ * docs/runbooks.md. Nothing here prints personal data, and the sheet is never
+ * copied into the repository.
  */
 import "@/lib/load-env";
 import { existsSync } from "node:fs";
@@ -74,7 +26,7 @@ import {
   type StaffRow,
 } from "./lib/staff-sheet";
 
-/* ── Arguments ─────────────────────────────────────────────────────────────── */
+// Arguments
 
 const args = readFlags(process.argv, "import-staff.ts");
 
@@ -100,7 +52,7 @@ if (!file) {
 }
 
 if (!existsSync(file)) {
-  console.error(`✖ No file at ${file}.`);
+  console.error(`error: No file at ${file}.`);
   console.error('  Quote the path if it contains spaces: --file "C:\\Users\\me\\Staff Data.csv"');
   process.exit(1);
 }
@@ -108,7 +60,7 @@ if (!existsSync(file)) {
 const sheet = parseStaffSheet(file, { limit: limit ?? undefined });
 const staff = sheet.rows.filter((_, index) => index + 1 >= from && (to === null || index + 1 <= to));
 
-/* ── Geography ─────────────────────────────────────────────────────────────── */
+// Geography
 
 async function geo() {
   // Regions present in the sheet (one today, but the loop costs nothing).
@@ -207,7 +159,7 @@ async function geo() {
   };
 }
 
-/* ── Writes ────────────────────────────────────────────────────────────────── */
+// Writes
 
 /** Everything a person's row puts into `users`, whichever statement writes it. */
 function identityOf(row: StaffRow) {
@@ -283,7 +235,7 @@ async function writeBatch(run: () => Promise<void>, label: string) {
   throw new Error(`Batch ${label} failed after 3 attempts.\n${describeError(last)}`);
 }
 
-/* ── Main ──────────────────────────────────────────────────────────────────── */
+// Main
 
 async function main() {
   const { stats } = sheet;

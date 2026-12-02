@@ -8,7 +8,7 @@ import { UPPER_WEST_REGION_CODE } from "@/db/data/geography";
 import { audienceFor, fieldFor, liveArea, liveField } from "@/lib/server/visibility";
 
 /**
- * Aggregate counts only. No individual learner or content detail is exposed.
+ * Aggregate counts only. No individual staff member or content detail is exposed.
  *
  * The taxonomy and material aggregates use the same visibility predicates as
  * public browse. Training totals include published, unarchived sessions linked

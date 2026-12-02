@@ -131,7 +131,7 @@ export default async function TrainingsPage({
   const canSeeUnpublished = session.role === "SYSTEM_ADMIN" || session.unitHead === true;
   /*
    * A facilitator's register is their programme: the fields they hold, plus the
-   * whole areas they were given. An administrator is unrestricted, and a learner's
+   * whole areas they were given. An administrator is unrestricted, and a member of staff's
    * limit is publication rather than grants — so `grants` stays undefined for both.
    */
   const grants = session.role === "FACILITATOR" ? await programmeGrantsFor(session.sub) : undefined;

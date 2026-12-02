@@ -456,7 +456,7 @@ export async function archiveTrainingAction(formData: FormData): Promise<void> {
   redirect(`/trainings?notice=${encodeURIComponent("Training archived. It no longer appears in Trainings; the record and its audit trail remain.")}`);
 }
 
-/* ── Review ───────────────────────────────────────────────────────────────────
+/* Review
  * A facilitator's training is visible to them and to the unit head of its field
  * until it is approved. Rejection keeps the row: the facilitator edits it, and
  * saving a rejected entry puts it back in the queue.
@@ -566,7 +566,7 @@ export async function reviewTrainingAction(
   };
 }
 
-/* ── Resources ────────────────────────────────────────────────────────────────
+/* Resources
  * The deck, the attendance sheet, the report. Files never pass through this
  * server: the browser PUTs to a presigned URL, then a second call records it.
  */

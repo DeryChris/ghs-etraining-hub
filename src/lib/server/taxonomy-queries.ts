@@ -28,7 +28,7 @@ import { isLiveRegion } from "@/lib/ghs-constants";
  * round trip, so a page costs one query per table instead of one per box.
  */
 
-/* ── Programme taxonomy ─────────────────────────────────────────────────── */
+// Programme taxonomy
 
 export interface AreaFacilitator {
   id: string;
@@ -263,7 +263,7 @@ export const listProgrammeFieldOptions = unstable_cache(loadProgrammeFieldOption
   tags: ["taxonomy"],
 });
 
-/* ── Classification counters ────────────────────────────────────────────── */
+// Classification counters
 
 export interface ClassificationOverview {
   /** Programme Areas, the stored `programme_fields` rows. */
@@ -330,7 +330,7 @@ export const getClassificationOverview = unstable_cache(
   { revalidate: 30, tags: ["taxonomy"] },
 );
 
-/* ── Geography ──────────────────────────────────────────────────────────── */
+// Geography
 
 /*
  * The tree's shape belongs to `@/lib/geography` — it is plain data, and the
@@ -347,7 +347,7 @@ export type {
 
 /**
  * The whole reference geography, ordered for display. Regions with no districts
- * are included: the administration page exists to fill those in, and a learner
+ * are included: the administration page exists to fill those in, and a member of staff
  * never sees this tree.
  */
 async function loadGeography(): Promise<GeographyRegion[]> {

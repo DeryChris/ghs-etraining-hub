@@ -22,7 +22,7 @@ export interface Viewer {
 /**
  * Administrators and facilitators see everything published — including
  * restricted directorates and content targeted at other cohorts — because they
- * author, review and support it. Learners see their own cohort only.
+ * author, review and support it. Members of staff see their own cohort only.
  */
 export function isStaffRole(role: Role): boolean {
   return role !== "LEARNER";

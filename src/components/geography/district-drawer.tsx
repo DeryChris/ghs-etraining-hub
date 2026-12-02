@@ -440,7 +440,7 @@ export function DistrictDrawer({
   );
 }
 
-/* ── Pieces ────────────────────────────────────────────────────────────────── */
+// Pieces
 
 function Fact({
   icon: Icon,

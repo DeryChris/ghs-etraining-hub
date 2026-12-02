@@ -20,13 +20,13 @@ async function main() {
 
   const target = databaseTarget(process.env.DATABASE_URL);
   console.log(
-    `🌍 Seeding geography into ${target ? `${target.host}:${target.port}` : "the configured database"}…`,
+    `Seeding geography into ${target ? `${target.host}:${target.port}` : "the configured database"}…`,
   );
 
   try {
     const counts = await seedGeography(db);
     console.log(
-      `✅ ${counts.regions} regions, ${counts.districts} districts, ` +
+      `${counts.regions} regions, ${counts.districts} districts, ` +
         `${counts.subDistricts} sub-districts, ${counts.facilities} facilities.`,
     );
   } finally {
@@ -36,7 +36,7 @@ async function main() {
 
 main().catch((error) => {
   console.error(
-    "❌ Geography seed failed:",
+    "Geography seed failed:",
     error instanceof Error ? error.message : error,
   );
   process.exitCode = 1;

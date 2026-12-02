@@ -1,19 +1,13 @@
 /**
  * The programme taxonomy GHS supplied: ten fields, each holding the areas that
  * appear on a training plan. Source: "Programme Fields and Sub-Areas" (GHS,
- * 2026), handed over with the Trainings brief.
+ * 2026).
  *
- * Two editorial decisions, both reversible from /programme-fields:
- *   · spellings are corrected and title-cased ("Adminstration" → "Administration",
- *     "rehablitation" → "Rehabilitation", "advocay" → "Advocacy"), because these
- *     strings end up on plans and reports;
- *   · the order in the document is kept (sortOrder), so the pickers read the way
- *     the source reads rather than alphabetically.
- *
- * Codes are stable: `PF-<FIELD>` for a field, `PF-<FIELD>-<nn>` for an area.
- * They appear in exports, so they are written once and never renumbered.
+ * Spellings are corrected and title-cased ("Adminstration" →
+ * "Administration") because these strings reach plans and reports, and the
+ * source order is kept in `sortOrder`. Codes are stable — `PF-<FIELD>` for a
+ * field, `PF-<FIELD>-<nn>` for an area — because exports quote them.
  */
-
 export interface ProgrammeAreaSeed {
   code: string;
   name: string;

@@ -42,7 +42,7 @@ uses the institutional green palette in both themes.
 
 **Not in the current release:** an audit-log viewer, discussion on training materials, and MFA
 sign-in. Account lockout is implemented after repeated failed sign-in attempts. See
-`REPO_ANALYSIS.md` for the broader prioritised gap list.
+`docs/repo-analysis.md` for the broader prioritised gap list, and `docs/agents.md` for the operating contract.
 
 **Retired, deliberately:** CPD points, cycle targets, assessments/marks and certificate awarding
 (ADRs 0011 and 0026). The product does not issue certificates and has no public certificate-
@@ -53,7 +53,8 @@ verification route. Reading activity is recorded as activity, not as a completio
 ## Project structure
 
 ```
-docs/                          # PRD, architecture, data model, RBAC, UI/UX, conventions, QA, migrations
+docs/                          # PRD, architecture, data model, RBAC, UI/UX, conventions, QA, migrations,
+                               #   runbooks, the agent contract and the repository assessment
 docs/decisions/**              # architecture decision records
 drizzle/**                     # generated + reviewed SQL migrations (versioned)
 scripts/                       # ops scripts (auth provisioning, audit-chain verification)

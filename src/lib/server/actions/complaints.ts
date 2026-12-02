@@ -488,7 +488,7 @@ export async function resetAccessAction(_previous: ComplaintState, formData: For
   };
 }
 
-/* ── Checking a complaint's status ─────────────────────────────────────────── */
+// Checking a complaint's status
 
 export interface StatusLookupState {
   ok: boolean;
@@ -551,7 +551,7 @@ export async function lookupComplaintsAction(
   };
 }
 
-/* ── The person writes back ─────────────────────────────────────────────────── */
+// The person writes back
 
 const replyInput = z
   .object({

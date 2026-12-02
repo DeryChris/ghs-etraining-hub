@@ -1,20 +1,12 @@
 /**
  * Where a person is posted, as choices from the establishment list.
  *
- * A staff record carries four things about place: the district they belong to,
- * the sub-district inside it, the facility or unit they work at, and — for
- * display — the names of all three. Typing those names made them unreliable: two
- * spellings of one hospital, a CHPS compound in the wrong district, a
- * sub-district that belongs to nobody. Choosing them from the list makes the
- * relationships true by construction, and it is what lets a notice or a filter
- * address "everyone at Wa Regional Hospital".
- *
- * This module is the pure half — narrowing the lists and checking that a
- * selection is coherent — so the rules can be tested without a database. The
- * action re-checks the same selection against the rows it reads, because a form
- * is not evidence.
+ * A staff record carries a district, a sub-district and a facility as ids plus
+ * their names for display. Choosing them from the list keeps the relationships
+ * true and lets a notice or a filter address "everyone at Wa Regional Hospital".
+ * This module is the pure half — narrowing lists, checking a selection is
+ * coherent; the action re-checks it against the rows it reads.
  */
-
 export interface PostingDistrict {
   id: string;
   name: string;
@@ -100,16 +92,10 @@ export function validatePostingSelection(
 /**
  * When an edit should rewrite the posting columns at all.
  *
- * Accounts created before the establishment selects existed carry the payroll
- * sheet's free text with no id behind it. Opening their details and saving a new
- * telephone number must not quietly delete the only clue to where they work:
- *
- *   · a posting is chosen now (or a linked one is emptied) → write it;
- *   · nothing is chosen and nothing was linked → leave the row's columns alone,
- *     free text included.
- *
- * A cleared posting is written as empty rather than left behind, because the
- * form opened on the current values — an empty submit is a decision.
+ * Older accounts carry the payroll sheet's free text with no id behind it, and
+ * saving a telephone number must not delete the only clue to where they work: a
+ * posting chosen now (or a linked one emptied) is written; nothing chosen and
+ * nothing linked leaves the columns alone.
  */
 export function postingEditDecision(
   current: PostingSelection,

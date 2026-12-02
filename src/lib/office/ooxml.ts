@@ -61,7 +61,7 @@ export async function openOoxml(data: ArrayBuffer | Uint8Array): Promise<OoxmlAr
   };
 }
 
-/* ── XML helpers ───────────────────────────────────────────────────────────── */
+// XML helpers
 
 export function parseXml(text: string): Document {
   return new DOMParser().parseFromString(text, "application/xml");

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Any deviation from `docs/PRD.md` or `AGENTS.md` requires an ADR in this directory, reviewed in the
+Any deviation from `docs/PRD.md` or `agents.md` requires an ADR in this directory, reviewed in the
 same pull request as the change it justifies. (The old in-app `/decisions` console was never shipped
 with the product; this directory is the record.)
 

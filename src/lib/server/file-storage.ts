@@ -10,23 +10,18 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { signFileToken } from "@/lib/server/file-token";
 
 /**
- * Where uploaded files live (docs/architecture.md §8).
+ * Where uploaded files live (architecture.md §8).
  *
- * Two backends, one interface:
+ * Two backends behind one interface. An S3-compatible bucket when one is
+ * configured — the browser PUTs to a presigned URL, so a large video never
+ * touches this server. Otherwise the database (`blob-store.ts`), because leaving
+ * uploads broken until somebody buys storage is not a deployment option; the cost
+ * is that bytes pass through the application, so the ceiling is the platform's
+ * request body limit (`STORAGE_DB_MAX_MB`).
  *
- *  - **S3-compatible bucket** (Neon Object Storage, AWS S3, Cloudflare R2, MinIO).
- *    Configured by environment variables. The browser PUTs straight to a presigned
- *    URL, so a 250 MB video never touches this server.
- *  - **The database** (`blob-store.ts`). Used when no bucket is configured, because
- *    Neon is a database and has no file service: leaving uploads broken until
- *    somebody buys storage is not a deployment option. The cost is that bytes pass
- *    through the application, so the ceiling is the platform's request body limit
- *    (Vercel: about 4.5 MB — `STORAGE_DB_MAX_MB` makes it explicit).
- *
- * Callers do not know which is in use. `storageBackend()` exists for the pages that
- * need to tell people the truth about the limit they are about to hit.
+ * Callers do not know which is in use; `storageBackend()` is for the pages that
+ * have to tell people the limit they are about to hit.
  */
-
 const SIGNED_URL_TTL_SECONDS = 15 * 60;
 const UPLOAD_URL_TTL_SECONDS = 15 * 60;
 
@@ -206,11 +201,9 @@ export async function putMaterialObject(
 /**
  * Reads an object's bytes on the server.
  *
- * Only the office reader uses this: PDFs, images and video are handed to the
- * browser as a signed URL so the bytes never pass through the function. A .pptx
- * has to be opened here because the browser cannot render it — and the read is
- * capped, because a 200 MB upload must not become a 200 MB allocation in a
- * serverless function.
+ * Only the office reader uses this: everything else is handed to the browser as a
+ * signed URL. A `.pptx` has to be opened here, and the read is capped so a large
+ * upload cannot become a large allocation in a serverless function.
  */
 export async function readMaterialObject(
   storageKey: string,

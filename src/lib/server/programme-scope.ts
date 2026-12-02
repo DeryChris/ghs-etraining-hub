@@ -7,22 +7,16 @@ import type { Session } from "@/lib/server/session";
 /**
  * What a facilitator may work on.
  *
- * A facilitator holds two kinds of grant, named after the tables they live in
- * rather than the words on screen (ADR-0031 swapped the vocabulary):
- *
- *   * `field_facilitators` grants a parent `programme_fields` row — on screen, a
- *     whole **Programme Area**, and every Programme Field under it, including the
- *     ones added later;
- *   * `area_facilitators` grants one child `programme_areas` row — on screen, a
- *     single **Programme Field**.
+ * Two kinds of grant, named after the tables rather than the words on screen
+ * (ADR-0031 swapped the vocabulary): `field_facilitators` grants a parent
+ * `programme_fields` row — a whole Programme Area and every Field under it,
+ * including ones added later; `area_facilitators` grants one child
+ * `programme_areas` row — a single Programme Field.
  *
  * Authority is read from the database on every request, never from the session
- * cookie and never from the form: grants can be withdrawn between two clicks, and
- * the id in a posted form is the caller's to choose. `review-scope.ts` reads the
- * same two tables for the decision queue; both are deliberately uncached, and a
- * facilitator is scoped by the grants whether or not they are also a unit head.
+ * cookie or the form. `review-scope.ts` reads the same two tables for the
+ * decision queue.
  */
-
 export interface ProgrammeGrants {
   /** Parent rows — the Programme Areas held outright. */
   fieldIds: string[];
@@ -42,9 +36,8 @@ export async function programmeGrantsFor(userId: string): Promise<ProgrammeGrant
  * The predicate over `training_sessions` for a set of grants.
  *
  * `undefined` means "no restriction" and is returned only when the caller passed
- * no grants at all — an administrator, or a learner reading published rows. A
- * facilitator with no grants gets `false`, which is the honest answer: nothing is
- * assigned to them, so nothing is theirs to see or change.
+ * no grants at all. A facilitator with no grants gets `false`: nothing is
+ * assigned to them.
  */
 export function programmeGrantsFilter(grants: ProgrammeGrants | null | undefined): SQL | undefined {
   if (grants === undefined) return undefined;

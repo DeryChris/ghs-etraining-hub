@@ -7,21 +7,13 @@ import { MoreHorizontal } from "lucide-react";
 /**
  * A row menu that floats above the page instead of inside its container.
  *
- * The first version of the directory's action menu was an absolutely positioned
- * `<details>` panel inside the table's scroll box. A box that scrolls horizontally
- * also scrolls vertically — so the menu was clipped at the card's edge and dragged
- * a scrollbar into a one-row table. Nothing about that is specific to the
- * directory: any menu rendered inside a scrolling or clipped ancestor has the same
- * problem.
- *
- * So the menu is portalled to `document.body` and positioned `fixed` against the
- * trigger's measured rectangle. It cannot be clipped by a card, a table, an
- * `overflow-hidden` panel or a sticky header; it flips upwards near the bottom of
- * the viewport, and it closes on Escape, on an outside click, and when the page
- * scrolls under it (a menu pinned to coordinates that have moved would otherwise
- * point at the wrong row).
+ * A menu inside a scrolling or clipped ancestor is cut off at the card's edge and
+ * drags a scrollbar into a one-row table. So it is portalled to
+ * `document.body` and positioned `fixed` against the trigger's measured
+ * rectangle: no card, `overflow-hidden` panel or sticky header can clip it. It
+ * flips up near the bottom of the viewport and closes on Escape, on an outside
+ * click, and when the page scrolls under it.
  */
-
 const MENU_WIDTH = 240;
 const GAP = 6;
 const MARGIN = 8;
@@ -29,15 +21,10 @@ const MARGIN = 8;
 export function RowMenu({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
-  /*
-   * A menu opened inside a modal belongs *inside* that modal.
-   *
-   * `<dialog>` is rendered in the browser's top layer, and nothing portalled to
-   * `document.body` can paint above it — not even `z-[60]`. A row menu in the
-   * district drawer would therefore open underneath the panel that asked for it
-   * and look like a button that does nothing. Inside a dialog the portal target
-   * is the dialog itself; everywhere else it stays the document body.
-   */
+/*
+ * A menu opened inside a modal belongs inside that modal: `<dialog>` is in the
+ * browser's top layer, and nothing portalled to `document.body` paints above it.
+ */
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);

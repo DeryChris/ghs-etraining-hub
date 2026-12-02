@@ -175,7 +175,7 @@ function radiusFor(geometry: string): number {
   return 0;
 }
 
-/* ── Text ──────────────────────────────────────────────────────────────────── */
+// Text
 
 function readParagraphs(
   body: Element | null,
@@ -253,7 +253,7 @@ function readParagraphs(
   return paragraphs;
 }
 
-/* ── Shapes ────────────────────────────────────────────────────────────────── */
+// Shapes
 
 /** Whether any parent is one of these local names, whatever namespace it is in. */
 function hasAncestor(element: Element, names: Set<string>): boolean {
@@ -396,7 +396,7 @@ async function readSlideShapes(
   return shapes;
 }
 
-/* ── Theme ─────────────────────────────────────────────────────────────────── */
+// Theme
 
 async function readTheme(archive: OoxmlArchive): Promise<Record<string, string>> {
   const path = archive.paths().find((entry) => /^ppt\/theme\/theme\d+\.xml$/.test(entry)) ?? "ppt/theme/theme1.xml";
@@ -416,7 +416,7 @@ async function readTheme(archive: OoxmlArchive): Promise<Record<string, string>>
   return theme;
 }
 
-/* ── The deck ──────────────────────────────────────────────────────────────── */
+// The deck
 
 export async function readDeck(data: ArrayBuffer | Uint8Array): Promise<Deck> {
   const archive = await openOoxml(data);
