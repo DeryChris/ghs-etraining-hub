@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { UserPlus } from "lucide-react";
+import { LifeBuoy, UserPlus } from "lucide-react";
 import { LoginForm } from "@/components/auth/login-form";
 import { buttonClass } from "@/components/ui/button";
 import { AuthSplit } from "../auth-split";
@@ -21,9 +21,12 @@ const ERRORS: Record<string, string> = {
  * directory knows but who have never signed in, and the Complaint Hub for people
  * the form has failed.
  *
- * The ways out are one quiet button and one sentence. They used to be two more
- * full-width buttons in gold and red, so the page offered three equally loud
- * actions and a divider that repeated the sentence underneath it.
+ * The ways out are two buttons of equal weight — an account for people the
+ * directory knows, and the Help & Complaint Hub for people the form has failed.
+ * The hub used to be a link buried in a sentence, which is where a person who is
+ * already locked out stops looking; it is a button now, and the sentence above it
+ * only explains when to use it. Neither is gold or red: two loud calls to action
+ * on a sign-in card read as an emergency.
  */
 export default async function LoginPage({
   searchParams,
@@ -56,12 +59,17 @@ export default async function LoginPage({
           </Link>
 
           <p className="text-center text-[13px] leading-relaxed text-ink-muted">
-            Cannot sign in, or used the wrong contact details during account setup?{" "}
-            <Link href="/help" className="font-semibold text-primary underline underline-offset-4">
-              Visit the Help &amp; Complaint Hub
-            </Link>{" "}
-            and keep your reference number.
+            Locked out, or used the wrong contact details during account setup? Ask for help and keep the
+            reference number you are given.
           </p>
+
+          <Link
+            href="/help"
+            className={buttonClass({ variant: "secondary", className: "min-h-11 w-full text-[15px]" })}
+          >
+            <LifeBuoy className="h-4 w-4" aria-hidden />
+            Visit the Help &amp; Complaint Hub
+          </Link>
         </div>
 
       </div>
