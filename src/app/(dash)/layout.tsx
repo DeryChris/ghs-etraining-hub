@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AccountBlocked } from "@/components/layout/account-blocked";
 import { DatabaseUnavailable } from "@/components/layout/database-unavailable";
 import { AppShell } from "@/components/layout/app-shell";
+import { AppearanceSync } from "@/components/settings/appearance-sync";
 import { StaffShell } from "@/components/layout/staff-shell";
 import { countReviewQueue } from "@/lib/server/authoring-queries";
 import { countUnreadMessages } from "@/lib/server/messaging-queries";
@@ -10,6 +11,7 @@ import { connectionErrorCode, databaseTarget } from "@/lib/db-target";
 import { within, withinOr } from "@/lib/server/deadline";
 import { log } from "@/lib/server/logger";
 import { resolveAccount, type AccountState } from "@/lib/server/session";
+import { getPreferences } from "@/lib/server/settings-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +54,12 @@ export default async function DashboardLayout({
 
   const { session } = account;
   const staff = session.role !== "LEARNER";
+  /*
+   * Appearance follows the account, not the browser. The row is read on every
+   * signed-in page so a choice made on a phone reaches a desktop; a slow read
+   * falls back to the defaults rather than holding the page.
+   */
+  const appearance = await withinOr("shell.preferences", getPreferences(session.id), null, 2_000);
   /*
    * Badge counts are decoration: the shell must render even if one of them
    * stalls, so each has a deadline and falls back to no badge rather than
@@ -109,21 +117,27 @@ export default async function DashboardLayout({
    * rail; everybody else reads it, and gets the public site's shape — a top bar,
    * five destinations, a bottom bar on a phone — rather than a cut-down console.
    */
+  const appearanceSync = appearance ? <AppearanceSync choice={appearance} /> : null;
+
   if (!staff) {
     return (
-      <StaffShell
-        user={props.user}
-        counts={{ messages: props.counts.messages, notifications: props.counts.notifications }}
-        notifications={props.notifications}
-      >
-        {children}
-      </StaffShell>
+      <>
+        {appearanceSync}
+        <StaffShell
+          user={props.user}
+          counts={{ messages: props.counts.messages, notifications: props.counts.notifications }}
+          notifications={props.notifications}
+        >
+          {children}
+        </StaffShell>
+      </>
     );
   }
 
   return (
-    <AppShell {...props}>
-      {children}
-    </AppShell>
+    <>
+      {appearanceSync}
+      <AppShell {...props}>{children}</AppShell>
+    </>
   );
 }

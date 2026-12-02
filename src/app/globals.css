@@ -536,3 +536,33 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Appearance preferences ──────────────────────────────────────────────────
+   Three attributes on <html>, set from the person's saved row (see
+   src/lib/appearance.ts). Nothing here is a per-component class, so a control in
+   Settings reaches every table and every animation on the site. */
+
+/* Compact: the tables are where the height is. */
+[data-density="compact"] table :is(th, td) {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+[data-density="compact"] .surface-card {
+  padding: 1rem;
+}
+
+/* Larger text: Tailwind sizes are in rem, so the root size scales the screen. */
+html[data-text-size="large"] {
+  font-size: 17.5px;
+}
+
+/* Reduced movement overrides anything component-level. */
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
