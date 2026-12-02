@@ -36,12 +36,12 @@ export function Header({
 }) {
   const scrolled = useScrolled();
   return (
-    <header
-      className={`sticky top-0 z-30 border-b transition-[background-color,border-color,box-shadow] duration-base ${
-        scrolled ? "glass border-hairline shadow-panel" : "border-transparent bg-canvas"
-      }`}
-    >
-      <div className="flex h-16 items-center gap-2 px-4 md:px-8">
+    <header className="sticky top-0 z-30 px-3 pt-3 md:px-5 md:pt-4">
+      <div
+        className={`flex h-16 items-center gap-2 rounded-[var(--radius-hero)] border px-3 transition-[background-color,border-color,box-shadow] duration-base sm:px-4 ${
+          scrolled ? "glass border-hairline shadow-panel" : "border-transparent bg-transparent"
+        }`}
+      >
         <button
           type="button"
           onClick={onOpenNav}

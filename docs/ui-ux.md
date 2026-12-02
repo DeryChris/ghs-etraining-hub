@@ -37,6 +37,10 @@ and use the utility it generates.
   * **Staff — the rail.** Facilitators and administrators get the fixed 264 px sidebar (collapsible to
     72 px icons, persisted in a cookie, `<main>` shifts with a CSS grid template so there is no layout
     thrash), the sticky 60 px header with global search, the notification bell and the avatar menu.
+    Both shells' headers are the public site's floating bar: 12 px of page above them at rest, a
+    rounded panel that appears once content scrolls underneath (`.glass`, hairline, `shadow-panel`)
+    and disappears again at the top. A header that is a full-bleed strip reads as part of the page
+    and lets scrolled text touch its edge; a bar that lifts says where the page ends.
     Sections are *Learn*, *Community*, *My record* (Insights), *Author* and *Administration*. A
     section with nothing in it for a role does not render, and a badge (unread messages, unread
     notifications, versions awaiting review) shows only when it is above zero.
