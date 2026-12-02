@@ -8,6 +8,8 @@ import { bannerIsLive, BANNER_LEVELS, type BannerLevel } from "@/lib/maintenance
 import { resolveNotificationPrefs } from "@/lib/notifications";
 import type { AppearanceInput } from "@/lib/schemas/settings";
 import { SITE } from "@/lib/site";
+import { isSchemaError } from "@/lib/db-error";
+import { log } from "@/lib/server/logger";
 import { EXPECTED_MIGRATIONS, migrationState } from "@/lib/server/db-diagnosis";
 import { storageBackend, storageCeiling } from "@/lib/server/file-storage";
 import { sessionSecretProblem } from "@/lib/server/session";
@@ -94,7 +96,7 @@ export interface MaintenanceBannerRow {
   updatedAt: Date;
 }
 
-function toBanner(row: {
+interface BannerRecord {
   id: string;
   message: string;
   level: string;
@@ -102,7 +104,9 @@ function toBanner(row: {
   endsAt: Date | null;
   isActive: boolean;
   updatedAt: Date;
-}): MaintenanceBannerRow {
+}
+
+function toBanner(row: BannerRecord): MaintenanceBannerRow {
   return {
     ...row,
     level: BANNER_LEVELS.includes(row.level as BannerLevel) ? (row.level as BannerLevel) : "INFO",
@@ -110,25 +114,41 @@ function toBanner(row: {
 }
 
 /**
+ * The one active banner row, if the table exists.
+ *
+ * A deploy that is ahead of its migration reads as "no banner", never as a broken
+ * page: the settings page has to be able to say *which* migration is pending, and
+ * it cannot do that if the pending table takes the page down.
+ */
+async function readActiveBanner(): Promise<BannerRecord | null> {
+  try {
+    const [row] = await db
+      .select({
+        id: maintenanceBanner.id,
+        message: maintenanceBanner.message,
+        level: maintenanceBanner.level,
+        startsAt: maintenanceBanner.startsAt,
+        endsAt: maintenanceBanner.endsAt,
+        isActive: maintenanceBanner.isActive,
+        updatedAt: maintenanceBanner.updatedAt,
+      })
+      .from(maintenanceBanner)
+      .where(eq(maintenanceBanner.isActive, true))
+      .limit(1);
+    return row ?? null;
+  } catch (error) {
+    if (!isSchemaError(error)) log.warn({ event: "settings.banner_unreadable", error });
+    return null;
+  }
+}
+
+/**
  * The banner currently on screen, if any. Read on every signed-in page, so it is
- * one indexed row and no join: the partial unique index means there can only be
+ * one indexed row and no join: the partial unique index means there is at most
  * one live row to look at.
  */
 export async function getLiveMaintenanceBanner(now: Date = new Date()): Promise<MaintenanceBannerRow | null> {
-  const [row] = await db
-    .select({
-      id: maintenanceBanner.id,
-      message: maintenanceBanner.message,
-      level: maintenanceBanner.level,
-      startsAt: maintenanceBanner.startsAt,
-      endsAt: maintenanceBanner.endsAt,
-      isActive: maintenanceBanner.isActive,
-      updatedAt: maintenanceBanner.updatedAt,
-    })
-    .from(maintenanceBanner)
-    .where(eq(maintenanceBanner.isActive, true))
-    .limit(1);
-
+  const row = await readActiveBanner();
   if (!row) return null;
   const banner = toBanner(row);
   return bannerIsLive(banner, now) ? banner : null;
@@ -136,19 +156,7 @@ export async function getLiveMaintenanceBanner(now: Date = new Date()): Promise<
 
 /** The banner an administrator is editing, whether or not its window has opened. */
 export async function getMaintenanceBanner(): Promise<MaintenanceBannerRow | null> {
-  const [row] = await db
-    .select({
-      id: maintenanceBanner.id,
-      message: maintenanceBanner.message,
-      level: maintenanceBanner.level,
-      startsAt: maintenanceBanner.startsAt,
-      endsAt: maintenanceBanner.endsAt,
-      isActive: maintenanceBanner.isActive,
-      updatedAt: maintenanceBanner.updatedAt,
-    })
-    .from(maintenanceBanner)
-    .where(eq(maintenanceBanner.isActive, true))
-    .limit(1);
+  const row = await readActiveBanner();
   return row ? toBanner(row) : null;
 }
 
