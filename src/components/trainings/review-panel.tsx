@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { Check, Loader2, ShieldCheck, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { inputClass, labelClass } from "@/components/ui/input";
+import { useActionToast } from "@/components/ui/toast";
 import { reviewTrainingAction, type ReviewActionState } from "@/lib/server/actions/trainings";
 
 export type ReviewState = "PENDING" | "PUBLISHED" | "REJECTED";
@@ -25,7 +26,7 @@ const COPY: Record<ReviewState, { label: string; variant: "success" | "outline" 
     label: "Returned for correction",
     variant: "danger",
     sentence:
-      "A unit head returned this for correction. Correct what the note asks for and save — saving sends it back to them for review.",
+      "A unit head returned this for correction. Change what the note asks for and save: saving resubmits it, so there is nothing else to send. Until it is approved it stays out of Trainings for everybody else.",
   },
 };
 
@@ -43,6 +44,7 @@ export function ReviewPanel({
   reviewNote,
   reviewedByName,
   canReview,
+  correction,
 }: {
   trainingId: string;
   title: string;
@@ -50,11 +52,18 @@ export function ReviewPanel({
   reviewNote: string | null;
   reviewedByName: string | null;
   canReview: boolean;
+  /**
+   * The edit form that doubles as the resubmission, passed in by the page so the
+   * facilitator can start the fix without hunting for the header button. Only
+   * rendered for a record this person may change.
+   */
+  correction?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState<ReviewActionState, FormData>(reviewTrainingAction, {
-    ok: true,
+    ok: false,
     message: null,
   });
+  useActionToast(state, { success: "Decision recorded." });
   const [decision, setDecision] = useState<"approve" | "reject">("approve");
   const copy = COPY[reviewState];
 
@@ -88,6 +97,17 @@ export function ReviewPanel({
               <span className="font-semibold">Reviewer&apos;s note: </span>
               {reviewNote}
             </p>
+          )}
+
+          {reviewState === "REJECTED" && correction && (
+            <div className="mt-3 space-y-2">
+              <p className="text-sm font-semibold text-ink">How to send it back for review</p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-ink-muted">
+                <li>Open the record and change what the note asks for.</li>
+                <li>Save. The unit head is told, and the training is pending again — nobody has to resend it separately.</li>
+              </ol>
+              <div className="flex flex-wrap items-center gap-2 pt-1">{correction}</div>
+            </div>
           )}
         </div>
 
