@@ -273,6 +273,19 @@ The sections below the snapshot are each one thing, done once:
 * **Discussion** — newest messages first, with older ones offered by number
   (`?messages=`) instead of being silently cut off.
 
+The **review card is a working surface, not a fact**: it carries the decision, the
+reviewer's note and the correction form, so it is shown to a reviewer and to the
+person who filed the record, and not to a member of staff reading the training —
+whose answer to "is this approved" is the chip in the hero. When it is not shown
+the overview is one column, and the description stretches into the space rather
+than leaving a hole.
+
+Attendance and Activity fold away. Both are long and mostly read after the fact,
+and either one sitting open above the other pushes what a reader came for off the
+screen. They are open by default — folding is the reader's choice — and the heading
+states what is inside ("12 named on the roster · 15 counted at the session") so a
+closed section can be judged without opening it.
+
 ### Public pages: the Getting-started panel and the Complaint Hub
 
 * Sign-in uses a split card. The left, GHS-green panel answers the three questions a first-time
