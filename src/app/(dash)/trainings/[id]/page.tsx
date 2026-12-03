@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, History, Users } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { TrainingFormValues } from "@/components/trainings/training-form";
 import { EditTrainingDialog } from "@/components/trainings/edit-training-dialog";
 import { ReviewPanel } from "@/components/trainings/review-panel";
@@ -419,7 +419,7 @@ export default async function TrainingDetailPage({
       <CollapsibleCard
         anchorId="attendance"
         title="Attendance"
-        icon={Users}
+        icon="users"
         summary={
           training.attendeeCount === null
             ? `${namedCount} named on the roster; no head count was recorded.`
@@ -437,7 +437,7 @@ export default async function TrainingDetailPage({
       <CollapsibleCard
         anchorId="activity"
         title="Activity"
-        icon={History}
+        icon="history"
         summary={
           activityFailed
             ? "The history could not be read."

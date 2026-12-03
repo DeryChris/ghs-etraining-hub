@@ -299,6 +299,7 @@ export async function createSpace(input: unknown) {
 | Errors | `error.tsx` per segment; log a redacted message server‑side; show a correlation id, never a stack trace. Form errors inline, field‑level, in plain English. |
 | Animation | CSS transitions/keyframes first; Framer Motion only for layout morphs and page transitions (`duration <= 240ms`, `ease: [0.22, 1, 0.36, 1]`), disabled under `prefers-reduced-motion`. |
 | Icons | `lucide-react` only, 16/20 px, `aria-hidden` when decorative. No emoji in the product UI (they are fine in seed data). |
+| Server → client props | Only serialisable values cross the boundary: strings, numbers, booleans, plain objects, arrays, `Date`, and **elements** (JSX). Never a **function or a component** — so never `<Card icon={Users}>` from a server component into a `"use client"` one. Pass a name (`icon="users"`) and let the client component own the map. This is not caught by `tsc`, ESLint, Vitest or `next build`: it throws only when the page renders, which is how the training page reached production broken once. |
 | Dates | Always `formatDateTime()` from `src/lib/format.ts` → `Intl.DateTimeFormat("en-GH", { timeZone: "Africa/Accra" })`. Never `new Date().toString()` in UI. |
 | Copy tone | Plain, warm, Ghanaian‑professional English. "Sign in with your GHS staff PIN". Sentence case. No "Oops!", no developer jargon, no fake urgency. |
 | Colour semantics | Teal/Emerald = primary/positive; Amber = attention/overdue; Rose = critical/error; Slate = neutral. Priority chips never rely on colour alone — they carry a label. |
