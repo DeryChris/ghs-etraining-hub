@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq, ilike, isNotNull, notInArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db, type Db } from "@/db/index";
 import { districts, facilities, regions, trainingParticipants, users } from "@/db/schema";
 import { LIVE_REGION } from "@/lib/ghs-constants";
@@ -24,7 +25,9 @@ export interface RosterEntry {
   grade: string | null;
   facilityName: string | null;
   districtName: string | null;
+  /** When the row was written, and by whom — null for an imported register. */
   recordedAtLabel: string;
+  recordedByName: string | null;
 }
 
 export interface RosterCandidate {
@@ -35,6 +38,8 @@ export interface RosterCandidate {
   facilityName: string | null;
   districtName: string | null;
 }
+
+const recorder = alias(users, "recorder");
 
 export async function listTrainingRoster(trainingId: string, reader: Db = db): Promise<RosterEntry[]> {
   const rows = await reader
@@ -47,11 +52,13 @@ export async function listTrainingRoster(trainingId: string, reader: Db = db): P
       facilityName: facilities.name,
       districtName: districts.name,
       createdAt: trainingParticipants.createdAt,
+      recordedByName: recorder.fullName,
     })
     .from(trainingParticipants)
     .innerJoin(users, eq(users.id, trainingParticipants.userId))
     .leftJoin(facilities, eq(facilities.id, users.facilityId))
     .leftJoin(districts, eq(districts.id, users.districtId))
+    .leftJoin(recorder, eq(recorder.id, trainingParticipants.recordedById))
     .where(eq(trainingParticipants.trainingId, trainingId))
     .orderBy(asc(users.fullName));
 
@@ -64,6 +71,7 @@ export async function listTrainingRoster(trainingId: string, reader: Db = db): P
     facilityName: row.facilityName,
     districtName: row.districtName,
     recordedAtLabel: row.createdAt.toISOString(),
+    recordedByName: row.recordedByName ?? null,
   }));
 }
 

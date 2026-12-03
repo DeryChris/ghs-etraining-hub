@@ -67,3 +67,47 @@ export function describeParsedStaffIds(parsed: ParsedStaffIds): string | null {
   if (parsed.truncated) parts.push(`only the first ${ROSTER_PASTE_LIMIT} used`);
   return parts.length ? parts.join(" · ") : null;
 }
+
+export interface StaffIdImportPreview {
+  /** Numbers that would be added — not already on the roster. */
+  fresh: string[];
+  /** Numbers already on the roster, so adding them again does nothing. */
+  alreadyOnRoster: string[];
+  /** Tokens dropped because they are not employee numbers. */
+  rejected: string[];
+  /** Repeats inside the paste itself. */
+  duplicates: number;
+  /** True when the paste was longer than the limit and the tail was ignored. */
+  truncated: boolean;
+}
+
+/**
+ * What a paste would actually do, before anything is written.
+ *
+ * A head count is an official figure, so importing a roster is a step somebody
+ * should be able to check first: how many names this paste adds, how many are
+ * already recorded (a re-paste is not an error), and which tokens were dropped
+ * because they were not employee numbers at all. The panel shows these three
+ * numbers and nothing is sent until the count is agreed.
+ */
+export function previewStaffIdImport(
+  parsed: ParsedStaffIds,
+  rosterStaffIds: Iterable<string>,
+): StaffIdImportPreview {
+  const onRoster = new Set(Array.from(rosterStaffIds, (id) => id.toLowerCase()));
+  const fresh: string[] = [];
+  const alreadyOnRoster: string[] = [];
+
+  for (const id of parsed.ids) {
+    if (onRoster.has(id.toLowerCase())) alreadyOnRoster.push(id);
+    else fresh.push(id);
+  }
+
+  return {
+    fresh,
+    alreadyOnRoster,
+    rejected: parsed.rejected,
+    duplicates: parsed.duplicates,
+    truncated: parsed.truncated,
+  };
+}
