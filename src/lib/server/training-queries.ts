@@ -478,6 +478,42 @@ export async function listTrainingActivity(trainingId: string, limit = 60): Prom
 }
 
 /**
+ * The newest slice of a training's conversation, plus how many messages exist.
+ *
+ * Reading the oldest N and hoping nobody notices was the wrong shape: on a busy
+ * training it hides the recent messages, which are the ones a reader came for.
+ * This returns the newest `take` in chronological order for display, and the total
+ * so the page can offer the rest by name and number instead of a silent cut.
+ */
+export async function listTrainingCommentWindow(
+  trainingId: string,
+  take = 50,
+): Promise<{ rows: TrainingCommentRow[]; total: number }> {
+  const [rows, [totals]] = await Promise.all([
+    db
+      .select({
+        id: trainingComments.id,
+        body: trainingComments.body,
+        authorId: trainingComments.authorId,
+        authorName: users.fullName,
+        authorRole: users.role,
+        createdAt: trainingComments.createdAt,
+      })
+      .from(trainingComments)
+      .innerJoin(users, eq(users.id, trainingComments.authorId))
+      .where(eq(trainingComments.trainingId, trainingId))
+      .orderBy(desc(trainingComments.createdAt))
+      .limit(take),
+    db
+      .select({ n: count() })
+      .from(trainingComments)
+      .where(eq(trainingComments.trainingId, trainingId)),
+  ]);
+
+  return { rows: rows.reverse(), total: Number(totals?.n ?? 0) };
+}
+
+/**
  * Every published Training Session record filed under one Programme Field,
  * newest first. The Library can show these associated register entries beside
  * Training Materials; a record is not itself a material or proof of attendance.

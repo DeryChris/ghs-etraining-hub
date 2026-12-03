@@ -42,9 +42,17 @@ const INITIALS = (name: string) =>
 export function Discussion({
   trainingId,
   comments,
+  total = comments.length,
+  earlierMessages = 0,
+  showAllHref,
 }: {
   trainingId: string;
   comments: DiscussionComment[];
+  /** Everything posted, when the page is showing only the newest slice. */
+  total?: number;
+  /** How many older messages are not on the page. */
+  earlierMessages?: number;
+  showAllHref?: string;
 }) {
   const [state, formAction, pending] = useActionState(addTrainingCommentAction, INITIAL);
   useActionToast(state, { success: "Comment posted." });
@@ -71,7 +79,7 @@ export function Discussion({
           </p>
         </div>
         <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-          {comments.length} {comments.length === 1 ? "message" : "messages"}
+          {total} {total === 1 ? "message" : "messages"}
         </span>
       </div>
 
@@ -80,6 +88,15 @@ export function Discussion({
           No messages yet. Ask the first question.
         </p>
       ) : (
+        <>
+          {earlierMessages > 0 && showAllHref && (
+            <p className="rounded-card border border-hairline bg-surface-2/60 px-4 py-3 text-center text-sm text-ink-muted">
+              Showing the newest {comments.length} of {total}.{" "}
+              <a href={showAllHref} className="font-semibold text-primary underline-offset-2 hover:underline">
+                Show {earlierMessages} earlier {earlierMessages === 1 ? "message" : "messages"}
+              </a>
+            </p>
+          )}
         <ul className="space-y-3">
           {comments.map((comment) => (
             <li key={comment.id} className="flex gap-3 rounded-card border border-hairline bg-surface p-4 shadow-panel">
@@ -112,6 +129,7 @@ export function Discussion({
             </li>
           ))}
         </ul>
+        </>
       )}
 
       <form ref={formRef} action={formAction} className="rounded-card border border-hairline bg-surface p-4 shadow-panel">

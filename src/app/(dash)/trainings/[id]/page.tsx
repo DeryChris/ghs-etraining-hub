@@ -19,7 +19,7 @@ import { can } from "@/lib/rbac/capabilities";
 import { mayReviewField, requireSession } from "@/lib/server/rbac";
 import { grantsCoverTraining, programmeGrantsFor, trimOptionsToGrants } from "@/lib/server/programme-scope";
 import { listGeography, listProgrammeFieldOptions } from "@/lib/server/taxonomy-queries";
-import { getTraining, listTrainingActivity, listTrainingComments } from "@/lib/server/training-queries";
+import { getTraining, listTrainingActivity, listTrainingCommentWindow } from "@/lib/server/training-queries";
 import { listTrainingRoster, type RosterEntry } from "@/lib/server/training-roster";
 import { canWorkOnTraining } from "@/lib/server/programme-scope";
 import { withinOr } from "@/lib/server/deadline";
@@ -104,7 +104,18 @@ export default async function TrainingDetailPage({
   // head. Anyone else who types the URL gets the same answer as a bad id.
   if (training.reviewState !== "PUBLISHED" && training.createdById !== session.sub && !canReview) notFound();
 
-  const loadedComments = await withDeadline("trainings.comments", () => listTrainingComments(training.id));
+  /*
+   * The conversation opens on its newest messages — the ones a reader came for —
+   * and the rest are offered by number rather than cut away. `?messages=` widens
+   * the window, so the state is in the URL and survives a reload or a share.
+   */
+  const requested = Number(typeof query.messages === "string" ? query.messages : "");
+  const commentWindow = Number.isFinite(requested)
+    ? Math.min(Math.max(Math.trunc(requested), 50), 500)
+    : 50;
+  const loadedComments = await withDeadline("trainings.comments", () =>
+    listTrainingCommentWindow(training.id, commentWindow),
+  );
   if (!loadedComments.ok) {
     return (
       <DataUnavailable
@@ -115,7 +126,9 @@ export default async function TrainingDetailPage({
       />
     );
   }
-  const comments = loadedComments.data;
+  const comments = loadedComments.data.rows;
+  const commentTotal = loadedComments.data.total;
+  const earlierMessages = Math.max(commentTotal - comments.length, 0);
 
   /*
    * The history is supporting evidence like the roster: if the audit read fails the
@@ -406,6 +419,9 @@ export default async function TrainingDetailPage({
       <div id="discussion" className="scroll-mt-40">
         <Discussion
           trainingId={training.id}
+          total={commentTotal}
+          earlierMessages={earlierMessages}
+          showAllHref={`/trainings/${training.id}?messages=500#discussion`}
           comments={comments.map((comment) => ({
             id: comment.id,
             body: comment.body,
