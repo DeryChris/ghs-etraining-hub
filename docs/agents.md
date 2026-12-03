@@ -413,6 +413,10 @@ session): remind on session start, run typecheck + lint on stop, and block commi
 
 * **The tricolour flag strip** (`.flag-stripe`, a red/gold/green band) anywhere in the product.
   Removed at the owner's request; do not reintroduce it as decoration, in a hero, a footer or an email.
+* **A `<Dialog>` rendered inside a `<details>`, a row menu, or anything that closes.** A closed `<details>`
+  sets `display: none` on its whole subtree: a `<dialog>` in there is promoted to the top layer by
+  `showModal()` and still paints nothing, so the overlay silently never appears. The state that opens a
+  panel belongs to the component that outlives the menu, and the panel is rendered **beside** it.
 * **A card whose only live area is a small link** inside it. A card with one destination is one target
   (`absolute inset-0` overlay, affordance text `aria-hidden` + `pointer-events-none`); extra actions on
   a card sit above the overlay (`relative z-20`) and carry a name in `aria-label` and `title`.
