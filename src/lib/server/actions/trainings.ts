@@ -30,7 +30,7 @@ import { unitHeadsForField } from "@/lib/server/review-scope";
 import { field } from "@/lib/schemas/authoring";
 import { trainingInput, trainingUpdateInput } from "@/lib/schemas/training";
 import { durationLabel, planYearOf } from "@/lib/training-dates";
-import { logAudit } from "@/lib/server/audit";
+import { logAudit, type AuditActor } from "@/lib/server/audit";
 import { log } from "@/lib/server/logger";
 import { checkCapability } from "@/lib/server/rbac";
 import { canWorkOnTraining, grantsCoverTraining, programmeGrantsFor } from "@/lib/server/programme-scope";
@@ -652,6 +652,14 @@ export async function finaliseTrainingResourceAction(
     return { ok: false, message: "The file was uploaded but not recorded. Try again." };
   }
 
+  await logAudit({
+    actor: training.actor,
+    action: "TRAINING_RESOURCE_ADDED",
+    entity: "training",
+    entityId: trainingId,
+    metadata: { title, storageKey },
+  }).catch((error) => log.warn({ event: "training.resource_audit_failed", trainingId, err: String(error) }));
+
   revalidateTrainings(trainingId);
   return { ok: true, message: `“${title}” is attached to this training.` };
 }
@@ -713,6 +721,14 @@ export async function replaceTrainingResourceAction(input: {
   const removed = await removeMaterialObject(existing.storageKey);
   if (!removed.ok) log.warn({ event: "training.resource_object_orphaned", storageKey: existing.storageKey });
 
+  await logAudit({
+    actor: training.actor,
+    action: "TRAINING_RESOURCE_REPLACED",
+    entity: "training",
+    entityId: input.trainingId,
+    metadata: { resourceId: input.resourceId, title },
+  }).catch((error) => log.warn({ event: "training.resource_audit_failed", id: input.resourceId, err: String(error) }));
+
   log.info({ event: "training.resource_replaced", trainingId: input.trainingId, resourceId: input.resourceId });
   revalidateTrainings(input.trainingId);
   return { ok: true, message: `“${title}” now holds the new file.` };
@@ -742,6 +758,14 @@ export async function removeTrainingResourceAction(formData: FormData): Promise<
     redirect(`/trainings/${trainingId}?error=The+attachment+was+not+removed`);
   }
 
+  await logAudit({
+    actor: training.actor,
+    action: "TRAINING_RESOURCE_WITHDRAWN",
+    entity: "training",
+    entityId: trainingId,
+    metadata: { resourceId, title: resource.title },
+  }).catch((error) => log.warn({ event: "training.resource_audit_failed", id: resourceId, err: String(error) }));
+
   revalidateTrainings(trainingId);
   redirect(`/trainings/${trainingId}?notice=${encodeURIComponent(`“${resource.title}” was removed.`)}`);
 }
@@ -752,7 +776,7 @@ export async function removeTrainingResourceAction(formData: FormData): Promise<
  */
 async function loadReviewableTraining(
   trainingId: string,
-): Promise<{ ok: true; sessionId: string } | { ok: false; message: string }> {
+): Promise<{ ok: true; sessionId: string; actor: AuditActor } | { ok: false; message: string }> {
   const guard = await checkCapability("training.manage");
   if (!guard.ok) return { ok: false, message: guard.message };
   const { session } = guard;
@@ -768,7 +792,9 @@ async function loadReviewableTraining(
     .limit(1);
   if (!training) return { ok: false, message: "That training no longer exists." };
 
-  if (session.role === "SYSTEM_ADMIN") return { ok: true, sessionId: session.sub };
+  const actor: AuditActor = { sub: session.sub, role: session.role, name: session.name, staffId: session.staffId };
+
+  if (session.role === "SYSTEM_ADMIN") return { ok: true, sessionId: session.sub, actor };
 
   /*
    * A facilitator may change a training that sits inside their grants even when
@@ -785,9 +811,9 @@ async function loadReviewableTraining(
       programmeAreaId: training.areaId,
     })
   ) {
-    return { ok: true, sessionId: session.sub };
+    return { ok: true, sessionId: session.sub, actor };
   }
-  if (await mayReviewField(session, training.fieldId)) return { ok: true, sessionId: session.sub };
+  if (await mayReviewField(session, training.fieldId)) return { ok: true, sessionId: session.sub, actor };
 
   return { ok: false, message: "That training is not yours to change." };
 }
