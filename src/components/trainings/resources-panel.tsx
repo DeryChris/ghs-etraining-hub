@@ -112,7 +112,7 @@ export function TrainingResources({
           </div>
         </div>
       ) : (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {resources.map((resource) => (
             <li key={resource.id} className="flex min-w-0 flex-col gap-1.5">
               <ResourceTile

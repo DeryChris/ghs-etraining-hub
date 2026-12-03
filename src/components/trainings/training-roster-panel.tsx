@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import { AlertTriangle, Check, ClipboardPaste, Loader2, Search, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, Check, ClipboardPaste, Loader2, Search, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { inputClass } from "@/components/ui/input";
@@ -82,26 +82,16 @@ export function TrainingRosterPanel({
   }
 
   return (
-    <section
-      id="attendance-heading"
-      aria-labelledby="training-attendance-heading"
-      className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6"
-    >
+    <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="training-attendance-heading" className="flex items-center gap-2 text-base font-bold text-ink">
-            <Users className="h-4 w-4 text-primary" aria-hidden />
-            Attendance
-          </h2>
-          <p className="mt-1 max-w-[70ch] text-sm leading-relaxed text-ink-muted">
-            The register&apos;s head count and the named list are two separate records, and both are kept. Nothing is
-            added to the list on its behalf.
-          </p>
-        </div>
+        <p className="max-w-[70ch] text-sm leading-relaxed text-ink-muted">
+          The register&apos;s head count and the named list are two separate records, and both are kept. Nothing is
+          added to the list on its behalf.
+        </p>
         {canEdit && <FindPeopleDialog trainingId={trainingId} onAdd={singleAction} pending={singlePending} />}
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Counted at the session" value={attendeeCount === null ? "Not recorded" : String(attendeeCount)} />
         <Stat label="Named on the roster" value={String(recorded)} />
         <Stat
@@ -359,7 +349,7 @@ export function TrainingRosterPanel({
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

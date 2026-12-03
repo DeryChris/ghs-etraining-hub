@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, History, Users } from "lucide-react";
 import type { TrainingFormValues } from "@/components/trainings/training-form";
 import { EditTrainingDialog } from "@/components/trainings/edit-training-dialog";
 import { ReviewPanel } from "@/components/trainings/review-panel";
@@ -8,6 +8,7 @@ import { TrainingResources } from "@/components/trainings/resources-panel";
 import { Discussion } from "@/components/trainings/discussion";
 import { TrainingRosterPanel } from "@/components/trainings/training-roster-panel";
 import { TrainingActivity } from "@/components/trainings/training-activity";
+import { CollapsibleCard } from "@/components/trainings/collapsible-card";
 import { TrainingHero } from "@/components/trainings/training-hero";
 import { TrainingSnapshot } from "@/components/trainings/training-snapshot";
 import { SectionNav } from "@/components/trainings/section-nav";
@@ -100,6 +101,10 @@ export default async function TrainingDetailPage({
   // Only a unit head holding this field, or an administrator, sees the decision
   // buttons — but everybody who can open the row sees its review state.
   const canReview = await mayReviewField(session, training.programmeFieldId);
+  // The review card is a working surface — a decision to take or a correction to
+  // make. A member of staff already sees the outcome in the hero's chip, so the
+  // card is not shown to them rather than shown disabled.
+  const showReviewPanel = mayManage || canReview;
   // A row still in review is a private draft between its author and the unit
   // head. Anyone else who types the URL gets the same answer as a bad id.
   if (training.reviewState !== "PUBLISHED" && training.createdById !== session.sub && !canReview) notFound();
@@ -325,13 +330,19 @@ export default async function TrainingDetailPage({
           Overview
         </h2>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div
+          className={
+            showReviewPanel
+              ? "grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+              : "grid gap-5"
+          }
+        >
           <div className="space-y-5">
             <section aria-labelledby="about-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6">
               <h3 id="about-heading" className="text-sm font-bold uppercase tracking-[0.12em] text-ink-muted">
                 About this training
               </h3>
-              <p className="mt-3 max-w-[75ch] whitespace-pre-line text-base leading-relaxed text-ink">
+              <p className="mt-3 max-w-[92ch] whitespace-pre-line text-base leading-relaxed text-ink">
                 {training.notes ?? "No additional description has been provided for this training."}
               </p>
 
@@ -358,7 +369,7 @@ export default async function TrainingDetailPage({
               <h3 id="details-heading" className="text-sm font-bold uppercase tracking-[0.12em] text-ink-muted">
                 Training information
               </h3>
-              <dl className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+              <dl className="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {details.map((row) => (
                   <div key={row.label} className="flex items-baseline justify-between gap-4 border-b border-hairline/60 pb-2 last:border-0">
                     <dt className="text-[13px] text-ink-muted">{row.label}</dt>
@@ -369,31 +380,33 @@ export default async function TrainingDetailPage({
             </section>
           </div>
 
-          <div className="space-y-5">
-            <ReviewPanel
-              trainingId={training.id}
-              title={training.title}
-              reviewState={training.reviewState}
-              reviewNote={training.reviewNote}
-              reviewedByName={training.reviewedByName}
-              canReview={canReview}
-              correction={
-                mayManage ? (
-                  <EditTrainingDialog
-                    key={`correction:${training.id}:${training.updatedAt.getTime()}`}
-                    fields={fields}
-                    geography={geography}
-                    initial={initial}
-                    correction
-                  />
-                ) : undefined
-              }
-            />
-          </div>
+          {showReviewPanel && (
+            <div className="space-y-5">
+              <ReviewPanel
+                trainingId={training.id}
+                title={training.title}
+                reviewState={training.reviewState}
+                reviewNote={training.reviewNote}
+                reviewedByName={training.reviewedByName}
+                canReview={canReview}
+                correction={
+                  mayManage ? (
+                    <EditTrainingDialog
+                      key={`correction:${training.id}:${training.updatedAt.getTime()}`}
+                      fields={fields}
+                      geography={geography}
+                      initial={initial}
+                      correction
+                    />
+                  ) : undefined
+                }
+              />
+            </div>
+          )}
         </div>
       </section>
 
-      <div id="resources" className="scroll-mt-40">
+      <div id="resources" className="scroll-mt-40 lg:max-w-4xl">
         <TrainingResources
           trainingId={training.id}
           trainingTitle={training.title}
@@ -403,18 +416,38 @@ export default async function TrainingDetailPage({
         />
       </div>
 
-      <div id="attendance" className="scroll-mt-40">
+      <CollapsibleCard
+        anchorId="attendance"
+        title="Attendance"
+        icon={Users}
+        summary={
+          training.attendeeCount === null
+            ? `${namedCount} named on the roster; no head count was recorded.`
+            : `${namedCount} named on the roster · ${training.attendeeCount} counted at the session.`
+        }
+      >
         <TrainingRosterPanel
           trainingId={training.id}
           attendees={roster}
           attendeeCount={training.attendeeCount}
           canEdit={canManageRoster}
         />
-      </div>
+      </CollapsibleCard>
 
-      <div id="activity" className="scroll-mt-40">
+      <CollapsibleCard
+        anchorId="activity"
+        title="Activity"
+        icon={History}
+        summary={
+          activityFailed
+            ? "The history could not be read."
+            : activity.length === 0
+              ? "No entries yet."
+              : `${activity.length} recorded ${activity.length === 1 ? "entry" : "entries"}, newest first.`
+        }
+      >
         <TrainingActivity entries={activity} unavailable={activityFailed} />
-      </div>
+      </CollapsibleCard>
 
       <div id="discussion" className="scroll-mt-40">
         <Discussion

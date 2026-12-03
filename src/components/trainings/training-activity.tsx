@@ -24,16 +24,8 @@ const ICON = {
  */
 export function TrainingActivity({ entries, unavailable = false }: { entries: TrainingActivityRow[]; unavailable?: boolean }) {
   return (
-    <section
-      id="activity-heading"
-      aria-labelledby="training-activity-heading"
-      className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6"
-    >
-      <h2 id="training-activity-heading" className="flex items-center gap-2 text-base font-bold text-ink">
-        <History className="h-4 w-4 text-primary" aria-hidden />
-        Activity
-      </h2>
-      <p className="mt-1 max-w-[75ch] text-sm leading-relaxed text-ink-muted">
+    <div>
+      <p className="max-w-[75ch] text-sm leading-relaxed text-ink-muted">
         Everyone who can read this training can see its history. Withdrawing a file or archiving the record leaves the
         entry here — the trail is append-only.
       </p>
@@ -74,6 +66,6 @@ export function TrainingActivity({ entries, unavailable = false }: { entries: Tr
           })}
         </ol>
       )}
-    </section>
+    </div>
   );
 }
