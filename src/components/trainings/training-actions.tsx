@@ -44,6 +44,17 @@ export function TrainingActions({
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [copied, setCopied] = useState(false);
+  /*
+   * The two panels live here, beside the menu rather than inside it.
+   *
+   * A <dialog> opened from inside a closed <details> never appears: the closed
+   * details sets `display: none` on everything in it, and an element inside a
+   * hidden subtree is not painted even when it has been promoted to the top
+   * layer by showModal(). The menu is therefore only a list of buttons; the
+   * state that opens a panel belongs to the card, which outlives the menu.
+   */
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   useEffect(() => {
     const found = detailsRef.current;
@@ -86,7 +97,8 @@ export function TrainingActions({
   }
 
   return (
-    <details ref={detailsRef} className="group relative">
+    <>
+      <details ref={detailsRef} className="group relative">
       <summary
         className={buttonClass({ variant: "secondary", className: "cursor-pointer list-none [&::-webkit-details-marker]:hidden" })}
         aria-label="More actions for this training"
@@ -106,39 +118,70 @@ export function TrainingActions({
         </button>
 
         {canEdit && (
-          <CoverDialog trainingId={trainingId} imageSrc={imageSrc} onOpened={close} />
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              setCoverOpen(true);
+            }}
+            className="flex min-h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-ink hover:bg-surface-2"
+          >
+            <ImagePlus className="h-4 w-4 text-ink-muted" aria-hidden />
+            {imageSrc ? "Change cover picture" : "Add a cover picture"}
+          </button>
         )}
 
-        {canArchive && <ArchiveDialog trainingId={trainingId} title={title} onOpened={close} />}
+        {canArchive && (
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              setArchiveOpen(true);
+            }}
+            className="flex min-h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-danger hover:bg-danger/10"
+          >
+            <Archive className="h-4 w-4" aria-hidden />
+            Archive training
+          </button>
+        )}
       </div>
     </details>
+
+    {canEdit && (
+      <CoverDialog
+        trainingId={trainingId}
+        imageSrc={imageSrc}
+        open={coverOpen}
+        onOpenChange={setCoverOpen}
+      />
+    )}
+    {canArchive && (
+      <ArchiveDialog trainingId={trainingId} title={title} open={archiveOpen} onOpenChange={setArchiveOpen} />
+    )}
+    </>
   );
 }
 
-function CoverDialog({ trainingId, imageSrc, onOpened }: { trainingId: string; imageSrc: string | null; onOpened: () => void }) {
-  const [open, setOpen] = useState(false);
+function CoverDialog({
+  trainingId,
+  imageSrc,
+  open,
+  onOpenChange,
+}: {
+  trainingId: string;
+  imageSrc: string | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [state, formAction, pending] = useActionState(uploadTrainingImageAction, INITIAL);
   useActionToast(state, { success: "Cover picture updated." });
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          onOpened();
-          setOpen(true);
-        }}
-        className="flex min-h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-ink hover:bg-surface-2"
-      >
-        <ImagePlus className="h-4 w-4 text-ink-muted" aria-hidden />
-        {imageSrc ? "Change cover picture" : "Add a cover picture"}
-      </button>
-
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        size="sm"
-        title={imageSrc ? "Change the cover picture" : "Add a cover picture"}
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      title={imageSrc ? "Change the cover picture" : "Add a cover picture"}
         description="PNG, JPEG, WebP or GIF, under 4 MB. Everyone who can read this training sees it at the top of the page."
       >
         <div className="space-y-4">
@@ -173,37 +216,31 @@ function CoverDialog({ trainingId, imageSrc, onOpened }: { trainingId: string; i
           </p>
         </div>
       </Dialog>
-    </>
   );
 }
 
-function ArchiveDialog({ trainingId, title, onOpened }: { trainingId: string; title: string; onOpened: () => void }) {
-  const [open, setOpen] = useState(false);
-
+function ArchiveDialog({
+  trainingId,
+  title,
+  open,
+  onOpenChange,
+}: {
+  trainingId: string;
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          onOpened();
-          setOpen(true);
-        }}
-        className="flex min-h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-danger hover:bg-danger/10"
-      >
-        <Archive className="h-4 w-4" aria-hidden />
-        Archive training
-      </button>
-
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        size="sm"
-        title="Archive this training?"
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      title="Archive this training?"
         description={`“${title}” leaves Trainings and its filters. The record, its audit trail and any attendance already recorded are kept — nothing is deleted.`}
       >
         <form action={archiveTrainingAction} className="flex flex-wrap justify-end gap-2">
           <input type="hidden" name="trainingId" value={trainingId} />
-          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button type="submit" variant="danger">
@@ -212,6 +249,5 @@ function ArchiveDialog({ trainingId, title, onOpened }: { trainingId: string; ti
           </Button>
         </form>
       </Dialog>
-    </>
   );
 }

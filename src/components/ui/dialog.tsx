@@ -33,9 +33,10 @@ export function Dialog({
   trigger?: (props: { open: () => void; expanded: boolean }) => ReactNode;
   /**
    * Controlled mode, for a panel opened by something outside it — an item in a
-   * row menu, say. The menu must not *own* the panel (it unmounts on click, and
-   * the panel would go with it), so the card holds the state and the panel is
-   * rendered beside it.
+   * row menu, say. The menu must not *own* the panel: a menu that unmounts takes
+   * the panel with it, and a closed `<details>` hides everything inside it, so a
+   * `<dialog>` in there is promoted to the top layer and still paints nothing.
+   * The card holds the state and the panel is rendered beside the menu.
    */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
