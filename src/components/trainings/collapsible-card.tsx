@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import { ChevronDown, History, Users } from "lucide-react";
 
 /**
  * A section that folds away.
@@ -16,11 +16,25 @@ import { ChevronDown, type LucideIcon } from "lucide-react";
  * `h2`: a button may only contain phrasing content, and screen-reader navigation
  * still finds the section either way.
  */
+/**
+ * The glyphs are named, not passed in.
+ *
+ * A React component cannot cross from a server component to a client one — a
+ * function is not serialisable — and this file is the client side of that
+ * boundary. Naming the icon and looking it up here is what makes `<CollapsibleCard
+ * icon="users">` legal from `page.tsx`; passing `icon={Users}` compiles, passes
+ * every gate, and then throws when the page is rendered.
+ */
+const ICONS = {
+  users: Users,
+  history: History,
+} as const;
+
 export function CollapsibleCard({
   anchorId,
   title,
   summary,
-  icon: Icon,
+  icon,
   defaultOpen = true,
   children,
 }: {
@@ -29,10 +43,11 @@ export function CollapsibleCard({
   title: string;
   /** What is inside, shown on the closed and open heading alike. */
   summary?: string;
-  icon: LucideIcon;
+  icon: keyof typeof ICONS;
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
+  const Icon = ICONS[icon];
   const [open, setOpen] = useState(defaultOpen);
   const headingId = `${anchorId}-heading`;
   const panelId = `${anchorId}-panel`;
