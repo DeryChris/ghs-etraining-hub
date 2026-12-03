@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FolderOpen } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { TrainingFormValues } from "@/components/trainings/training-form";
 import { EditTrainingDialog } from "@/components/trainings/edit-training-dialog";
 import { ReviewPanel } from "@/components/trainings/review-panel";
 import { TrainingResources } from "@/components/trainings/resources-panel";
-import { ResourceChips } from "@/components/trainings/resource-chips";
 import { Discussion } from "@/components/trainings/discussion";
 import { TrainingRosterPanel } from "@/components/trainings/training-roster-panel";
 import { TrainingHero } from "@/components/trainings/training-hero";
@@ -140,17 +139,6 @@ export default async function TrainingDetailPage({
     : null;
   const coverSrc = cover?.ok ? cover.url : null;
 
-  /*
-   * The attachments are listed, not pre-signed: each one is read or downloaded
-   * through its own route when somebody asks for it, so opening this page does
-   * not mint six links nobody clicked.
-   */
-  const chips = training.resources.map((resource) => ({
-    id: resource.id,
-    title: resource.title,
-    mimeType: resource.mimeType,
-    sizeBytes: resource.sizeBytes,
-  }));
   let fields: Awaited<ReturnType<typeof listProgrammeFieldOptions>> = [];
   let geography: Awaited<ReturnType<typeof listGeography>> = [];
   if (mayManage) {
@@ -356,48 +344,6 @@ export default async function TrainingDetailPage({
           </div>
 
           <div className="space-y-5">
-            <section aria-labelledby="materials-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 id="materials-heading" className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <FolderOpen className="h-4 w-4 text-primary" aria-hidden />
-                  Training materials
-                </h3>
-                <span className="text-xs font-semibold text-ink-muted">
-                  {training.resources.length === 0
-                    ? "none attached"
-                    : `${training.resources.length} file${training.resources.length === 1 ? "" : "s"}`}
-                </span>
-              </div>
-
-              {training.resources.length === 0 ? (
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                  No materials have been added to this training yet.
-                </p>
-              ) : (
-                <>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                    The slides, attendance sheet and report that came with this training.
-                  </p>
-                  <div className="mt-3">
-                    <ResourceChips
-                      trainingId={training.id}
-                      trainingTitle={training.title}
-                      resources={chips.slice(0, 3)}
-                      canEdit={canEditRecord}
-                    />
-                  </div>
-                  {training.resources.length > 3 && (
-                    <a
-                      href="#resources"
-                      className="mt-3 inline-flex text-sm font-semibold text-primary hover:underline"
-                    >
-                      View all {training.resources.length} resources
-                    </a>
-                  )}
-                </>
-              )}
-            </section>
-
             <ReviewPanel
               trainingId={training.id}
               title={training.title}
@@ -424,6 +370,7 @@ export default async function TrainingDetailPage({
       <div id="resources" className="scroll-mt-40">
         <TrainingResources
           trainingId={training.id}
+          trainingTitle={training.title}
           resources={training.resources}
           ceiling={storageCeiling()}
           canEdit={canEditRecord}
