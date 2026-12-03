@@ -218,6 +218,13 @@
       "when": 1797000000005,
       "tag": "0030_maintenance_banner",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797000000006,
+      "tag": "0031_training_page_indexes",
+      "breakpoints": true
     }
   ]
 }

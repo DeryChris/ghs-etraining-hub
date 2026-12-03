@@ -250,6 +250,29 @@ about one field. The count is shown whenever it exists, and the count and the na
 roster are never added up or substituted for one another. `training-snapshot.test.tsx`
 holds that line.
 
+The sections below the snapshot are each one thing, done once:
+
+* **Overview** — the description, the record's own fields, and the review panel. The
+  attachments used to appear here *and* again in their own section, so a reader had
+  to work out which list was real; the overview no longer carries a second copy.
+* **Resources** — one card per file with a glyph per format, who attached it and
+  when. Opening a file previews it and the download sits inside the preview;
+  Replace lives there too, because opening is how a wrong file is noticed.
+  Withdrawing asks first and says what goes (the row and the stored object) and
+  what stays (the record, its audit entries, the attendance). Adding is a dialog
+  that states the accepted formats and this deployment's real ceiling.
+* **Attendance** — the head count and the named roster as two separate figures with
+  the difference named in words. A pasted register is *reviewed before it is
+  written*: new, already recorded, and not-an-employee-number, so an import can
+  never quietly change an official count. The roster is a table on a wide screen and
+  cards on a phone, filterable once it is long, and Find people is a drawer.
+* **Activity** — the training's own audit entries, newest first, with actor and
+  recorded time. It is a tab only because it has a query behind it; every date is
+  the audit timestamp, never an upload date standing in for a decision, and a failed
+  read is reported rather than drawn as an empty history.
+* **Discussion** — newest messages first, with older ones offered by number
+  (`?messages=`) instead of being silently cut off.
+
 ### Public pages: the Getting-started panel and the Complaint Hub
 
 * Sign-in uses a split card. The left, GHS-green panel answers the three questions a first-time
