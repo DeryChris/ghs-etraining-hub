@@ -32,7 +32,6 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="relative mt-24 border-t border-hairline bg-surface">
-      <div className="flag-stripe absolute inset-x-0 top-0 h-1" aria-hidden />
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:px-10">
         <div className="space-y-5">
           <BrandLockup size={44} />

@@ -94,8 +94,14 @@ export default async function ReviewQueuePage() {
             {trainings.map((training) => (
               <li
                 key={training.id}
-                className="rounded-card border border-hairline bg-surface p-5 shadow-panel"
+                className="group relative rounded-card border border-hairline bg-surface p-5 shadow-panel transition-colors hover:border-primary/40 focus-within:border-primary/60"
               >
+                {/* The whole card opens the record; the words below are the affordance. */}
+                <Link
+                  href={`/trainings/${training.id}`}
+                  aria-label={`Open ${training.title} and decide`}
+                  className="absolute inset-0 z-10 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                />
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="warn">Waiting</Badge>
                   <h3 className="text-sm font-bold text-ink">{training.title}</h3>
@@ -105,12 +111,13 @@ export default async function ReviewQueuePage() {
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-ink-muted">Last edited {formatDateTime(training.submittedAt)}</p>
-                <Link
-                  href={`/trainings/${training.id}`}
-                  className="mt-3 inline-flex text-xs font-semibold text-primary hover:underline"
+                <p
+                  aria-hidden
+                  className="pointer-events-none mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary group-hover:underline"
                 >
                   Open it and decide
-                </Link>
+                  <span aria-hidden>→</span>
+                </p>
               </li>
             ))}
           </ul>

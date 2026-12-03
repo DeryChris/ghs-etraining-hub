@@ -406,7 +406,7 @@ export default async function TrainingDetailPage({
         </div>
       </section>
 
-      <div id="resources" className="scroll-mt-40 lg:max-w-4xl">
+      <div id="resources" className="scroll-mt-40">
         <TrainingResources
           trainingId={training.id}
           trainingTitle={training.title}
