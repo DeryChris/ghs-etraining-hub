@@ -56,8 +56,8 @@ export function TrainingResources({
           </h2>
           <p className="mt-1 max-w-[70ch] text-sm leading-relaxed text-ink-muted">
             {resources.length === 0
-              ? "Nothing attached yet. Slides, attendance sheets and reports can be added now or at any time."
-              : `${resources.length} file${resources.length === 1 ? "" : "s"} attached. They are shown at the top of this page as download chips; this panel is where files are added and withdrawn.`}
+              ? "No materials have been added to this training yet. Slides, attendance sheets and reports can be added now or at any time."
+              : `${resources.length} file${resources.length === 1 ? "" : "s"} attached. Opening one previews it and the download sits inside the preview.${canEdit ? " Files are added and withdrawn here." : " Only the facilitator who filed this training and its reviewers can change them."}`}
           </p>
         </div>
 

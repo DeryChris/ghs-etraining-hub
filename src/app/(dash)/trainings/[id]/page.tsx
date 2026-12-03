@@ -1,23 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, CalendarDays, MapPin, Users } from "lucide-react";
+import { ArrowLeft, FolderOpen } from "lucide-react";
 import type { TrainingFormValues } from "@/components/trainings/training-form";
 import { EditTrainingDialog } from "@/components/trainings/edit-training-dialog";
 import { ReviewPanel } from "@/components/trainings/review-panel";
 import { TrainingResources } from "@/components/trainings/resources-panel";
-import { TrainingCover } from "@/components/trainings/training-cover";
 import { ResourceChips } from "@/components/trainings/resource-chips";
 import { Discussion } from "@/components/trainings/discussion";
 import { TrainingRosterPanel } from "@/components/trainings/training-roster-panel";
+import { TrainingHero } from "@/components/trainings/training-hero";
+import { TrainingSnapshot } from "@/components/trainings/training-snapshot";
+import { SectionNav } from "@/components/trainings/section-nav";
 import { createMaterialSignedUrl, storageCeiling } from "@/lib/server/file-storage";
-import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { DataUnavailable } from "@/components/ui/data-unavailable";
-import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { TRAINING_STATUS_LABELS } from "@/lib/labels";
 import { can } from "@/lib/rbac/capabilities";
-import { archiveTrainingAction } from "@/lib/server/actions/trainings";
 import { mayReviewField, requireSession } from "@/lib/server/rbac";
 import { grantsCoverTraining, programmeGrantsFor, trimOptionsToGrants } from "@/lib/server/programme-scope";
 import { listGeography, listProgrammeFieldOptions } from "@/lib/server/taxonomy-queries";
@@ -201,50 +199,58 @@ export default async function TrainingDetailPage({
     notes: training.notes ?? "",
   };
 
+
+  /*
+   * Reading and managing are two experiences on one record. The hero is the
+   * reading half: what the training was, when and where, and whether it is live.
+   * Everything that changes it lives behind the actions menu or inside the
+   * section that owns it, and only appears for somebody allowed to use it.
+   */
+  const namedCount = roster.length;
+  const canEditRecord =
+    mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview);
+  const backHref = fromLibrary ? returnTo : "/trainings";
+  const backLabel = fromLibrary ? `Back to ${training.areaName ?? "the Library"}` : "Back to Trainings";
+
+  const details: { label: string; value: string }[] = [
+    { label: "Training date", value: dates },
+    { label: "Duration", value: training.durationText ?? "Not recorded" },
+    { label: "Facility", value: training.facilityName ?? training.venue ?? "Not recorded" },
+    { label: "Sub-district", value: training.subDistrictName ?? "Not recorded" },
+    { label: "District", value: training.districtName ?? "Not recorded" },
+    { label: "Region", value: training.regionName ?? "Not recorded" },
+    { label: "Programme Area", value: training.fieldName ?? "Not classified" },
+    { label: "Programme Field", value: training.areaName ?? "Not classified" },
+    { label: "Year", value: String(training.year) },
+    {
+      label: "Attendee count",
+      value: training.attendeeCount === null ? "Not recorded" : `${training.attendeeCount.toLocaleString("en-GB")} recorded`,
+    },
+    { label: "Named on the roster", value: `${namedCount}` },
+    { label: "Filed by", value: training.createdByName ?? "Not recorded" },
+    { label: "Filed on", value: formatDateTime(training.createdAt) },
+  ];
+
   return (
-    <div className="space-y-8">
-      <TrainingCover
-        trainingId={training.id}
-        title={training.title}
-        imageSrc={coverSrc}
-        canEdit={mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)}
-      />
-
-      <div className="space-y-4">
-        <PageHeader
-          title={training.title}
-          description={training.targetGroup ? `For ${training.targetGroup}.` : undefined}
-          actions={
-            <>
-              {mayManage && (
-                <EditTrainingDialog
-                  key={`${training.id}:${training.updatedAt.getTime()}`}
-                  fields={fields}
-                  geography={geography}
-                  initial={initial}
-                />
-              )}
-              <Link href={fromLibrary ? returnTo : "/trainings"} className={buttonClass({ variant: "ghost" })}>
-                {fromLibrary ? `Back to ${training.areaName ?? "the Library"}` : "Back to Trainings"}
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Breadcrumb" className="text-sm text-ink-muted">
+          <ol className="flex flex-wrap items-center gap-2">
+            <li>
+              <Link href="/trainings" className="hover:text-ink">
+                Trainings
               </Link>
-            </>
-          }
-        />
-
-        {training.notes ? (
-          <p className="max-w-[75ch] whitespace-pre-line text-base leading-relaxed text-ink-muted">{training.notes}</p>
-        ) : (
-          <p className="max-w-[75ch] text-base leading-relaxed text-ink-muted">
-            What this training covered, who ran it, and the material that went with it.
-          </p>
-        )}
-
-        <ResourceChips
-          trainingId={training.id}
-          trainingTitle={training.title}
-          resources={chips}
-          canEdit={mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)}
-        />
+            </li>
+            <li aria-hidden>/</li>
+            <li aria-current="page" className="max-w-[38ch] truncate text-ink">
+              {training.title}
+            </li>
+          </ol>
+        </nav>
+        <Link href={backHref} className={buttonClass({ variant: "ghost", size: "sm" })}>
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          {backLabel}
+        </Link>
       </div>
 
       {(notice || error) && (
@@ -258,114 +264,194 @@ export default async function TrainingDetailPage({
         </p>
       )}
 
-      <section
-        aria-label="Training summary"
-        className="grid gap-4 rounded-card border border-hairline bg-surface p-6 shadow-panel sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">When</p>
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-            <CalendarDays className="h-4 w-4 text-primary" aria-hidden />
-            {dates}
-          </p>
-          {training.durationText && <p className="text-xs text-ink-muted">{training.durationText}</p>}
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Where</p>
-          <p className="flex items-start gap-1.5 text-sm font-semibold text-ink">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-            {place || "Not recorded yet"}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Attendee count recorded</p>
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-            <Users className="h-4 w-4 text-primary" aria-hidden />
-            {training.status === "COMPLETED" && training.attendeeCount !== null
-              ? training.attendeeCount.toLocaleString("en-GB")
-              : "Not recorded"}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Register</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">{training.year}</Badge>
-            <Badge variant={training.status === "CANCELLED" ? "danger" : training.status === "PLANNED" ? "success" : "default"}>
-              {TRAINING_STATUS_LABELS[training.status]}
-            </Badge>
-          </div>
-          <p className="text-xs text-ink-muted">
-            Filed by {training.createdByName ?? "an administrator"} · {formatDateTime(training.createdAt)}
-          </p>
-        </div>
-      </section>
-
-      <ReviewPanel
+      <TrainingHero
         trainingId={training.id}
         title={training.title}
+        areaName={training.fieldName}
+        targetGroup={training.targetGroup}
+        dates={dates}
+        place={place}
+        status={training.status}
         reviewState={training.reviewState}
-        reviewNote={training.reviewNote}
-        reviewedByName={training.reviewedByName}
-        canReview={canReview}
-        correction={
+        coverSrc={coverSrc}
+        canEdit={canEditRecord}
+        canArchive={mayManage}
+        editDialog={
           mayManage ? (
             <EditTrainingDialog
-              key={`correction:${training.id}:${training.updatedAt.getTime()}`}
+              key={`${training.id}:${training.updatedAt.getTime()}`}
               fields={fields}
               geography={geography}
               initial={initial}
-              correction
             />
           ) : undefined
         }
       />
 
-      <TrainingResources
-        trainingId={training.id}
-        resources={training.resources}
-        ceiling={storageCeiling()}
-        canEdit={mayManage && (session.role === "SYSTEM_ADMIN" || training.createdById === session.sub || canReview)}
-      />
-
-      <TrainingRosterPanel
-        trainingId={training.id}
-        attendees={roster}
+      <TrainingSnapshot
+        durationText={training.durationText}
         attendeeCount={training.attendeeCount}
-        canEdit={canManageRoster}
+        namedCount={namedCount}
+        resourceCount={training.resources.length}
+        place={place}
+        year={training.year}
       />
 
-      <Discussion
-        trainingId={training.id}
-        comments={comments.map((comment) => ({
-          id: comment.id,
-          body: comment.body,
-          authorName: comment.authorName,
-          authorRole: comment.authorRole,
-          createdAtLabel: formatDateTime(comment.createdAt),
-          canDelete: comment.authorId === session.sub || session.role === "SYSTEM_ADMIN",
-        }))}
+      <SectionNav
+        items={[
+          { id: "overview", label: "Overview" },
+          { id: "resources", label: "Resources", count: training.resources.length },
+          { id: "attendance", label: "Attendance", count: namedCount },
+          { id: "discussion", label: "Discussion", count: comments.length },
+        ]}
       />
 
-      {mayManage ? (
-        <>
-          <section aria-labelledby="training-archive-heading" className="rounded-card border border-hairline bg-surface p-6 shadow-panel">
-            <h2 id="training-archive-heading" className="text-sm font-bold text-ink">
-              Withdraw this training
-            </h2>
-            <p className="mt-1 max-w-[70ch] text-sm leading-relaxed text-ink-muted">
-              Archiving takes it out of Trainings and off the filters. The row, its audit entries and any
-              attendance already recorded are kept — nothing is deleted.
-            </p>
-            <form action={archiveTrainingAction} className="mt-4">
-              <input type="hidden" name="trainingId" value={training.id} />
-              <button type="submit" className={buttonClass({ variant: "danger", size: "sm" })}>
-                <Archive className="h-4 w-4" aria-hidden />
-                Archive training
-              </button>
-            </form>
-          </section>
-        </>
-      ) : null}
+      <section id="overview" aria-labelledby="overview-heading" className="scroll-mt-40 space-y-5">
+        <h2 id="overview-heading" className="text-lg font-bold text-ink">
+          Overview
+        </h2>
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="space-y-5">
+            <section aria-labelledby="about-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6">
+              <h3 id="about-heading" className="text-sm font-bold uppercase tracking-[0.12em] text-ink-muted">
+                About this training
+              </h3>
+              <p className="mt-3 max-w-[75ch] whitespace-pre-line text-base leading-relaxed text-ink">
+                {training.notes ?? "No additional description has been provided for this training."}
+              </p>
+
+              <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Intended audience</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-ink">
+                    {training.targetGroup ?? "Not recorded"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Classification</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-ink">
+                    {training.fieldName ?? "Not classified"}
+                    {training.areaName && (
+                      <span className="font-normal text-ink-muted"> · {training.areaName}</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section aria-labelledby="details-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6">
+              <h3 id="details-heading" className="text-sm font-bold uppercase tracking-[0.12em] text-ink-muted">
+                Training information
+              </h3>
+              <dl className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                {details.map((row) => (
+                  <div key={row.label} className="flex items-baseline justify-between gap-4 border-b border-hairline/60 pb-2 last:border-0">
+                    <dt className="text-[13px] text-ink-muted">{row.label}</dt>
+                    <dd className="text-right text-[13px] font-semibold text-ink">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
+
+          <div className="space-y-5">
+            <section aria-labelledby="materials-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 id="materials-heading" className="flex items-center gap-2 text-sm font-bold text-ink">
+                  <FolderOpen className="h-4 w-4 text-primary" aria-hidden />
+                  Training materials
+                </h3>
+                <span className="text-xs font-semibold text-ink-muted">
+                  {training.resources.length === 0
+                    ? "none attached"
+                    : `${training.resources.length} file${training.resources.length === 1 ? "" : "s"}`}
+                </span>
+              </div>
+
+              {training.resources.length === 0 ? (
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  No materials have been added to this training yet.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                    The slides, attendance sheet and report that came with this training.
+                  </p>
+                  <div className="mt-3">
+                    <ResourceChips
+                      trainingId={training.id}
+                      trainingTitle={training.title}
+                      resources={chips.slice(0, 3)}
+                      canEdit={canEditRecord}
+                    />
+                  </div>
+                  {training.resources.length > 3 && (
+                    <a
+                      href="#resources"
+                      className="mt-3 inline-flex text-sm font-semibold text-primary hover:underline"
+                    >
+                      View all {training.resources.length} resources
+                    </a>
+                  )}
+                </>
+              )}
+            </section>
+
+            <ReviewPanel
+              trainingId={training.id}
+              title={training.title}
+              reviewState={training.reviewState}
+              reviewNote={training.reviewNote}
+              reviewedByName={training.reviewedByName}
+              canReview={canReview}
+              correction={
+                mayManage ? (
+                  <EditTrainingDialog
+                    key={`correction:${training.id}:${training.updatedAt.getTime()}`}
+                    fields={fields}
+                    geography={geography}
+                    initial={initial}
+                    correction
+                  />
+                ) : undefined
+              }
+            />
+          </div>
+        </div>
+      </section>
+
+      <div id="resources" className="scroll-mt-40">
+        <TrainingResources
+          trainingId={training.id}
+          resources={training.resources}
+          ceiling={storageCeiling()}
+          canEdit={canEditRecord}
+        />
+      </div>
+
+      <div id="attendance" className="scroll-mt-40">
+        <TrainingRosterPanel
+          trainingId={training.id}
+          attendees={roster}
+          attendeeCount={training.attendeeCount}
+          canEdit={canManageRoster}
+        />
+      </div>
+
+      <div id="discussion" className="scroll-mt-40">
+        <Discussion
+          trainingId={training.id}
+          comments={comments.map((comment) => ({
+            id: comment.id,
+            body: comment.body,
+            authorName: comment.authorName,
+            authorRole: comment.authorRole,
+            createdAtLabel: formatDateTime(comment.createdAt),
+            canDelete: comment.authorId === session.sub || session.role === "SYSTEM_ADMIN",
+          }))}
+        />
+      </div>
     </div>
   );
 }

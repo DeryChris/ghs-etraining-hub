@@ -226,6 +226,30 @@ once per answer via `readFeedback()` (`src/lib/action-feedback.ts`), which knows
 `{ ok: false, message: null }` is not a failure. Motion honours `prefers-reduced-motion` through the
 app-wide `MotionConfig`.
 
+### The training page is a workspace, not a record with forms under it
+
+`/trainings/[id]` opens on the training: a hero with the cover picture behind the
+title, the Programme Area above it, the audience, the dates and the place, and two
+chips that never merge — operational (*planned / held / cancelled*) and review
+(*pending / returned / approved*). Below it a five-tile snapshot (duration,
+attendees, resources, location, year) and a pinned tab bar that jumps to Overview,
+Resources, Attendance and Discussion. The tabs are anchors, so `#attendance` works
+without JavaScript; the highlight follows the last section whose top has passed
+under the bars.
+
+Reading and managing are two experiences. Everything that changes the record lives
+in the **More actions** menu — copy link, cover picture, archive — or inside the
+section that owns it, and only appears for somebody allowed to use it. The cover
+uploader used to be the first thing on the page, which made every record open on a
+management form; it is a dialog in that menu now.
+
+The snapshot pinned one defect worth naming: the old summary printed "Not
+recorded" for the head count whenever the training was not marked as held, while
+the roster panel printed the same column — two sections contradicting each other
+about one field. The count is shown whenever it exists, and the count and the named
+roster are never added up or substituted for one another. `training-snapshot.test.tsx`
+holds that line.
+
 ### Public pages: the Getting-started panel and the Complaint Hub
 
 * Sign-in uses a split card. The left, GHS-green panel answers the three questions a first-time
