@@ -14,7 +14,7 @@ import {
   trainingSessions,
   users,
 } from "@/db/schema";
-import { trainingComments } from "@/db/schema";
+import { auditLogs, trainingComments } from "@/db/schema";
 import type { TrainingStatus } from "@/lib/labels";
 import { yearRange } from "@/lib/training-dates";
 
@@ -441,6 +441,39 @@ export async function listTrainingComments(trainingId: string, limit = 200): Pro
     .innerJoin(users, eq(users.id, trainingComments.authorId))
     .where(eq(trainingComments.trainingId, trainingId))
     .orderBy(asc(trainingComments.createdAt))
+    .limit(limit);
+}
+
+/**
+ * What has happened to one training, newest first.
+ *
+ * Read from the append-only audit trail, never reconstructed from the row's
+ * timestamps: "when was this published" has one true answer and it is the moment
+ * the decision was recorded, not the moment the file was uploaded. A training
+ * whose history predates this deployment has a shorter list, and the panel says so
+ * rather than filling the gap with guesses.
+ */
+export interface TrainingActivityRow {
+  id: string;
+  action: string;
+  actorName: string | null;
+  createdAt: Date;
+  metadata: Record<string, unknown> | null;
+}
+
+export async function listTrainingActivity(trainingId: string, limit = 60): Promise<TrainingActivityRow[]> {
+  return db
+    .select({
+      id: auditLogs.id,
+      action: auditLogs.action,
+      actorName: users.fullName,
+      createdAt: auditLogs.createdAt,
+      metadata: auditLogs.metadata,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.userId))
+    .where(and(eq(auditLogs.entity, "training"), eq(auditLogs.entityId, trainingId)))
+    .orderBy(desc(auditLogs.createdAt))
     .limit(limit);
 }
 

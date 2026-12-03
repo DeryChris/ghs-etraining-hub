@@ -7,6 +7,7 @@ import { ReviewPanel } from "@/components/trainings/review-panel";
 import { TrainingResources } from "@/components/trainings/resources-panel";
 import { Discussion } from "@/components/trainings/discussion";
 import { TrainingRosterPanel } from "@/components/trainings/training-roster-panel";
+import { TrainingActivity } from "@/components/trainings/training-activity";
 import { TrainingHero } from "@/components/trainings/training-hero";
 import { TrainingSnapshot } from "@/components/trainings/training-snapshot";
 import { SectionNav } from "@/components/trainings/section-nav";
@@ -18,7 +19,7 @@ import { can } from "@/lib/rbac/capabilities";
 import { mayReviewField, requireSession } from "@/lib/server/rbac";
 import { grantsCoverTraining, programmeGrantsFor, trimOptionsToGrants } from "@/lib/server/programme-scope";
 import { listGeography, listProgrammeFieldOptions } from "@/lib/server/taxonomy-queries";
-import { getTraining, listTrainingComments } from "@/lib/server/training-queries";
+import { getTraining, listTrainingActivity, listTrainingComments } from "@/lib/server/training-queries";
 import { listTrainingRoster, type RosterEntry } from "@/lib/server/training-roster";
 import { canWorkOnTraining } from "@/lib/server/programme-scope";
 import { withinOr } from "@/lib/server/deadline";
@@ -115,6 +116,17 @@ export default async function TrainingDetailPage({
     );
   }
   const comments = loadedComments.data;
+
+  /*
+   * The history is supporting evidence like the roster: if the audit read fails the
+   * record still opens. The panel then says it has no entries, which is the honest
+   * reading of "I could not fetch them" only because the trail is append-only and
+   * empty means empty — so a failed read is reported rather than drawn as an empty
+   * timeline.
+   */
+  const loadedActivity = await withDeadline("trainings.activity", () => listTrainingActivity(training.id));
+  const activity = loadedActivity.ok ? loadedActivity.data : [];
+  const activityFailed = !loadedActivity.ok;
 
   /*
    * The attendance roster is supporting evidence, not the training: if it cannot
@@ -290,6 +302,7 @@ export default async function TrainingDetailPage({
           { id: "overview", label: "Overview" },
           { id: "resources", label: "Resources", count: training.resources.length },
           { id: "attendance", label: "Attendance", count: namedCount },
+          { id: "activity", label: "Activity" },
           { id: "discussion", label: "Discussion", count: comments.length },
         ]}
       />
@@ -384,6 +397,10 @@ export default async function TrainingDetailPage({
           attendeeCount={training.attendeeCount}
           canEdit={canManageRoster}
         />
+      </div>
+
+      <div id="activity" className="scroll-mt-40">
+        <TrainingActivity entries={activity} unavailable={activityFailed} />
       </div>
 
       <div id="discussion" className="scroll-mt-40">
