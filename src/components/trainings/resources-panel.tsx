@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { FileText, Loader2, Paperclip, Trash2, UploadCloud } from "lucide-react";
+import { Download, FileText, Loader2, Paperclip, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FileDrop } from "@/components/ui/file-drop";
 import { inputClass, labelClass } from "@/components/ui/input";
+import { ResourceTile } from "@/components/trainings/resource-viewer";
 import { MIME_ALLOWLIST } from "@/lib/ghs-constants";
 import { formatBytes, formatDate } from "@/lib/format";
 import {
@@ -27,17 +28,29 @@ export interface ResourceRow {
 const ACCEPT = MIME_ALLOWLIST.join(",");
 
 /**
- * The files that belong to one training: slides, the attendance sheet, the
- * report. Optional at creation and after it — the browser uploads straight to
- * storage with a presigned URL, so a 250 MB recording behaves like a 1 MB memo.
+ * One card for training materials: it lists them, opens them and is where they
+ * are added and withdrawn.
+ *
+ * The page used to show the same files twice — a preview strip inside the
+ * overview and a management list further down — so a reader who wanted a file had
+ * to work out which of the two was the real one, and an editor had to scroll from
+ * one to the other to fix a wrong upload. They are one section now, and the tab
+ * bar leads here.
+ *
+ * Every file opens in the reading overlay (`resource-viewer.tsx`) rather than
+ * downloading on a click: the download is a button inside that overlay. Opening
+ * is also how a wrong file is discovered, so Replace lives there too. Withdrawing
+ * is the only destructive action out here, and it asks first.
  */
 export function TrainingResources({
   trainingId,
+  trainingTitle,
   resources,
   canEdit,
   ceiling,
 }: {
   trainingId: string;
+  trainingTitle: string;
   resources: ResourceRow[];
   canEdit: boolean;
   /** What this deployment can actually accept, so the hint is not a guess. */
@@ -45,19 +58,27 @@ export function TrainingResources({
 }) {
   return (
     <section
-      aria-labelledby="resources-heading"
-      className="rounded-card border border-hairline bg-surface p-6 shadow-panel"
+      id="resources-heading"
+      aria-labelledby="resources-heading-title"
+      className="rounded-card border border-hairline bg-surface p-5 shadow-panel sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="resources-heading" className="flex items-center gap-2 text-sm font-bold text-ink">
+          <h2 id="resources-heading-title" className="flex items-center gap-2 text-base font-bold text-ink">
             <Paperclip className="h-4 w-4 text-primary" aria-hidden />
-            Resources
+            Training materials
           </h2>
-          <p className="mt-1 max-w-[70ch] text-sm leading-relaxed text-ink-muted">
-            {resources.length === 0
-              ? "No materials have been added to this training yet. Slides, attendance sheets and reports can be added now or at any time."
-              : `${resources.length} file${resources.length === 1 ? "" : "s"} attached. Opening one previews it and the download sits inside the preview.${canEdit ? " Files are added and withdrawn here." : " Only the facilitator who filed this training and its reviewers can change them."}`}
+          <p className="mt-1 max-w-[75ch] text-sm leading-relaxed text-ink-muted">
+            Browse and access the documents and materials associated with this training.
+            {resources.length > 0 && (
+              <>
+                {" "}
+                Opening one previews it; the download sits inside the preview.
+              </>
+            )}
+            {canEdit
+              ? " Files are added and withdrawn here."
+              : " Only the facilitator who filed this training and its reviewers can change them."}
           </p>
         </div>
 
@@ -69,7 +90,7 @@ export function TrainingResources({
             trigger={({ open }) => (
               <Button type="button" size="sm" variant="secondary" onClick={open}>
                 <UploadCloud className="h-4 w-4" aria-hidden />
-                Add file
+                Add resource
               </Button>
             )}
           >
@@ -78,42 +99,84 @@ export function TrainingResources({
         )}
       </div>
 
-      {resources.length > 0 && (
-        <ul className="mt-5 divide-y divide-hairline">
+      {resources.length === 0 ? (
+        <div className="mt-5 flex items-start gap-3 rounded-control border border-dashed border-hairline bg-surface-2/40 px-4 py-5">
+          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
+          <div>
+            <p className="text-sm font-semibold text-ink">No materials have been added to this training yet.</p>
+            <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">
+              {canEdit
+                ? "The deck, the attendance sheet and the report belong here, and can be added now or at any time."
+                : "The facilitator who filed this training can attach the slides, attendance sheet and report."}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {resources.map((resource) => (
-            <li key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <FileText className="h-4 w-4" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">{resource.title}</p>
-                  <p className="text-xs text-ink-muted">
-                    {[resource.sizeBytes !== null ? formatBytes(resource.sizeBytes) : null, resource.uploadedByName, formatDate(resource.createdAt)]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
+            <li key={resource.id} className="flex min-w-0 flex-col gap-1.5">
+              <ResourceTile
+                trainingId={trainingId}
+                trainingTitle={trainingTitle}
+                resource={resource}
+                layout="tile"
+                canEdit={canEdit}
+              />
+              <div className="flex items-center justify-between gap-2 px-1">
+                <p className="min-w-0 truncate text-xs text-ink-muted">
+                  {[resource.uploadedByName, formatDate(resource.createdAt)].filter(Boolean).join(" · ")}
+                </p>
+                {canEdit && <WithdrawDialog trainingId={trainingId} resource={resource} />}
               </div>
-
-              {canEdit && (
-                <form action={removeTrainingResourceAction}>
-                  <input type="hidden" name="trainingId" value={trainingId} />
-                  <input type="hidden" name="resourceId" value={resource.id} />
-                  <button
-                    type="submit"
-                    aria-label={`Remove ${resource.title}`}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                  </button>
-                </form>
-              )}
             </li>
           ))}
         </ul>
       )}
+
+      {resources.length > 0 && (
+        <p className="mt-4 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+          <Download className="h-3.5 w-3.5" aria-hidden />
+          {resources.length} file{resources.length === 1 ? "" : "s"} attached. Members of staff who can read this
+          training can read them.
+        </p>
+      )}
     </section>
+  );
+}
+
+/** Withdrawing a file asks first, and says exactly what goes and what stays. */
+function WithdrawDialog({ trainingId, resource }: { trainingId: string; resource: ResourceRow }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="shrink-0 rounded-control px-1.5 py-0.5 text-xs font-semibold text-ink-muted underline-offset-2 hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        Withdraw
+      </button>
+
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        size="sm"
+        title="Withdraw this file?"
+        description={`“${resource.title}” is removed from this training and the stored copy is deleted. The training record, its audit entries and the attendance stay.`}
+      >
+        <form action={removeTrainingResourceAction} className="flex flex-wrap justify-end gap-2">
+          <input type="hidden" name="trainingId" value={trainingId} />
+          <input type="hidden" name="resourceId" value={resource.id} />
+          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+            Keep it
+          </Button>
+          <Button type="submit" variant="danger">
+            Withdraw file
+          </Button>
+        </form>
+      </Dialog>
+    </>
   );
 }
 
@@ -128,7 +191,7 @@ function UploadForm({
 }) {
   const [state, formAction, pending] = useActionState<TrainingActionState, FormData>(
     finaliseTrainingResourceAction,
-    { ok: true, message: null },
+    { ok: false, message: null },
   );
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
@@ -201,7 +264,7 @@ function UploadForm({
     <form onSubmit={submit} className="space-y-4">
       <div>
         <label htmlFor="resource-title" className={labelClass}>
-          What is it? (optional)
+          What is it? <span className="normal-case tracking-normal text-ink-muted">(optional)</span>
         </label>
         <input
           id="resource-title"
@@ -210,6 +273,7 @@ function UploadForm({
           placeholder="e.g. Slide deck, attendance sheet"
           className={inputClass}
         />
+        <p className="mt-1 text-xs text-ink-muted">Left empty, the file name is used.</p>
       </div>
 
       <FileDrop
@@ -233,7 +297,11 @@ function UploadForm({
       )}
 
       <Button type="submit" className="w-full" disabled={pending || phase === "uploading"} aria-busy={phase === "uploading"}>
-        {phase === "uploading" || pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <UploadCloud className="h-4 w-4" aria-hidden />}
+        {phase === "uploading" || pending ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <UploadCloud className="h-4 w-4" aria-hidden />
+        )}
         {phase === "uploading" ? "Uploading…" : pending ? "Saving…" : "Attach file"}
       </Button>
     </form>

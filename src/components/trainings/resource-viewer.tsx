@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  AlignLeft,
   Download,
   ExternalLink,
-  File as FileIcon,
+  FileCode,
   FileSpreadsheet,
   FileText,
+  FileType,
   Flag,
   Image as ImageIcon,
   Loader2,
@@ -34,16 +36,21 @@ export interface ViewableResource {
   sizeBytes: number | null;
 }
 
+/**
+ * One glyph per format, because "a file" is not the question a reader asks.
+ * A deck, a spreadsheet and a PDF are opened with different intentions and the
+ * icon is the only cue on a card.
+ */
 const ICON_BY_KIND: Record<PreviewKind, LucideIcon> = {
   pdf: FileText,
-  docx: FileText,
+  docx: FileType,
   pptx: Presentation,
   xlsx: FileSpreadsheet,
   image: ImageIcon,
   video: PlayCircle,
   audio: Music,
-  text: FileText,
-  none: FileIcon,
+  text: AlignLeft,
+  none: FileCode,
 };
 
 const ACCEPT = MIME_ALLOWLIST.join(",");
