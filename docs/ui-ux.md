@@ -286,6 +286,27 @@ screen. They are open by default — folding is the reader's choice — and the 
 states what is inside ("12 named on the roster · 15 counted at the session") so a
 closed section can be judged without opening it.
 
+### Cards: one surface, one target, and the other actions named
+
+A card or tile that leads somewhere is **one** target, not a heading with a small
+link under it. The destination is an overlay that covers the card (`absolute
+inset-0`, above the content), the words inside are the affordance and are marked
+`aria-hidden` + `pointer-events-none` so a screen reader hears one link named after
+the card rather than the same word twice.
+
+A card may carry more than one action, and then the others have to be **visible**
+rather than discovered: the training's material cards show a download button and,
+for an editor, withdraw — each a labelled control above the overlay
+(`relative z-20`, name in `aria-label` and `title`). The rule that follows from the
+spec's ban on controls that pretend: if something on the card looks pressable it
+must do its own thing, and if the card opens something the whole face must work.
+
+**The flag strip is gone for good.** The thin red/gold/green bar
+(`.flag-stripe`) used to sit on the training hero, the site footer and the
+Complaint Hub hero. It is removed from the stylesheet, not merely unused: no
+page may reintroduce a tricolour band. Colour is carried by the brand tokens on
+real elements — the header, buttons, chips — not by decoration that says nothing.
+
 ### Public pages: the Getting-started panel and the Complaint Hub
 
 * Sign-in uses a split card. The left, GHS-green panel answers the three questions a first-time

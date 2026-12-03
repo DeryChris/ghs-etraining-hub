@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Download, FileText, Loader2, Paperclip, UploadCloud } from "lucide-react";
+import { FileText, Loader2, Paperclip, UploadCloud, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FileDrop } from "@/components/ui/file-drop";
 import { inputClass, labelClass } from "@/components/ui/input";
-import { ResourceTile } from "@/components/trainings/resource-viewer";
+import { CardAction, ResourceTile } from "@/components/trainings/resource-viewer";
 import { MIME_ALLOWLIST } from "@/lib/ghs-constants";
 import { formatBytes, formatDate } from "@/lib/format";
 import {
@@ -112,32 +112,27 @@ export function TrainingResources({
           </div>
         </div>
       ) : (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {resources.map((resource) => (
-            <li key={resource.id} className="flex min-w-0 flex-col gap-1.5">
+            <li key={resource.id} className="min-w-0">
               <ResourceTile
                 trainingId={trainingId}
                 trainingTitle={trainingTitle}
                 resource={resource}
-                layout="tile"
+                layout="card"
                 canEdit={canEdit}
+                meta={[resource.uploadedByName, formatDate(resource.createdAt)].filter(Boolean).join(" · ")}
+                actions={canEdit ? <WithdrawDialog trainingId={trainingId} resource={resource} /> : undefined}
               />
-              <div className="flex items-center justify-between gap-2 px-1">
-                <p className="min-w-0 truncate text-xs text-ink-muted">
-                  {[resource.uploadedByName, formatDate(resource.createdAt)].filter(Boolean).join(" · ")}
-                </p>
-                {canEdit && <WithdrawDialog trainingId={trainingId} resource={resource} />}
-              </div>
             </li>
           ))}
         </ul>
       )}
 
       {resources.length > 0 && (
-        <p className="mt-4 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-          <Download className="h-3.5 w-3.5" aria-hidden />
+        <p className="mt-4 text-xs text-ink-muted">
           {resources.length} file{resources.length === 1 ? "" : "s"} attached. Members of staff who can read this
-          training can read them.
+          training can read them. A card opens its file; the download sits on the card.
         </p>
       )}
     </section>
@@ -150,13 +145,9 @@ function WithdrawDialog({ trainingId, resource }: { trainingId: string; resource
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="shrink-0 rounded-control px-1.5 py-0.5 text-xs font-semibold text-ink-muted underline-offset-2 hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        Withdraw
-      </button>
+      <CardAction label={`Withdraw ${resource.title}`} tone="danger" onClick={() => setOpen(true)}>
+        <UserMinus className="h-4 w-4" aria-hidden />
+      </CardAction>
 
       <Dialog
         open={open}

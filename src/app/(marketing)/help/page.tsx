@@ -49,7 +49,6 @@ function ComplaintHubHero() {
   return (
     <section aria-labelledby="complaint-hub-title" className="px-4 pt-4 sm:px-6 sm:pt-6 lg:px-10">
       <div className="mx-auto max-w-7xl">
-        <div className="flag-stripe h-1.5 rounded-t-[var(--radius-hero)]" aria-hidden="true" />
         <div className="relative isolate overflow-hidden rounded-b-[var(--radius-hero)] bg-ghs-green text-white shadow-lift">
           <div
             aria-hidden="true"
@@ -207,7 +206,12 @@ function AdditionalSupport() {
           </Link>
         </div>
 
-        <div className="flex items-start gap-3 rounded-card border border-hairline bg-surface-2/60 p-5 sm:p-6">
+        <div className="group relative flex items-start gap-3 rounded-card border border-hairline bg-surface-2/60 p-5 transition-colors hover:border-primary/40 focus-within:border-primary/60 sm:p-6">
+          <Link
+            href="/privacy"
+            aria-label="Read the Privacy Notice"
+            className="absolute inset-0 z-10 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          />
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ghs-gold/35 text-ghs-green">
             <ShieldCheck className="h-5 w-5" aria-hidden />
           </span>
@@ -217,13 +221,10 @@ function AdditionalSupport() {
               Complaints involving personal data are handled under the Privacy Notice, which explains what information is
               retained and for how long.
             </p>
-            <Link
-              href="/privacy"
-              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
+            <p className="pointer-events-none mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary group-hover:underline" aria-hidden>
               Read the Privacy Notice
               <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
+            </p>
           </div>
         </div>
       </div>

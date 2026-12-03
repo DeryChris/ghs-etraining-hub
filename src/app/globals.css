@@ -441,9 +441,6 @@
     mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black 10%, transparent 78%);
     -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black 10%, transparent 78%);
   }
-  .flag-stripe {
-    background: linear-gradient(90deg, #cf2027 0 33.33%, #fcd116 33.33% 66.66%, #006b3f 66.66% 100%);
-  }
   .glass {
     /* Keep floating surfaces mostly opaque so text stays legible over busy content. */
     background: color-mix(in oklab, var(--surface) 86%, transparent);

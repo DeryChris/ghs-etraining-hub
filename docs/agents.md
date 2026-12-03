@@ -411,6 +411,12 @@ session): remind on session start, run typecheck + lint on stop, and block commi
 
 ## 13. Anti‑patterns that will get a change reverted
 
+* **The tricolour flag strip** (`.flag-stripe`, a red/gold/green band) anywhere in the product.
+  Removed at the owner's request; do not reintroduce it as decoration, in a hero, a footer or an email.
+* **A card whose only live area is a small link** inside it. A card with one destination is one target
+  (`absolute inset-0` overlay, affordance text `aria-hidden` + `pointer-events-none`); extra actions on
+  a card sit above the overlay (`relative z-20`) and carry a name in `aria-label` and `title`.
+
 * Client component importing `@/db`, `drizzle-orm`, or anything from `src/lib/server/**`.
 * `useEffect` + `fetch('/api/...')` where a Server Component or Server Action would do.
 * Inline `role ===` checks, or a nav item rendered without a capability check.

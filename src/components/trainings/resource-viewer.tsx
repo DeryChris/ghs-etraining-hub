@@ -78,16 +78,26 @@ export function ResourceTile({
   resource,
   layout = "tile",
   canEdit = false,
+  actions,
+  meta,
   onReplaced,
 }: {
   trainingId: string;
   /** The training's name, so a complaint filed from here already names it. */
   trainingTitle?: string;
   resource: ViewableResource;
-  /** `tile` for grids and the library panel, `chip` for a row of attachments. */
-  layout?: "tile" | "chip";
+  /**
+   * `card` is the whole-card form used on the training page: the file, a
+   * download button on the card and a slot for whatever the surrounding panel
+   * can do (withdraw). `tile` is the older compact row, `chip` a short inline one.
+   */
+  layout?: "card" | "tile" | "chip";
   /** Only an editor may swap the bytes; a reader only reads. */
   canEdit?: boolean;
+  /** Extra controls the owning panel supplies, drawn beside Download. */
+  actions?: React.ReactNode;
+  /** Who attached it and when, printed at the foot of a `card`. */
+  meta?: string | null;
   onReplaced?: () => void;
 }) {
   const [replacing, setReplacing] = useState(false);
@@ -102,6 +112,63 @@ export function ResourceTile({
   const title = resource.title.trim().length > 0 ? resource.title : "Attachment";
 
   function renderTrigger(open: () => void) {
+    if (layout === "card") {
+      /*
+       * The whole card opens the file, and the download sits on the card rather
+       * than only inside the preview: somebody who has been sent a deck by name
+       * wants to save it without opening it first. Both are on the surface, so
+       * neither is hidden behind a click.
+       *
+       * The overlay button is painted above the content (z-10) because a heading
+       * and a paragraph inside a card otherwise swallow the click, and the only
+       * live region would be the padding around them. Controls that do something
+       * else sit above the overlay (z-20) and are labelled.
+       */
+      return (
+        <article className="group relative flex h-full flex-col gap-3 rounded-card border border-hairline bg-surface p-4 shadow-panel transition-colors focus-within:border-primary/60 hover:border-primary/40">
+          <button
+            type="button"
+            onClick={open}
+            aria-label={`Open ${title}`}
+            className="absolute inset-0 z-10 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          />
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
+              <Icon className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 block text-sm font-semibold leading-snug text-ink group-hover:text-primary">
+                {title}
+              </span>
+              <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                {formatMimeType(resource.mimeType)}
+                {resource.sizeBytes !== null ? ` · ${formatBytes(resource.sizeBytes)}` : ""}
+              </span>
+            </span>
+            <ExternalLink
+              className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-muted/70 group-hover:text-primary"
+              aria-hidden
+            />
+          </div>
+
+          <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+            <p className="min-w-0 truncate text-[11px] text-ink-muted">{meta ?? "\u00a0"}</p>
+            <div className="relative z-20 flex shrink-0 items-center gap-1">
+              <a
+                href={downloadHref}
+                aria-label={`Download ${title}`}
+                title="Download"
+                className="grid h-9 w-9 place-items-center rounded-control text-ink-muted transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <Download className="h-4 w-4" aria-hidden />
+              </a>
+              {actions}
+            </div>
+          </div>
+        </article>
+      );
+    }
+
     return layout === "chip" ? (
       <button
         type="button"
@@ -213,6 +280,46 @@ export function ResourceTile({
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * A control that lives on a card whose whole face is a button.
+ *
+ * It sits above the overlay (`relative z-20`) and is always a labelled button —
+ * an icon with a name in its `aria-label` and its tooltip — so an action on a
+ * clickable card is visible rather than discovered by hovering.
+ */
+export function CardAction({
+  label,
+  onClick,
+  href,
+  children,
+  tone = "quiet",
+}: {
+  label: string;
+  onClick?: () => void;
+  href?: string;
+  children: React.ReactNode;
+  tone?: "quiet" | "danger";
+}) {
+  const className = `grid h-9 w-9 place-items-center rounded-control transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+    tone === "danger"
+      ? "text-ink-muted hover:bg-danger/10 hover:text-danger"
+      : "text-ink-muted hover:bg-primary/10 hover:text-primary"
+  }`;
+
+  if (href) {
+    return (
+      <a href={href} aria-label={label} title={label} className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={className}>
+      {children}
+    </button>
   );
 }
 

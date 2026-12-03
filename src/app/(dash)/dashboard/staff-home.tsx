@@ -114,7 +114,17 @@ export async function StaffHome({ session }: { session: Session }) {
               {announcements.map((notice) => {
                 const link = safeAppLink(notice.linkUrl);
                 return (
-                  <li key={notice.id} className="surface-card p-4">
+                  <li
+                    key={notice.id}
+                    className="surface-card group relative p-4 transition-colors focus-within:border-primary/50 hover:border-primary/40"
+                  >
+                    {link && (
+                      <Link
+                        href={link}
+                        aria-label={`Open: ${notice.title}`}
+                        className="absolute inset-0 z-10 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      />
+                    )}
                     <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                       {!notice.isRead && <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />}
                       {!notice.isRead && <span className="sr-only">Unread:</span>}
@@ -123,12 +133,9 @@ export async function StaffHome({ session }: { session: Session }) {
                     <p className="mt-1.5 font-semibold leading-snug text-ink">{notice.title}</p>
                     <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-muted">{notice.body}</p>
                     {link && (
-                      <Link
-                        href={link}
-                        className="mt-3 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline"
-                      >
+                      <span aria-hidden className="pointer-events-none mt-3 inline-flex text-sm font-semibold text-primary group-hover:underline">
                         Open
-                      </Link>
+                      </span>
                     )}
                   </li>
                 );

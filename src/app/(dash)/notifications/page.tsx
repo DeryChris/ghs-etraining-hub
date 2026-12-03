@@ -45,7 +45,17 @@ export default async function NotificationsPage() {
             const link = safeAppLink(item.linkUrl);
             const showPriority = (PRIORITY_LEVELS as readonly string[]).includes(item.priority) && item.priority !== "LOW" && item.priority !== "MEDIUM";
             return (
-              <li key={item.id} className={`flex gap-4 p-5 ${item.isRead ? "" : "bg-primary/5"}`}>
+              <li
+                key={item.id}
+                className={`relative flex gap-4 p-5 transition-colors focus-within:bg-surface-2/60 hover:bg-surface-2/60 ${item.isRead ? "" : "bg-primary/5"}`}
+              >
+                {link && (
+                  <Link
+                    href={link}
+                    aria-label={`Open: ${item.title}`}
+                    className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                  />
+                )}
                 <span className="mt-1 shrink-0">
                   <Bell className={`h-4 w-4 ${item.isRead ? "text-ink-muted" : "text-primary"}`} aria-hidden />
                 </span>
@@ -61,9 +71,9 @@ export default async function NotificationsPage() {
                     <span>From {item.senderName ?? "GHS-UWRHD Training Library"}</span>
                     <time dateTime={item.publishedAt.toISOString()}>{formatDateTime(item.publishedAt)}</time>
                     {link && (
-                      <Link href={link} className="font-semibold text-primary underline-offset-4 hover:underline">
+                      <span aria-hidden className="pointer-events-none font-semibold text-primary">
                         Open
-                      </Link>
+                      </span>
                     )}
                   </div>
                 </div>
