@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { describeParsedStaffIds, parseStaffIdList, ROSTER_PASTE_LIMIT } from "./roster-import";
+import {
+  describeParsedStaffIds,
+  parseStaffIdList,
+  previewStaffIdImport,
+  ROSTER_PASTE_LIMIT,
+} from "./roster-import";
 
 describe("parseStaffIdList", () => {
   it("takes a spreadsheet column whichever way it was pasted", () => {
@@ -42,5 +47,27 @@ describe("parseStaffIdList", () => {
   it("says nothing when the paste was clean", () => {
     expect(describeParsedStaffIds(parseStaffIdList("100234\n100235"))).toBeNull();
     expect(describeParsedStaffIds(parseStaffIdList("100234\n100234") )).toContain("1 repeated");
+  });
+});
+
+describe("previewStaffIdImport", () => {
+  it("separates what would be added from what is already recorded", () => {
+    const preview = previewStaffIdImport(parseStaffIdList("100234\n100235\n100236"), ["100234", "100999"]);
+    expect(preview.fresh).toEqual(["100235", "100236"]);
+    expect(preview.alreadyOnRoster).toEqual(["100234"]);
+  });
+
+  it("matches employee numbers regardless of case and reports what it dropped", () => {
+    const preview = previewStaffIdImport(parseStaffIdList("100/234\nAma Mensah\n100/234"), ["100/234"]);
+    expect(preview.fresh).toEqual([]);
+    expect(preview.alreadyOnRoster).toEqual(["100/234"]);
+    expect(preview.rejected).toEqual(["Ama", "Mensah"]);
+    expect(preview.duplicates).toBe(1);
+  });
+
+  it("adds everybody when the roster is empty", () => {
+    const preview = previewStaffIdImport(parseStaffIdList("100234,100235"), []);
+    expect(preview.fresh).toEqual(["100234", "100235"]);
+    expect(preview.alreadyOnRoster).toEqual([]);
   });
 });
