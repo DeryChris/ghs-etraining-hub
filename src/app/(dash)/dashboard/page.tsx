@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AreaChart } from "@/components/charts/area-chart";
 import { ChartCard, EmptyChart } from "@/components/charts/chart-card";
+import { LiveRefresh } from "@/components/layout/live-refresh";
 import { DonutChart } from "@/components/charts/donut-chart";
 import { KpiCard, KpiGrid } from "@/components/charts/kpi-card";
 import { RankBars } from "@/components/charts/rank-bars";
@@ -289,6 +290,13 @@ export default async function DashboardPage({
             Detailed insights <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+
+        {/*
+          * The figures are computed per request, but the page is a snapshot once it
+          * is open. This keeps it true while it is being read, and states how old
+          * the numbers are so a stale reading cannot pass for a current one.
+          */}
+        <LiveRefresh label="service statistics" seconds={30} status />
 
         {(insights || traffic || trainingCounts || reviewer) ? (
           <KpiGrid className={reviewer ? "xl:grid-cols-5" : undefined}>

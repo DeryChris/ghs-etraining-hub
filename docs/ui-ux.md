@@ -286,6 +286,27 @@ screen. They are open by default — folding is the reader's choice — and the 
 states what is inside ("12 named on the roster · 15 counted at the session") so a
 closed section can be judged without opening it.
 
+### Statistics are live, and say how live
+
+Every surface that shows counts — the dashboard's "Library at a Glance" strip, the
+Insights page, the review queue, the trainings list — re-reads the server while it
+is open: every 30 seconds on the statistics pages, on window focus, and when the
+tab comes back into view. The refresh runs inside a transition, so the page stays
+usable while the figures arrive.
+
+Two rules make that honest rather than merely busy:
+
+1. **It only refreshes while the tab is visible.** A dashboard left open on a wall
+   display behind an empty chair costs nothing.
+2. **The statistics pages state their own age** — *"Live figures · refreshed 40 s
+   ago"* with a **Refresh now** button. A number that cannot be trusted to be
+   current must at least be able to be seen as old.
+
+The figures themselves are computed per request (`force-dynamic` on the signed-in
+shell); there is no cached copy of a count to go stale. The one deliberate
+exception is the public marketing numbers, cached for five minutes because they
+are read by anonymous visitors and change by the day, not by the second.
+
 ### Cards: one surface, one target, and the other actions named
 
 A card or tile that leads somewhere is **one** target, not a heading with a small
