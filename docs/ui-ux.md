@@ -333,6 +333,38 @@ added together, and none of them is reading, completion or learning. A district
 filter narrows training figures only, because a file has no place; the page says
 so instead of quietly applying it to everything.
 
+### Charts: one library, and the rules that survive it
+
+The analytics charts are **Recharts**, and only Recharts. One library, one
+animation rhythm, one tooltip. Apache ECharts was considered for the heatmap and
+not installed: the heatmap is a real `<table>` with coloured cells, which is
+lighter, keyboard-navigable, readable by a screen reader and does not add 300 KB
+to a metered connection. No second charting library ships.
+
+Motion, all of it 400–900 ms and all of it optional:
+
+* lines **draw** when they first arrive on screen (an `IntersectionObserver`
+  defers the mount, so a chart three screens down does not animate to nobody);
+* KPI figures **count up** from the previous figure, so a period change reads as a
+  movement between two real numbers;
+* bars grow and donut arcs sweep on the same 760 ms rhythm;
+* every one of these is off under `prefers-reduced-motion: reduce` — the chart
+  renders its final state directly, with no fade, no sweep and no count.
+
+What the library does not change:
+
+1. **A chart is not the only copy of its data.** Every chart sits in a
+   `ChartFrame` with a "The numbers" table, and the ranked charts carry a
+   visually-hidden list of their own figures.
+2. **No stacked mix of incomparable measures.** Held/planned/cancelled are three
+   lines because they are three outcomes; opens and downloads are two lines
+   because they are two actions; a donut is always one measure in one unit.
+3. **Colour identifies, length measures.** A measure keeps one colour across the
+   page; no hue is used as a value scale — except the heatmap, which shades cells
+   that each carry their own printed figure.
+4. **Every chart states its period** in a chip, so a screenshot of one card is
+   still unambiguous.
+
 ### Cards: one surface, one target, and the other actions named
 
 A card or tile that leads somewhere is **one** target, not a heading with a small

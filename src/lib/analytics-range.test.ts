@@ -57,6 +57,18 @@ describe("resolveAnalyticsRange", () => {
     expect(resolve({ preset: "custom", from: "2026-10-01", to: "2027-01-01" }).to).toBe(TODAY);
   });
 
+  it("lets a chosen preset override the custom dates still in the URL", () => {
+    const range = resolve({ preset: "30d", from: "2025-01-01", to: "2025-03-01" });
+    expect(range.preset).toBe("30d");
+    expect(range.from).toBe("2026-10-19");
+    expect(range.days).toBe(30);
+
+    // ...but dates with no preset are still a custom range, from old links.
+    const linked = resolve({ from: "2026-02-01", to: "2026-03-01" });
+    expect(linked.preset).toBe("custom");
+    expect(linked.from).toBe("2026-02-01");
+  });
+
   it("ignores junk instead of crashing on it", () => {
     const range = resolve({ preset: "since-forever", compare: "sideways" });
     expect(range.preset).toBe("12m");

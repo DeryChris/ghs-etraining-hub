@@ -12,12 +12,24 @@ document records what the application actually implements today.
 
 `/insights?section=overview|training|attendance|library&range=…&compare=…&area=…&field=…&district=…&from=…&to=…`
 
+The page opens as a **command centre**: a row of five KPI cards with sparklines and
+comparison chips, a large multi-line activity chart, a donut of where the opens
+came from, ranked bars for Programme Areas and districts, a district × period
+heatmap, and a short panel of data-derived observations. Charts come first; the
+figures behind each one are a disclosure underneath (`The numbers`).
+
 | Section | Answers |
 |---|---|
 | Overview | What happened in the period, what needs attention, and where it happened. |
 | Training | Record status over time, filing backlog, and how complete the records are. |
 | Attendance | Three separate measures of reach, and how often each is recorded. |
 | Library | Opens, downloads, who opened them, and what is published. |
+
+Charts are Recharts, wrapped in `ChartFrame`; the heatmap is a `<table>` with a
+five-step colour scale. Animations (line draw, bar growth, donut sweep, KPI
+count-up) run when a chart arrives on screen and are disabled under
+`prefers-reduced-motion`. See `docs/ui-ux.md` → "Charts: one library, and the
+rules that survive it".
 
 Period presets: 7 days, 30 days, 90 days, 6 months, 12 months, this year, last
 year, or an explicit custom range. Comparison: previous equal-length period, the
@@ -81,14 +93,21 @@ Named here rather than implied by a control that does nothing:
 5. **Geographic map.** No map is drawn. District and facility boundaries in the
    data are administrative names, not polygons; a map drawn on approximations
    would be a claim about geography that the data cannot support. The ranked
-   tables are the honest form, and they always exist.
-6. **Programme & geographic coverage section** and **heatmap / funnel charts** —
-   phase work, not this change.
+   bars and the heatmap are the honest forms, and they always exist.
+6. **Funnel and forecast charts.** A funnel needs a sequence of stages the system
+   actually records; it records opens, downloads and rosters, not a course
+   pathway. A forecast would need a model nobody has agreed to.
+7. **Programme & geographic coverage section** — phase work, not this change.
 
 ## Phases
 
-The expansion was specified in six phases. This change delivers the foundation:
-the sectioned shell, the period/comparison engine, the definitions, the CSV
-export, and four working sections over data that already exists. The remaining
-phases add the review and adoption sections, drill-downs, and the coverage
-visualisations — each one contingent on the data gaps listed above.
+The expansion was specified in six phases. Two changes are in:
+
+1. **The foundation** — the sectioned shell, the period/comparison engine, the
+   definitions, the CSV export, and four sections over data that already exists.
+2. **The visual layer** — the command-centre layout, Recharts charts with
+   viewport-triggered animation and reduced-motion support, the compact toolbar,
+   the heatmap, and the insights panel.
+
+The remaining phases add the review and adoption sections and drill-downs — each
+contingent on the data gaps listed above.

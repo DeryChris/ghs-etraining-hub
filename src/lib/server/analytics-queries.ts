@@ -85,9 +85,20 @@ export interface SeriesPoint {
 export interface OverviewAnalytics {
   current: PeriodFigures;
   previous: PeriodFigures | null;
-  series: { points: SeriesPoint[]; held: number[]; planned: number[]; cancelled: number[] };
+  series: {
+    points: SeriesPoint[];
+    records: number[];
+    held: number[];
+    planned: number[];
+    cancelled: number[];
+    attendees: number[];
+  };
   traffic: { points: SeriesPoint[]; opens: number[]; downloads: number[] };
   districts: { id: string; label: string; value: number }[];
+  districtAttendance: { label: string; value: number }[];
+  areas: { label: string; value: number }[];
+  areaOpens: { label: string; value: number }[];
+  heatmap: { columns: string[]; rows: { label: string; values: number[] }[] };
   fields: { id: string; label: string; parent: string; value: number }[];
   published: number;
   publishedWithoutOpens: number;
@@ -251,6 +262,77 @@ export async function getOverviewAnalytics(
     bucketedSeries(viewer, range, filters),
   ]);
 
+  /*
+   * The two ranked comparisons and the heatmap behind them. Areas are read at the
+   * *parent* level (`programme_fields`) because that is the Programme Area the
+   * reader recognises; the heatmap is the same training count cut a second way, by
+   * district and bucket, so a busy month in one district is visible as a cell
+   * rather than inferred from two separate charts.
+   */
+  const heatBucket =
+    range.granularity === "week"
+      ? sql<string>`to_char(date_trunc('week', ${trainingSessions.organisedOn}::timestamp), 'YYYY-MM-DD')`
+      : sql<string>`to_char(date_trunc('month', ${trainingSessions.organisedOn}::timestamp), 'YYYY-MM')`;
+
+  const [districtAttendance, areaRows, areaOpenRows, heatRows] = await Promise.all([
+    db
+      .select({
+        label: districts.name,
+        value: sql<number>`coalesce(sum(${trainingSessions.attendeeCount}), 0)::int`,
+      })
+      .from(trainingSessions)
+      .innerJoin(districts, eq(districts.id, trainingSessions.districtId))
+      .where(and(trainingWhere(viewer, currentRange, filters), eq(trainingSessions.status, "COMPLETED")))
+      .groupBy(districts.name)
+      .orderBy(sql`coalesce(sum(${trainingSessions.attendeeCount}), 0) desc`)
+      .limit(6),
+    db
+      .select({ label: programmeFields.name, value: sql<number>`count(*)::int` })
+      .from(trainingSessions)
+      .innerJoin(programmeFields, eq(programmeFields.id, trainingSessions.programmeFieldId))
+      .where(trainingWhere(viewer, currentRange, filters))
+      .groupBy(programmeFields.name)
+      .orderBy(sql`count(*) desc`)
+      .limit(6),
+    db
+      .select({ label: programmeFields.name, value: sql<number>`count(*)::int` })
+      .from(materialViews)
+      .innerJoin(materials, eq(materials.id, materialViews.materialId))
+      .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+      .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
+      .where(
+        and(
+          materialScope(viewer, filters),
+          gte(materialViews.viewedOn, range.from),
+          lte(materialViews.viewedOn, range.to),
+        ),
+      )
+      .groupBy(programmeFields.name)
+      .orderBy(sql`count(*) desc`)
+      .limit(6),
+    db
+      .select({ district: districts.name, bucket: heatBucket, n: sql<number>`count(*)::int` })
+      .from(trainingSessions)
+      .innerJoin(districts, eq(districts.id, trainingSessions.districtId))
+      .where(trainingWhere(viewer, currentRange, filters))
+      .groupBy(districts.name, heatBucket),
+  ]);
+
+  const heatTotals = new Map<string, number>();
+  for (const row of heatRows) heatTotals.set(row.district, (heatTotals.get(row.district) ?? 0) + row.n);
+  const heatDistricts = [...heatTotals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([label]) => label);
+  const heatLookup = new Map(heatRows.map((row) => [`${row.district}|${row.bucket}`, row.n]));
+  const heatmap = {
+    columns: series.trainings.points.map((point) => point.label),
+    rows: heatDistricts.map((label) => ({
+      label,
+      values: series.trainings.points.map((point) => heatLookup.get(`${label}|${point.key}`) ?? 0),
+    })),
+  };
+
   const [libraryRows, unopenedRows, activityRows] = await Promise.all([
     db
       .select({
@@ -344,6 +426,10 @@ export async function getOverviewAnalytics(
     series: series.trainings,
     traffic: series.traffic,
     districts: districtRows,
+    districtAttendance,
+    areas: areaRows,
+    areaOpens: areaOpenRows,
+    heatmap,
     fields: fieldRows,
     published: libraryRow?.published ?? 0,
     publishedWithoutOpens: unopened?.n ?? 0,
@@ -373,9 +459,11 @@ async function bucketedSeries(viewer: AnalyticsViewer, range: AnalyticsRange, fi
     db
       .select({
         bucket: trainingBucket,
+        records: sql<number>`count(*)::int`,
         held: sql<number>`count(*) filter (where ${trainingSessions.status} = 'COMPLETED')::int`,
         planned: sql<number>`count(*) filter (where ${trainingSessions.status} = 'PLANNED')::int`,
         cancelled: sql<number>`count(*) filter (where ${trainingSessions.status} = 'CANCELLED')::int`,
+        attendees: sql<number>`coalesce(sum(${trainingSessions.attendeeCount}) filter (where ${trainingSessions.status} = 'COMPLETED'), 0)::int`,
       })
       .from(trainingSessions)
       .where(trainingWhere(viewer, range, filters))
@@ -413,6 +501,8 @@ async function bucketedSeries(viewer: AnalyticsViewer, range: AnalyticsRange, fi
   return {
     trainings: {
       points,
+      records: points.map((point) => byBucket.get(point.key)?.records ?? 0),
+      attendees: points.map((point) => byBucket.get(point.key)?.attendees ?? 0),
       held: points.map((point) => byBucket.get(point.key)?.held ?? 0),
       planned: points.map((point) => byBucket.get(point.key)?.planned ?? 0),
       cancelled: points.map((point) => byBucket.get(point.key)?.cancelled ?? 0),
