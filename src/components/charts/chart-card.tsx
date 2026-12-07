@@ -3,12 +3,15 @@ import { Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /*
- * Charts are hand-built SVG on the server. No charting library ships to the
- * browser: the whole insights page stays a document, which is the only thing
- * that works on a metered phone in Wa East. Each chart also renders its numbers
- * as text — inside a <details> for sighted users who want the figures, and in a
- * visually-hidden table for assistive technology — because a picture of a number
- * is not a number.
+ * The lightweight chart frame: hand-built SVG, no client JavaScript.
+ *
+ * The interactive analytics charts on Insights use Recharts (see
+ * `components/charts/recharts/` and docs/ui-ux.md "Charts: one library, and the
+ * rules that survive"). This frame stays because a static bar or line that needs
+ * no tooltip, no animation and no measurement is cheaper as SVG on the server —
+ * and because every chart, animated or not, still renders its numbers as text:
+ * inside a <details> for sighted readers, and in a visually-hidden table for
+ * assistive technology. A picture of a number is not a number.
  */
 
 export interface Series {

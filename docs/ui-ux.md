@@ -307,6 +307,70 @@ shell); there is no cached copy of a count to go stale. The one deliberate
 exception is the public marketing numbers, cached for five minutes because they
 are read by anonymous visitors and change by the day, not by the second.
 
+### Insights: a period, a comparison, and sections
+
+Insights answers questions about a **window**, so the window is chosen before any
+figure is read. The bar at the top states it in words — *"1 Dec 2025 – 17 Nov
+2026 (352 days), compared with the period immediately before"* — because "12
+months" is a different four hundred days depending on which morning you open it.
+
+* **Period and comparison are links.** Choosing one is a navigation, so the URL
+  carries it, the back button works, and a link pasted into a message shows the
+  same figures to the next person.
+* **Scope and exact dates are one GET form.** Programme Area, Programme Field,
+  district and custom dates submit together; a native form is the filter that
+  still works when the script has not loaded. The Programme Field list is grouped
+  by its parent Programme Area, so the hierarchy is in the control.
+* **Sections are links, not client-side tabs.** Overview, Training, Attendance and
+  Library each have their own URL. A tab strip that keeps four sections mounted
+  would download charts nobody is looking at.
+* **Every section ends with its definitions**, folded away, saying what each
+  measure counts and — more importantly — what it does not.
+* **Two ranks of figures.** A primary row of five KPI cards — big number,
+  sparkline, comparison chip, and a definition on the label — then a row of
+  smaller tiles that each carry the denominator their figure belongs to
+  ("12 of 34 active Fields", "78% of held records carry a count"). A tile draws
+  its share bar only when the figure really is a subset of the denominator;
+  otherwise the context line stands alone.
+
+The rule the section headings exist to enforce: **opens, downloads, reported
+attendee counts and named rosters are four different things.** They are never
+added together, and none of them is reading, completion or learning. A district
+filter narrows training figures only, because a file has no place; the page says
+so instead of quietly applying it to everything.
+
+### Charts: one library, and the rules that survive it
+
+The analytics charts are **Recharts**, and only Recharts. One library, one
+animation rhythm, one tooltip. Apache ECharts was considered for the heatmap and
+not installed: the heatmap is a real `<table>` with coloured cells, which is
+lighter, keyboard-navigable, readable by a screen reader and does not add 300 KB
+to a metered connection. No second charting library ships.
+
+Motion, all of it 400–900 ms and all of it optional:
+
+* lines **draw** when they first arrive on screen (an `IntersectionObserver`
+  defers the mount, so a chart three screens down does not animate to nobody);
+* KPI figures **count up** from the previous figure, so a period change reads as a
+  movement between two real numbers;
+* bars grow and donut arcs sweep on the same 760 ms rhythm;
+* every one of these is off under `prefers-reduced-motion: reduce` — the chart
+  renders its final state directly, with no fade, no sweep and no count.
+
+What the library does not change:
+
+1. **A chart is not the only copy of its data.** Every chart sits in a
+   `ChartFrame` with a "The numbers" table, and the ranked charts carry a
+   visually-hidden list of their own figures.
+2. **No stacked mix of incomparable measures.** Held/planned/cancelled are three
+   lines because they are three outcomes; opens and downloads are two lines
+   because they are two actions; a donut is always one measure in one unit.
+3. **Colour identifies, length measures.** A measure keeps one colour across the
+   page; no hue is used as a value scale — except the heatmap, which shades cells
+   that each carry their own printed figure.
+4. **Every chart states its period** in a chip, so a screenshot of one card is
+   still unambiguous.
+
 ### Cards: one surface, one target, and the other actions named
 
 A card or tile that leads somewhere is **one** target, not a heading with a small
