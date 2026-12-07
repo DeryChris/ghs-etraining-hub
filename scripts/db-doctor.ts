@@ -176,7 +176,7 @@ async function checkDatabase(
 
     const missing = await sql<{ name: string }[]>`
       select t.name
-      from unnest(${sql.array(TABLES)}) as t(name)
+      from unnest(${TABLES}::text[]) as t(name)
       where to_regclass('public.' || t.name) is null
       order by t.name
     `;
