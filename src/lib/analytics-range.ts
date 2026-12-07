@@ -134,7 +134,13 @@ export function resolveAnalyticsRange(input: {
     (RANGE_PRESETS as readonly string[]).includes(input.preset ?? "") ? (input.preset as RangePreset) : DEFAULT_PRESET;
   let boundary: RangeBoundary;
 
-  if (input.preset === "custom" || (isKey(input.from) && isKey(input.to))) {
+  /*
+   * A preset wins over stray dates. The toolbar keeps the current from/to in the
+   * URL when the range is already custom, so choosing "Last 30 days" arrives with
+   * both a preset and two dates — and the dates are the ones that must be ignored.
+   */
+  const presetKnown = (RANGE_PRESETS as readonly string[]).includes(input.preset ?? "");
+  if (input.preset === "custom" || (!presetKnown && isKey(input.from) && isKey(input.to))) {
     preset = "custom";
     let from = isKey(input.from) ? input.from : addDays(today, -364);
     let to = isKey(input.to) ? input.to : today;

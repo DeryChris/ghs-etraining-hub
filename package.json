@@ -5,7 +5,7 @@
   "engines": {
     "node": "22.x"
   },
-  "description": "GHS-UWRHD Training Library \u2014 institutional training materials for the Upper West Region, reviewed, versioned and audited.",
+  "description": "GHS-UWRHD Training Library — institutional training materials for the Upper West Region, reviewed, versioned and audited.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -57,6 +57,7 @@
     "postgres": "^3.4.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
     "server-only": "^0.0.1",
     "tailwind-merge": "^2.5.0",
     "zod": "^4.6.7"

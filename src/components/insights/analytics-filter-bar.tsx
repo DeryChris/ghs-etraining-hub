@@ -1,39 +1,33 @@
 import Link from "next/link";
-import { CalendarRange, Filter, RotateCcw } from "lucide-react";
+import { ChevronDown, Filter, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { AnalyticsRange, CompareMode, RangePreset } from "@/lib/analytics-range";
 import type { FilterOptions } from "@/lib/server/analytics-queries";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * The one place the reporting period and scope are chosen.
+ * The reporting controls, as one compact toolbar.
  *
- * Everything below this bar answers to it, so it has to be unmistakable what is
- * currently applied: the period is written out in words, not just "12 months",
- * because a rolling window ending today has a different start date every day and
- * two people reading the same screen on different mornings must not compare two
- * different windows thinking they are the same one.
+ * Four dropdowns and one button. The period, the comparison, the Programme Area
+ * and the district are the only scope decisions the page has, so they sit in one
+ * row at the top rather than in a panel of prose — the charts are the page, and
+ * everything above them is a control on the charts.
  *
- * Two kinds of control, deliberately:
+ * The exact-date range and the Programme Field live behind **Advanced**, because
+ * they are the two choices somebody makes deliberately and rarely, and putting
+ * them in the row would cost the common case its width on a phone.
  *
- *  - **Period and comparison are links.** Choosing one is a navigation, so it is a
- *    URL, it can be bookmarked, shared, and back-buttoned, and it works with no
- *    JavaScript at all.
- *  - **Scope and custom dates are a GET form.** Programme Area, Programme Field,
- *    district and exact dates are applied together, and a native form submit is
- *    the one filter widget that still works on a slow connection with a script
- *    that has not loaded.
- *
- * The Programme Field list is grouped by its parent Programme Area: the hierarchy
- * is in the control, not in a footnote.
+ * Both forms are ordinary GET submissions. There is no client state to get out of
+ * step with the URL, no spinner to invent, and the page still filters if the
+ * JavaScript bundle has not arrived.
  */
 
 const PRESET_LABELS: Record<RangePreset, string> = {
-  "7d": "7 days",
-  "30d": "30 days",
-  "90d": "90 days",
-  "6m": "6 months",
-  "12m": "12 months",
+  "7d": "Last 7 days",
+  "30d": "Last 30 days",
+  "90d": "Last 90 days",
+  "6m": "Last 6 months",
+  "12m": "Last 12 months",
   ytd: "This year",
   "prev-year": "Last year",
 };
@@ -78,24 +72,27 @@ export function analyticsHref(
   return `/insights?${params.toString()}`;
 }
 
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "true" : undefined}
-      className={cn(
-        "inline-flex min-h-9 items-center rounded-control border px-3 py-1.5 text-xs font-semibold transition-colors duration-fast",
-        active
-          ? "border-primary/30 bg-primary/10 text-ink"
-          : "border-hairline bg-surface text-ink-muted hover:border-primary/30 hover:text-ink",
-      )}
-    >
-      {children}
-    </Link>
+/** Shared select styling: one control look, one arrow, everywhere in the toolbar. */
+function selectClass() {
+  return cn(
+    "mt-1 block w-full appearance-none rounded-control border border-hairline bg-surface py-2 pl-3 pr-8 text-sm font-semibold normal-case tracking-normal text-ink",
+    "transition-colors duration-fast hover:border-primary/30 focus-visible:border-primary/50",
   );
 }
 
-export function AnalyticsFilterBar({
+function Labelled({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={cn("block min-w-0 text-[11px] font-semibold uppercase tracking-[0.11em] text-ink-muted", className)}>
+      {label}
+      <span className="relative mt-1 block">
+        {children}
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" aria-hidden />
+      </span>
+    </label>
+  );
+}
+
+export function AnalyticsToolbar({
   section,
   range,
   filters,
@@ -116,83 +113,48 @@ export function AnalyticsFilterBar({
   }
 
   const activeCount = [filters.areaId, filters.fieldId, filters.districtId].filter(Boolean).length;
+  const custom = range.preset === "custom";
 
   return (
     <section
       aria-labelledby="analytics-period"
-      className={cn("rounded-card border border-hairline bg-surface p-5 shadow-panel", className)}
+      className={cn("rounded-card border border-hairline bg-surface p-4 shadow-panel sm:p-5", className)}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="analytics-period" className="flex items-center gap-2 text-sm font-bold text-ink">
-            <CalendarRange className="h-4 w-4 text-primary" aria-hidden />
-            Reporting period
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-            <span className="font-semibold text-ink">
-              {formatDate(range.from)} – {formatDate(range.to)}
-            </span>{" "}
-            ({range.days.toLocaleString("en-GB")} {range.days === 1 ? "day" : "days"})
-            {range.comparison ? (
-              <>
-                {" "}
-                compared with the{" "}
-                {range.compare === "previous-year" ? "same period last year" : "period immediately before"},{" "}
-                {formatDate(range.comparison.from)} – {formatDate(range.comparison.to)}.
-              </>
-            ) : (
-              <> with no comparison shown.</>
-            )}
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-          <Filter className="h-3.5 w-3.5" aria-hidden />
-          {activeCount === 0 ? "Whole service in your scope" : `${activeCount} filter${activeCount === 1 ? "" : "s"} applied`}
-        </span>
-      </div>
+      <h2 id="analytics-period" className="sr-only">
+        Reporting period and scope
+      </h2>
 
-      <div className="mt-4 space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Period</p>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(PRESET_LABELS) as RangePreset[]).map((preset) => (
-            <Chip
-              key={preset}
-              href={analyticsHref(section, range, filters, { preset })}
-              active={range.preset === preset}
-            >
-              {PRESET_LABELS[preset]}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Compare with</p>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(COMPARE_LABELS) as CompareMode[]).map((mode) => (
-            <Chip
-              key={mode}
-              href={analyticsHref(section, range, filters, { compare: mode })}
-              active={range.compare === mode}
-            >
-              {COMPARE_LABELS[mode]}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <form method="get" action="/insights" className="mt-5 grid gap-3 border-t border-hairline/60 pt-4 sm:grid-cols-2 xl:grid-cols-4">
+      <form method="get" action="/insights" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end">
         <input type="hidden" name="section" value={section} />
-        <input type="hidden" name="range" value="custom" />
-        <input type="hidden" name="compare" value={range.compare} />
+        {filters.fieldId && <input type="hidden" name="field" value={filters.fieldId} />}
+        {custom && <input type="hidden" name="from" value={range.from} />}
+        {custom && <input type="hidden" name="to" value={range.to} />}
 
-        <label className="block text-xs font-semibold text-ink-muted">
-          Programme Area
-          <select
-            name="area"
-            defaultValue={filters.areaId ?? ""}
-            className="mt-1 block w-full rounded-control border border-hairline bg-surface px-3 py-2 text-sm font-normal text-ink"
-          >
+        <Labelled label="Reporting period">
+          <select name="range" defaultValue={range.preset} className={selectClass()}>
+            {(Object.keys(PRESET_LABELS) as RangePreset[]).map((preset) => (
+              <option key={preset} value={preset}>
+                {PRESET_LABELS[preset]}
+              </option>
+            ))}
+            <option value="custom">
+              Custom · {formatDate(range.from)} – {formatDate(range.to)}
+            </option>
+          </select>
+        </Labelled>
+
+        <Labelled label="Compare with">
+          <select name="compare" defaultValue={range.compare} className={selectClass()}>
+            {(Object.keys(COMPARE_LABELS) as CompareMode[]).map((mode) => (
+              <option key={mode} value={mode}>
+                {COMPARE_LABELS[mode]}
+              </option>
+            ))}
+          </select>
+        </Labelled>
+
+        <Labelled label="Programme Area">
+          <select name="area" defaultValue={filters.areaId ?? ""} className={selectClass()}>
             <option value="">All Programme Areas</option>
             {options.areas.map((area) => (
               <option key={area.id} value={area.id}>
@@ -200,39 +162,10 @@ export function AnalyticsFilterBar({
               </option>
             ))}
           </select>
-        </label>
+        </Labelled>
 
-        <label className="block text-xs font-semibold text-ink-muted">
-          Programme Field
-          <select
-            name="field"
-            defaultValue={filters.fieldId ?? ""}
-            className="mt-1 block w-full rounded-control border border-hairline bg-surface px-3 py-2 text-sm font-normal text-ink"
-          >
-            <option value="">All Programme Fields</option>
-            {options.areas.map((area) => {
-              const fields = fieldsByParent.get(area.id) ?? [];
-              if (fields.length === 0) return null;
-              return (
-                <optgroup key={area.id} label={area.name}>
-                  {fields.map((field) => (
-                    <option key={field.id} value={field.id}>
-                      {field.name}
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
-          </select>
-        </label>
-
-        <label className="block text-xs font-semibold text-ink-muted">
-          District
-          <select
-            name="district"
-            defaultValue={filters.districtId ?? ""}
-            className="mt-1 block w-full rounded-control border border-hairline bg-surface px-3 py-2 text-sm font-normal text-ink"
-          >
+        <Labelled label="District">
+          <select name="district" defaultValue={filters.districtId ?? ""} className={selectClass()}>
             <option value="">All districts</option>
             {options.districts.map((district) => (
               <option key={district.id} value={district.id}>
@@ -240,10 +173,89 @@ export function AnalyticsFilterBar({
               </option>
             ))}
           </select>
-        </label>
+        </Labelled>
 
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block text-xs font-semibold text-ink-muted">
+        <div className="flex items-end gap-2">
+          <button
+            type="submit"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-control bg-primary px-5 text-sm font-bold text-white transition-colors duration-fast hover:bg-primary/90 xl:w-auto"
+          >
+            Apply filters
+          </button>
+        </div>
+      </form>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-hairline/60 pt-3">
+        <p className="text-xs leading-relaxed text-ink-muted">
+          <span className="font-semibold text-ink">
+            {formatDate(range.from)} – {formatDate(range.to)}
+          </span>{" "}
+          ({range.days.toLocaleString("en-GB")} {range.days === 1 ? "day" : "days"})
+          {range.comparison ? (
+            <>
+              {" · compared with "}
+              {range.compare === "previous-year" ? "the same period last year" : "the period before"}
+              {", "}
+              {formatDate(range.comparison.from)} – {formatDate(range.comparison.to)}
+            </>
+          ) : (
+            <> · no comparison shown</>
+          )}
+        </p>
+
+        {activeCount > 0 && (
+          <Link
+            href={analyticsHref(section, range, { areaId: null, fieldId: null, districtId: null })}
+            className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-2.5 py-1 text-[11px] font-semibold text-ink-muted transition-colors duration-fast hover:text-ink"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden />
+            Clear {activeCount} filter{activeCount === 1 ? "" : "s"}
+          </Link>
+        )}
+
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted">
+          <Filter className="h-3 w-3" aria-hidden />
+          {activeCount === 0 ? "Whole scope" : `${activeCount} applied`}
+        </span>
+      </div>
+
+      <details className="mt-3 border-t border-hairline/60 pt-3">
+        <summary className="flex w-fit cursor-pointer items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+          Advanced: Programme Field and exact dates
+        </summary>
+
+        <form
+          method="get"
+          action="/insights"
+          className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))_auto] xl:items-end"
+        >
+          <input type="hidden" name="section" value={section} />
+          <input type="hidden" name="compare" value={range.compare} />
+          <input type="hidden" name="range" value="custom" />
+          {filters.areaId && <input type="hidden" name="area" value={filters.areaId} />}
+          {filters.districtId && <input type="hidden" name="district" value={filters.districtId} />}
+
+          <Labelled label="Programme Field">
+            <select name="field" defaultValue={filters.fieldId ?? ""} className={selectClass()}>
+              <option value="">All Programme Fields</option>
+              {options.areas.map((area) => {
+                const fields = fieldsByParent.get(area.id) ?? [];
+                if (fields.length === 0) return null;
+                return (
+                  <optgroup key={area.id} label={area.name}>
+                    {fields.map((field) => (
+                      <option key={field.id} value={field.id}>
+                        {field.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+          </Labelled>
+
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.11em] text-ink-muted">
             From
             <input
               type="date"
@@ -253,7 +265,7 @@ export function AnalyticsFilterBar({
               className="mt-1 block w-full rounded-control border border-hairline bg-surface px-2 py-2 text-sm font-normal text-ink"
             />
           </label>
-          <label className="block text-xs font-semibold text-ink-muted">
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.11em] text-ink-muted">
             To
             <input
               type="date"
@@ -263,30 +275,20 @@ export function AnalyticsFilterBar({
               className="mt-1 block w-full rounded-control border border-hairline bg-surface px-2 py-2 text-sm font-normal text-ink"
             />
           </label>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-4">
           <button
             type="submit"
-            className="inline-flex min-h-9 items-center rounded-control border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-ink transition-colors duration-fast hover:border-primary/50"
+            className="inline-flex min-h-10 items-center justify-center rounded-control border border-primary/30 bg-primary/10 px-4 text-sm font-bold text-ink transition-colors duration-fast hover:border-primary/50"
           >
-            Apply filters
+            Apply dates
           </button>
-          {activeCount > 0 && (
-            <Link
-              href={analyticsHref(section, range, { areaId: null, fieldId: null, districtId: null })}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-hairline px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors duration-fast hover:text-ink"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-              Clear scope filters
-            </Link>
-          )}
-          <span className="text-xs text-ink-muted">
-            Reading activity is filed by Training Material, not by place, so a district filter narrows training figures
-            only.
-          </span>
-        </div>
-      </form>
+        </form>
+
+        <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+          Reading activity is filed by Training Material, not by place, so a district filter narrows training figures
+          only.
+        </p>
+      </details>
     </section>
   );
 }
