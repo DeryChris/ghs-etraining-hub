@@ -307,6 +307,32 @@ shell); there is no cached copy of a count to go stale. The one deliberate
 exception is the public marketing numbers, cached for five minutes because they
 are read by anonymous visitors and change by the day, not by the second.
 
+### Insights: a period, a comparison, and sections
+
+Insights answers questions about a **window**, so the window is chosen before any
+figure is read. The bar at the top states it in words — *"1 Dec 2025 – 17 Nov
+2026 (352 days), compared with the period immediately before"* — because "12
+months" is a different four hundred days depending on which morning you open it.
+
+* **Period and comparison are links.** Choosing one is a navigation, so the URL
+  carries it, the back button works, and a link pasted into a message shows the
+  same figures to the next person.
+* **Scope and exact dates are one GET form.** Programme Area, Programme Field,
+  district and custom dates submit together; a native form is the filter that
+  still works when the script has not loaded. The Programme Field list is grouped
+  by its parent Programme Area, so the hierarchy is in the control.
+* **Sections are links, not client-side tabs.** Overview, Training, Attendance and
+  Library each have their own URL. A tab strip that keeps four sections mounted
+  would download charts nobody is looking at.
+* **Every section ends with its definitions**, folded away, saying what each
+  measure counts and — more importantly — what it does not.
+
+The rule the section headings exist to enforce: **opens, downloads, reported
+attendee counts and named rosters are four different things.** They are never
+added together, and none of them is reading, completion or learning. A district
+filter narrows training figures only, because a file has no place; the page says
+so instead of quietly applying it to everything.
+
 ### Cards: one surface, one target, and the other actions named
 
 A card or tile that leads somewhere is **one** target, not a heading with a small

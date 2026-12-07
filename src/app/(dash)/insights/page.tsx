@@ -1,117 +1,182 @@
 import Link from "next/link";
-import { AlertTriangle, ClipboardCheck, Download, Eye, TrendingUp } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarCheck,
+  ClipboardCheck,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  Gauge,
+  MapPin,
+  TrendingUp,
+  Users,
+} from "lucide-react";
 import { AreaChart } from "@/components/charts/area-chart";
 import { BarChart } from "@/components/charts/bar-chart";
 import { ChartCard, EmptyChart, chartColor } from "@/components/charts/chart-card";
-import { KpiCard, KpiGrid } from "@/components/charts/kpi-card";
 import { DonutChart } from "@/components/charts/donut-chart";
+import { KpiCard, KpiGrid } from "@/components/charts/kpi-card";
 import { RankBars } from "@/components/charts/rank-bars";
-import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
+import { AnalyticsFilterBar, analyticsHref, type FilterState } from "@/components/insights/analytics-filter-bar";
+import { LiveRefresh } from "@/components/layout/live-refresh";
+import { MetricDefinitions } from "@/components/insights/metric-definitions";
+import { SectionNav, isInsightsSection, type InsightsSection } from "@/components/insights/section-nav";
+import { DataUnavailable } from "@/components/ui/data-unavailable";
 import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@/components/ui/button";
+import { deriveFindings } from "@/lib/analytics-findings";
+import { resolveAnalyticsRange, type AnalyticsRange } from "@/lib/analytics-range";
+import { dateKeyInTimeZone } from "@/lib/dates";
+import { formatDate } from "@/lib/format";
 import { MATERIAL_TYPE_COLORS, MATERIAL_TYPE_LABELS } from "@/lib/labels";
 import { periodDelta, periodDeltaLabel } from "@/lib/period-delta";
 import {
-  getInsights,
-  getProgrammeTraffic,
-  getTrainingCounts,
-  getTrainingSeries,
-  getTrafficSeries,
-  getTypeMix,
-  getUploadSeries,
-} from "@/lib/server/insights-queries";
-
-import { LiveRefresh } from "@/components/layout/live-refresh";
-import { DataUnavailable } from "@/components/ui/data-unavailable";
-import { countReviewQueue } from "@/lib/server/authoring-queries";
+  getAnalyticsFilterOptions,
+  getAttendanceAnalytics,
+  getFieldReads,
+  getOverviewAnalytics,
+  getTrainingPerformance,
+  type AnalyticsViewer,
+} from "@/lib/server/analytics-queries";
+import { getInsights, getTypeMix } from "@/lib/server/insights-queries";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
+import { programmeGrantsFor } from "@/lib/server/programme-scope";
 import { requireRole } from "@/lib/server/rbac";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Insights" };
 
-export default async function InsightsPage() {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function uuidOrNull(value: string | undefined): string | null {
+  return value && UUID.test(value) ? value : null;
+}
+
+function number(value: number | null | undefined): string {
+  return value === null || value === undefined ? "—" : value.toLocaleString("en-GB");
+}
+
+/** A comparison chip's change, or `null` when there is nothing honest to compare with. */
+function change(current: number, previous: number | null | undefined) {
+  if (previous === null || previous === undefined) return { delta: null, deltaLabel: null };
+  return { delta: periodDelta(current, previous), deltaLabel: periodDeltaLabel(current, previous) };
+}
+
+export default async function InsightsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await requireRole(["SYSTEM_ADMIN", "FACILITATOR"]);
-  const admin = session.role === "SYSTEM_ADMIN";
-  // The review queue is a sign-off duty: administrators and unit heads only.
-  const reviewer = admin || session.unitHead === true;
+  const params = await searchParams;
+  const single = (key: string): string | undefined => {
+    const value = params[key];
+    return typeof value === "string" ? value : undefined;
+  };
+
+  const section: InsightsSection = isInsightsSection(single("section")) ? (single("section") as InsightsSection) : "overview";
+  const range = resolveAnalyticsRange({
+    preset: single("range"),
+    from: single("from"),
+    to: single("to"),
+    compare: single("compare"),
+    today: dateKeyInTimeZone(),
+  });
+  const filters: FilterState = {
+    areaId: uuidOrNull(single("area")),
+    fieldId: uuidOrNull(single("field")),
+    districtId: uuidOrNull(single("district")),
+  };
 
   /*
-   * Two classes of figure, loaded differently.
-   *
-   * The headline numbers are the page: without them there is nothing to show, so
-   * they get the deadline and the retry card. The five charts underneath are
-   * supporting detail — a slow chart under a cold Neon connection must not blank
-   * a page whose totals did arrive, so each one falls back to an empty series and
-   * the page says so quietly instead of failing.
+   * Scope comes from the database, on every request, exactly as `/trainings` reads
+   * it. A facilitator's figures are their programmes' figures because the SQL says
+   * so — not because the page remembered to hide a card.
    */
-  const essential = await withDeadline("insights", () =>
-    mapLimit([() => getInsights(session), () => getTrainingCounts(session)]),
-  );
-  if (!essential.ok) {
+  const grants = session.role === "FACILITATOR" ? await programmeGrantsFor(session.sub) : undefined;
+  const viewer: AnalyticsViewer = {
+    id: session.id,
+    role: session.role,
+    region: session.region,
+    directorate: session.directorate,
+    grade: session.grade,
+    districtId: session.districtId,
+    unitHead: session.unitHead,
+    grants,
+  };
+
+  const admin = session.role === "SYSTEM_ADMIN";
+  const reviewer = admin || session.unitHead === true;
+
+  const optionsResult = await withDeadline("insights.options", () => getAnalyticsFilterOptions());
+  const options = optionsResult.ok
+    ? optionsResult.data
+    : { areas: [], fields: [], districts: [] };
+
+  /*
+   * The section's figures get the deadline and the honest failure card: a section
+   * of charts without its numbers is not a page, it is wallpaper. The filter
+   * options above are decoration — if they fail, the page still reports figures
+   * for the whole scope and says the filter list is missing.
+   */
+  const data = await withDeadline(`insights.${section}`, async () => {
+    switch (section) {
+      case "training": {
+        const [overview, performance] = await mapLimit(
+          [() => getOverviewAnalytics(viewer, range, filters), () => getTrainingPerformance(viewer, range, filters)],
+          2,
+        );
+        return { kind: "training" as const, overview, performance };
+      }
+      case "attendance": {
+        const [attendance, overview] = await mapLimit(
+          [() => getAttendanceAnalytics(viewer, range, filters), () => getOverviewAnalytics(viewer, range, filters)],
+          2,
+        );
+        return { kind: "attendance" as const, attendance, overview };
+      }
+      case "library": {
+        const [overview, insights, typeMix, fieldReads] = await mapLimit(
+          [
+            () => getOverviewAnalytics(viewer, range, filters),
+            () => getInsights(session),
+            () => getTypeMix(session),
+            () => getFieldReads(viewer, range, filters),
+          ],
+          4,
+        );
+        return { kind: "library" as const, overview, insights, typeMix, fieldReads };
+      }
+      default: {
+        const overview = await getOverviewAnalytics(viewer, range, filters);
+        return { kind: "overview" as const, overview };
+      }
+    }
+  }, 8_000);
+
+  if (!data.ok) {
     return (
       <DataUnavailable
         title="Insights did not load"
-        description="The traffic and library figures could not be read in time. The numbers on this page are recomputed per request, so nothing is stale or lost."
-        requestId={essential.requestId}
-        hint={essential.hint}
+        description="The figures for this section could not be read in time. Nothing is cached, so nothing here is stale or lost — the numbers are recomputed from current records."
+        requestId={data.requestId}
+        hint={data.hint}
       />
     );
   }
-  const [insights, trainingCounts] = essential.data;
-  const reviewCount = reviewer ? await withDeadline("insights.review-count", () => countReviewQueue(session)) : null;
-  const visibleReviewCount = reviewCount && reviewCount.ok ? reviewCount.data : null;
 
-  const optional = await withDeadline(
-    "insights.series",
-    () =>
-      mapLimit(
-        [
-          () => getTrafficSeries(session, 12),
-          () => getUploadSeries(session, 12),
-          () => getTrainingSeries(session, 12),
-          () => getProgrammeTraffic(session, 30),
-          () => getTypeMix(session),
-        ],
-        4,
-      ),
-    8_000,
-  );
-
-  // Empty shapes rather than nulls: every chart below already knows how to draw
-  // "nothing yet", and the page keeps its layout while the figures arrive.
-  const traffic = optional.ok
-    ? optional.data[0]
-    : { buckets: [], views: [], downloads: [], totals: { views: 0, downloads: 0 }, previousTotals: { views: 0, downloads: 0 } };
-  const uploads = optional.ok ? optional.data[1] : { buckets: [], series: [], total: 0 };
-  const sessions = optional.ok ? optional.data[2] : { buckets: [], counts: [], byProgramme: [], total: 0 };
-  const programmeTraffic = optional.ok ? optional.data[3] : [];
-  const typeMix = optional.ok
-    ? optional.data[4]
-    : (["DOCUMENT", "VIDEO", "LAB", "ASSESSMENT_LINK"] as const).map((type) => ({ type, count: 0 }));
-  const partial = !optional.ok || (reviewer && visibleReviewCount === null);
-
-  const hasTraffic = traffic.totals.views + traffic.totals.downloads > 0;
-  const hasUploads = uploads.total > 0;
-  const hasSessions = sessions.total > 0;
-  const typeTotal = typeMix.reduce((sum, entry) => sum + entry.count, 0);
-  const typeMixReconciles = typeTotal === insights.library.published;
+  const hrefFor = (key: InsightsSection) => analyticsHref(key, range, filters);
 
   return (
-    <div className="space-y-8">
-      {partial && (
-        <p className="rounded-control border border-warn/40 bg-warn/10 px-4 py-3 text-sm leading-relaxed text-ink">
-          Some supporting figures did not load in time. Refresh in a moment to retrieve them; the values are recomputed from current records.
-        </p>
-      )}
-
+    <div className="space-y-6">
       <PageHeader
-                title={admin ? "Service insights" : "Programme insights"}
+        title={admin ? "Service insights" : "Programme insights"}
         description={
           admin
-            ? "Material opens, downloads, uploaded versions and Training register records across the service. Opens are counted once per person per day; downloads come from the audit trail."
-            : "Training Material activity within your assigned Programme Area and Programme Field scopes; Training register figures count records visible to you. Opens are counted once per person per day."
+            ? "Training activity, reported attendance and Training Material use across the service, in the period you choose. Every figure respects the period, the filters and your permissions."
+            : "Training activity, reported attendance and Training Material use within the Programme Areas and Programme Fields you hold, in the period you choose."
         }
         actions={
           <>
@@ -120,7 +185,7 @@ export default async function InsightsPage() {
             </Link>
             {reviewer && (
               <Link href="/review" className={buttonClass({ variant: "ghost" })}>
-                Review queue {visibleReviewCount !== null && visibleReviewCount > 0 ? `(${visibleReviewCount})` : ""}
+                Review queue
               </Link>
             )}
           </>
@@ -129,273 +194,805 @@ export default async function InsightsPage() {
 
       <LiveRefresh label="service insights" seconds={30} status />
 
+      <AnalyticsFilterBar section={section} range={range} filters={filters} options={options} />
+
+      <SectionNav section={section} hrefFor={hrefFor} />
+
+      {!optionsResult.ok && (
+        <p className="rounded-control border border-warn/40 bg-warn/10 px-4 py-3 text-sm leading-relaxed text-ink">
+          The filter lists did not load, so the figures below cover everything in your scope. Reload to choose a
+          Programme Area, Programme Field or district.
+        </p>
+      )}
+
+      {data.data.kind === "overview" && (
+        <OverviewSection data={data.data.overview} range={range} section={section} filters={filters} />
+      )}
+      {data.data.kind === "training" && <TrainingSection data={data.data} range={range} section={section} filters={filters} />}
+      {data.data.kind === "attendance" && (
+        <AttendanceSection data={data.data} range={range} section={section} filters={filters} />
+      )}
+      {data.data.kind === "library" && <LibrarySection data={data.data} range={range} section={section} filters={filters} />}
+
+      <MetricDefinitions items={DEFINITIONS} note={DEFINITION_NOTE} />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shared pieces                                                               */
+/* -------------------------------------------------------------------------- */
+
+function SectionHeading({ title, description, actions }: { title: string; description: string; actions?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-lg font-bold tracking-tight text-ink">{title}</h2>
+        <p className="mt-1 max-w-[72ch] text-sm leading-relaxed text-ink-muted">{description}</p>
+      </div>
+      {actions}
+    </div>
+  );
+}
+
+function Findings({ items }: { items: ReturnType<typeof deriveFindings> }) {
+  return (
+    <section aria-labelledby="findings-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel">
+      <h2 id="findings-heading" className="flex items-center gap-2 text-base font-bold text-ink">
+        <Gauge className="h-4 w-4 text-primary" aria-hidden />
+        What the figures say
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">Each line restates a number below. Nothing here is inferred.</p>
+      <ul className="mt-4 space-y-2">
+        {items.map((finding) => (
+          <li key={finding.text} className="flex items-start gap-2 text-sm leading-relaxed text-ink">
+            {finding.tone === "watch" ? (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+            ) : (
+              <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
+            )}
+            {finding.text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ExportLink({ section, range, filters }: { section: string; range: AnalyticsRange; filters: FilterState }) {
+  const href = analyticsHref(section, range, filters);
+  return (
+    <a
+      href={`/insights/export${href.slice("/insights".length)}`}
+      className={buttonClass({ variant: "ghost", size: "sm" })}
+      download
+    >
+      <FileSpreadsheet className="h-4 w-4" aria-hidden />
+      Download CSV
+    </a>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Overview                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function OverviewSection({
+  data,
+  range,
+  section,
+  filters,
+}: {
+  data: Awaited<ReturnType<typeof getOverviewAnalytics>>;
+  range: AnalyticsRange;
+  section: string;
+  filters: FilterState;
+}) {
+  const { current, previous } = data;
+  const findings = deriveFindings({
+    created: current.records,
+    held: current.held,
+    cancelled: current.cancelled,
+    previousCreated: previous ? previous.records : null,
+    attendees: current.attendees,
+    heldWithoutCount: current.heldWithoutCount,
+    publishedWithoutOpens: data.publishedWithoutOpens,
+    published: data.published,
+    districtsWithoutTraining: data.districtsWithoutTraining,
+    fieldsWithoutAnything: data.fieldsWithoutAnything,
+  });
+
+  const recordsChange = change(current.records, previous?.records);
+  const heldChange = change(current.held, previous?.held);
+  const attendeesChange = change(current.attendees, previous?.attendees);
+  const opensChange = change(current.opens, previous?.opens);
+  const hasTraining = current.records > 0;
+
+  return (
+    <>
+      <SectionHeading
+        title="This period at a glance"
+        description={`Training records organised between ${formatDate(range.from)} and ${formatDate(range.to)}, with the figures for the comparison period shown beside them.`}
+        actions={<ExportLink section={section} range={range} filters={filters} />}
+      />
+
       <KpiGrid>
         <KpiCard
-          icon={Eye}
-          label="Material opens · 12 weeks"
-          value={optional.ok ? traffic.totals.views : "—"}
-          hint={optional.ok ? "Once per person per day" : "Traffic figures could not be loaded"}
-          delta={optional.ok ? periodDelta(traffic.totals.views, traffic.previousTotals.views) : null}
-          deltaLabel={optional.ok ? periodDeltaLabel(traffic.totals.views, traffic.previousTotals.views) : null}
-          spark={optional.ok ? traffic.views : []}
-          color="var(--chart-1)"
-        />
-        <KpiCard
-          icon={Download}
-          label="Downloads · 12 weeks"
-          value={optional.ok ? traffic.totals.downloads : "—"}
-          hint={optional.ok ? "From the audit trail" : "Download figures could not be loaded"}
-          delta={optional.ok ? periodDelta(traffic.totals.downloads, traffic.previousTotals.downloads) : null}
-          deltaLabel={optional.ok ? periodDeltaLabel(traffic.totals.downloads, traffic.previousTotals.downloads) : null}
-          spark={optional.ok ? traffic.downloads : []}
-          color="var(--chart-2)"
-        />
-        <KpiCard
           icon={ClipboardCheck}
-          label="Training records · 90 days"
-          value={trainingCounts.last90Days}
-          hint={`${trainingCounts.total} unarchived records visible to you`}
+          label="Training records"
+          value={current.records}
+          hint={`${current.held.toLocaleString("en-GB")} held · ${current.planned.toLocaleString("en-GB")} planned · ${current.cancelled.toLocaleString("en-GB")} cancelled`}
+          {...recordsChange}
           color="var(--chart-3)"
         />
         <KpiCard
-          icon={TrendingUp}
-          label="Published materials"
-          value={insights.library.published}
-          hint={`${insights.library.inReview} material records in review`}
+          icon={CalendarCheck}
+          label="Trainings held"
+          value={current.held}
+          hint="Records marked Held and dated inside the period"
+          {...heldChange}
           color="var(--chart-4)"
+        />
+        <KpiCard
+          icon={Users}
+          label="Reported attendees"
+          value={current.attendees}
+          hint="Sum of attendee counts on held records — not unique people"
+          {...attendeesChange}
+          color="var(--chart-1)"
+        />
+        <KpiCard
+          icon={Eye}
+          label="Material opens"
+          value={current.opens}
+          hint={`${number(current.uniqueReaders)} identified staff opened something · ${current.downloads.toLocaleString("en-GB")} downloads`}
+          {...opensChange}
+          color="var(--chart-2)"
         />
       </KpiGrid>
 
+      <Findings items={findings} />
+
       <ChartCard
-        title="Material Opens vs Downloads"
-        description="Material opens from the daily ledger against completed file downloads from the audit trail, grouped by week."
-        className="border-primary/15 p-5 sm:p-6"
+        title="Training records by status"
+        description={`Records organised per ${range.granularity === "week" ? "week" : "month"}, split by whether they were held, planned or cancelled.`}
+        series={[
+          { label: "Held", color: "var(--chart-4)" },
+          { label: "Planned", color: "var(--chart-1)" },
+          { label: "Cancelled", color: "var(--chart-2)" },
+        ]}
         table={{
-          head: ["Week beginning", "Material opens", "Downloads"],
-          rows: traffic.buckets.map((bucket, index) => [bucket.label, traffic.views[index] ?? 0, traffic.downloads[index] ?? 0]),
+          head: ["Period", "Held", "Planned", "Cancelled"],
+          rows: data.series.points.map((point, index) => [
+            point.label,
+            data.series.held[index] ?? 0,
+            data.series.planned[index] ?? 0,
+            data.series.cancelled[index] ?? 0,
+          ]),
         }}
       >
-        {!optional.ok ? (
-          <EmptyChart message="Traffic details could not be loaded in time. The headline figures remain available above." />
-        ) : hasTraffic ? (
-          <AreaChart
-            labels={traffic.buckets.map((bucket) => bucket.label)}
+        {hasTraining ? (
+          <BarChart
+            labels={data.series.points.map((point) => point.label)}
             series={[
-              { label: "Material opens", color: "var(--chart-1)", values: traffic.views },
-              { label: "Downloads", color: "var(--chart-2)", values: traffic.downloads },
+              { label: "Held", color: "var(--chart-4)", values: data.series.held },
+              { label: "Planned", color: "var(--chart-1)", values: data.series.planned },
+              { label: "Cancelled", color: "var(--chart-2)", values: data.series.cancelled },
             ]}
-            height={300}
+            height={260}
           />
         ) : (
-          <EmptyChart message="No material opens or downloads were recorded in the last 12 weeks." />
+          <EmptyChart message="No training records were organised in this period. Widen the period or clear the filters." />
+        )}
+      </ChartCard>
+
+      <ChartCard
+        title="Material opens and downloads"
+        description="Opens from the daily reading ledger, downloads from the file-issue audit trail. Neither is a completion."
+        series={[
+          { label: "Opens", color: "var(--chart-1)" },
+          { label: "Downloads", color: "var(--chart-2)" },
+        ]}
+        table={{
+          head: ["Period", "Opens", "Downloads"],
+          rows: data.traffic.points.map((point, index) => [
+            point.label,
+            data.traffic.opens[index] ?? 0,
+            data.traffic.downloads[index] ?? 0,
+          ]),
+        }}
+      >
+        {current.opens + current.downloads > 0 ? (
+          <AreaChart
+            labels={data.traffic.points.map((point) => point.label)}
+            series={[
+              { label: "Opens", color: "var(--chart-1)", values: data.traffic.opens },
+              { label: "Downloads", color: "var(--chart-2)", values: data.traffic.downloads },
+            ]}
+            height={260}
+          />
+        ) : (
+          <EmptyChart message="Nobody opened or downloaded a Training Material in this period." />
         )}
       </ChartCard>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <ChartCard
-          title="Upload rate"
-          description="New versions filed per month, grouped by Programme Field under its parent Programme Area."
-          series={uploads.series.map((item, index) => ({ label: item.label, color: chartColor(index) }))}
+          title="Training by district"
+          description="Records organised in each district, highest first. Districts with no record in the period are absent, not zero-barred."
           table={{
-            head: ["Month", ...uploads.series.map((item) => item.label)],
-            rows: uploads.buckets.map((bucket, index) => [bucket.label, ...uploads.series.map((item) => item.values[index] ?? 0)]),
+            head: ["District", "Records"],
+            rows: data.districts.map((row) => [row.label, row.value]),
           }}
         >
-          {!optional.ok ? (
-            <EmptyChart message="Upload history could not be loaded in time. Refresh to try again." />
-          ) : hasUploads ? (
-            <BarChart
-              labels={uploads.buckets.map((bucket) => bucket.label)}
-              series={uploads.series.map((item, index) => ({ label: item.label, color: chartColor(index), values: item.values }))}
-              height={230}
-            />
-          ) : (
-            <EmptyChart message="No versions uploaded in the last 12 months." />
-          )}
-        </ChartCard>
-
-        <ChartCard
-          title="Training records by date"
-          description="Training register records visible to you, grouped by recorded start date. Includes entries marked planned, held and cancelled."
-          table={{
-            head: ["Month", "Training records"],
-            rows: sessions.buckets.map((bucket, index) => [bucket.label, sessions.counts[index] ?? 0]),
-          }}
-        >
-          {!optional.ok ? (
-            <EmptyChart message="Training record history could not be loaded in time. Refresh to try again." />
-          ) : hasSessions ? (
-            <BarChart
-              labels={sessions.buckets.map((bucket) => bucket.label)}
-              series={[{ label: "Training records", color: "var(--chart-3)", values: sessions.counts }]}
-              height={230}
-            />
-          ) : (
-            <EmptyChart message="No Training register records fall in this date range." />
-          )}
-        </ChartCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <ChartCard
-          title="Most accessed Programme Fields"
-          description="Training Material opens over the last 30 days, grouped by child Programme Field under its parent Programme Area."
-          table={{
-            head: ["Programme Area", "Programme Field", "Opens · 30 days"],
-            rows: programmeTraffic.map((row) => [row.parentLabel, row.label, row.value]),
-          }}
-          actions={
-            <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-              <Eye className="h-3.5 w-3.5" aria-hidden />
-              opens
-            </span>
-          }
-        >
-          {!optional.ok ? (
-            <EmptyChart message="Programme Field traffic could not be loaded in time. Refresh to try again." />
-          ) : programmeTraffic.length > 0 ? (
+          {data.districts.length > 0 ? (
             <RankBars
-              unit="opens"
-              items={programmeTraffic.map((row, index) => ({
+              unit="records"
+              items={data.districts.map((row, index) => ({
                 label: row.label,
-                hint: `Programme Area: ${row.parentLabel}`,
                 value: row.value,
                 color: chartColor(index),
               }))}
             />
           ) : (
-            <EmptyChart message="No material opens were recorded in the last 30 days." />
+            <EmptyChart message="No district recorded a training in this period." />
           )}
         </ChartCard>
 
         <ChartCard
-          title="Resource Composition"
-          description="Published Training Materials by their recorded resource type."
-          table={{
-            head: ["Resource type", "Published materials"],
-            rows: optional.ok ? typeMix.map((entry) => [MATERIAL_TYPE_LABELS[entry.type], entry.count]) : [],
-          }}
-        >
-          {!optional.ok ? (
-            <EmptyChart message="Published-material classifications could not be loaded in time. Refresh to retry the type breakdown." />
-          ) : insights.library.published === 0 ? (
-            <EmptyChart message="No Training Materials are marked published in your authorised scope yet." />
-          ) : !typeMixReconciles ? (
-            <EmptyChart message={`Classification is incomplete: ${insights.library.published.toLocaleString("en-GB")} materials are marked published, but the type categories total ${typeTotal.toLocaleString("en-GB")}. No misleading donut is shown.`} />
-          ) : (
-            <DonutChart
-              centreLabel="published"
-              slices={typeMix.filter((entry) => entry.count > 0).map((entry) => ({
-                label: MATERIAL_TYPE_LABELS[entry.type],
-                value: entry.count,
-                color: MATERIAL_TYPE_COLORS[entry.type],
-              }))}
-            />
-          )}
-        </ChartCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-2">
-        <ChartCard
-          title="Training records by Programme Field"
-          description="Training register records visible to you over the last 12 months, shown under their parent Programme Areas."
+          title="Training by Programme Field"
+          description="Records organised under each Programme Field, with the Programme Area above it."
           table={{
             head: ["Programme Area", "Programme Field", "Records"],
-            rows: sessions.byProgramme.map((row) => [row.parentLabel, row.label, row.value]),
+            rows: data.fields.map((row) => [row.parent, row.label, row.value]),
           }}
         >
-          {!optional.ok ? (
-            <EmptyChart message="Training Field breakdown could not be loaded in time. Refresh to try again." />
-          ) : sessions.byProgramme.length > 0 ? (
+          {data.fields.length > 0 ? (
             <RankBars
               unit="records"
-              items={sessions.byProgramme.map((row, index) => ({
+              items={data.fields.map((row, index) => ({
                 label: row.label,
-                hint: `Programme Area: ${row.parentLabel}`,
+                hint: `Programme Area: ${row.parent}`,
                 value: row.value,
                 color: chartColor(index + 2),
               }))}
             />
           ) : (
-            <EmptyChart message="No Training register records fall in the last 12 months." />
+            <EmptyChart message="No Programme Field recorded a training in this period." />
+          )}
+        </ChartCard>
+      </div>
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Training                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function TrainingSection({
+  data,
+  range,
+  section,
+  filters,
+}: {
+  data: {
+    overview: Awaited<ReturnType<typeof getOverviewAnalytics>>;
+    performance: Awaited<ReturnType<typeof getTrainingPerformance>>;
+  };
+  range: AnalyticsRange;
+  section: string;
+  filters: FilterState;
+}) {
+  const { overview, performance } = data;
+  const quality = performance.quality;
+  const incomplete = quality.missingAttendees + quality.missingFacility + quality.missingClassification;
+
+  return (
+    <>
+      <SectionHeading
+        title="Training performance"
+        description="Records organised in the period, their status, and how complete the record is. A filed date is a paperwork date; an organised date is when the training happened."
+        actions={<ExportLink section={section} range={range} filters={filters} />}
+      />
+
+      <KpiGrid>
+        <KpiCard
+          icon={ClipboardCheck}
+          label="Records in period"
+          value={performance.records}
+          hint={`${performance.newlyFiled.toLocaleString("en-GB")} filed during the period, whenever held`}
+          {...change(performance.records, overview.previous?.records)}
+          color="var(--chart-3)"
+        />
+        <KpiCard
+          icon={CalendarCheck}
+          label="Held"
+          value={performance.held}
+          hint={`${performance.planned.toLocaleString("en-GB")} still planned · ${performance.cancelled.toLocaleString("en-GB")} cancelled`}
+          {...change(performance.held, overview.previous?.held)}
+          color="var(--chart-4)"
+        />
+        <KpiCard
+          icon={Gauge}
+          label="Awaiting review"
+          value={performance.awaitingReview}
+          hint="Facilitator records waiting for a unit head"
+          color="var(--chart-1)"
+        />
+        <KpiCard
+          icon={CalendarCheck}
+          label="Average recorded length"
+          value={performance.averageDays === null ? "—" : `${performance.averageDays} days`}
+          hint={
+            performance.averageDays === null
+              ? "No held record carries both dates"
+              : `Calendar days end to end; longest ${performance.longestDays.toLocaleString("en-GB")}`
+          }
+          color="var(--chart-2)"
+        />
+      </KpiGrid>
+
+      <ChartCard
+        title="Records by status over time"
+        description="Every record is counted once, in the bucket of the date it was organised."
+        series={[
+          { label: "Held", color: "var(--chart-4)" },
+          { label: "Planned", color: "var(--chart-1)" },
+          { label: "Cancelled", color: "var(--chart-2)" },
+        ]}
+        table={{
+          head: ["Period", "Held", "Planned", "Cancelled"],
+          rows: overview.series.points.map((point, index) => [
+            point.label,
+            overview.series.held[index] ?? 0,
+            overview.series.planned[index] ?? 0,
+            overview.series.cancelled[index] ?? 0,
+          ]),
+        }}
+      >
+        {performance.records > 0 ? (
+          <BarChart
+            labels={overview.series.points.map((point) => point.label)}
+            series={[
+              { label: "Held", color: "var(--chart-4)", values: overview.series.held },
+              { label: "Planned", color: "var(--chart-1)", values: overview.series.planned },
+              { label: "Cancelled", color: "var(--chart-2)", values: overview.series.cancelled },
+            ]}
+            height={260}
+          />
+        ) : (
+          <EmptyChart message="No records in this period." />
+        )}
+      </ChartCard>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section aria-labelledby="quality-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel">
+          <h2 id="quality-heading" className="text-base font-bold text-ink">
+            Record completeness
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            Counts of records missing a field somebody will later need. These are the gaps that make a figure
+            unanswerable, so they are reported rather than hidden.
+          </p>
+          <dl className="mt-4 divide-y divide-hairline/60 text-sm">
+            {[
+              { term: "Held without an attendee count", value: quality.missingAttendees },
+              { term: "No facility or venue recorded", value: quality.missingFacility },
+              { term: "No Programme Area or Field", value: quality.missingClassification },
+              { term: "No summary or notes", value: quality.missingDescription },
+              { term: "End date before start date", value: quality.reversedDates },
+            ].map((row) => (
+              <div key={row.term} className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-ink-muted">{row.term}</dt>
+                <dd className="shrink-0 font-semibold tabular-nums text-ink">{number(row.value)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+            {incomplete === 0
+              ? "Every record in this period carries the details a report would need."
+              : `${incomplete.toLocaleString("en-GB")} of ${performance.records.toLocaleString("en-GB")} records are missing a geography or classification detail.`}
+          </p>
+        </section>
+
+        <ChartCard
+          title="Records by Programme Field"
+          description="Records organised under each Programme Field, with the Programme Area above it."
+          table={{
+            head: ["Programme Area", "Programme Field", "Records"],
+            rows: overview.fields.map((row) => [row.parent, row.label, row.value]),
+          }}
+        >
+          {overview.fields.length > 0 ? (
+            <RankBars
+              unit="records"
+              items={overview.fields.map((row, index) => ({
+                label: row.label,
+                hint: `Programme Area: ${row.parent}`,
+                value: row.value,
+                color: chartColor(index),
+              }))}
+            />
+          ) : (
+            <EmptyChart message="No Programme Field recorded a training in this period." />
+          )}
+        </ChartCard>
+      </div>
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Attendance                                                                  */
+/* -------------------------------------------------------------------------- */
+
+function AttendanceSection({
+  data,
+  range,
+  section,
+  filters,
+}: {
+  data: {
+    attendance: Awaited<ReturnType<typeof getAttendanceAnalytics>>;
+    overview: Awaited<ReturnType<typeof getOverviewAnalytics>>;
+  };
+  range: AnalyticsRange;
+  section: string;
+  filters: FilterState;
+}) {
+  const { attendance } = data;
+  const coverage = attendance.held > 0 ? Math.round((attendance.heldWithCount / attendance.held) * 100) : null;
+
+  return (
+    <>
+      <SectionHeading
+        title="Attendance and reach"
+        description="Three measures that are never added together: the attendee count a register reported, the named roster entries behind it, and the distinct staff those names identify."
+        actions={<ExportLink section={section} range={range} filters={filters} />}
+      />
+
+      <KpiGrid>
+        <KpiCard
+          icon={Users}
+          label="Reported attendees"
+          value={attendance.attendees}
+          hint="Sum of counts entered on held records — a total of reports, not of people"
+          {...change(attendance.attendees, data.overview.previous?.attendees)}
+          color="var(--chart-1)"
+        />
+        <KpiCard
+          icon={Gauge}
+          label="Average per held training"
+          value={attendance.average === null ? "—" : attendance.average}
+          hint={
+            attendance.average === null
+              ? "No held record in this period carries a count"
+              : `Across ${attendance.heldWithCount.toLocaleString("en-GB")} held records with a count`
+          }
+          color="var(--chart-2)"
+        />
+        <KpiCard
+          icon={ClipboardCheck}
+          label="Named roster entries"
+          value={attendance.rosterEntries}
+          hint="One row per person per training; a roster is never inferred from a count"
+          color="var(--chart-3)"
+        />
+        <KpiCard
+          icon={Users}
+          label="Distinct staff on a roster"
+          value={attendance.rosterPeople}
+          hint={`${attendance.facilities.toLocaleString("en-GB")} facilities hosted a training in the period`}
+          color="var(--chart-4)"
+        />
+      </KpiGrid>
+
+      <section aria-labelledby="coverage-heading" className="rounded-card border border-hairline bg-surface p-5 shadow-panel">
+        <h2 id="coverage-heading" className="text-base font-bold text-ink">
+          How the three measures relate
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+          A held training can carry a reported count, a named roster, both, or neither. Nothing is copied from one to
+          the other: an entry only becomes a name when somebody records the name.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "Count and roster", value: attendance.bothRecorded, hint: "Both recorded" },
+            { label: "Count only", value: attendance.countOnly, hint: "No names behind the number" },
+            { label: "Roster only", value: attendance.rosterOnly, hint: "Names, no reported total" },
+            { label: "Neither", value: attendance.neither, hint: "Held with no attendance record" },
+          ].map((card) => (
+            <div key={card.label} className="rounded-control border border-hairline bg-surface-2 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.11em] text-ink-muted">{card.label}</p>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums text-ink">
+                {card.value.toLocaleString("en-GB")}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">{card.hint}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+          {coverage === null
+            ? "No held training in this period, so there is no attendance coverage to report."
+            : `${coverage}% of held trainings carry a reported attendee count (${attendance.heldWithCount.toLocaleString("en-GB")} of ${attendance.held.toLocaleString("en-GB")}). ${attendance.heldWithoutCount.toLocaleString("en-GB")} carry none.`}
+        </p>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <ChartCard
+          title="Reported attendees by Programme Field"
+          description="Sum of attendee counts on held records, under each Programme Field and its Programme Area."
+          table={{
+            head: ["Programme Area", "Programme Field", "Reported attendees"],
+            rows: attendance.byField.map((row) => [row.parent, row.label, row.value]),
+          }}
+        >
+          {attendance.byField.length > 0 ? (
+            <RankBars
+              unit="attendees"
+              items={attendance.byField.map((row, index) => ({
+                label: row.label,
+                hint: `Programme Area: ${row.parent}`,
+                value: row.value,
+                color: chartColor(index),
+              }))}
+            />
+          ) : (
+            <EmptyChart message="No held training in this period carries a reported attendee count." />
           )}
         </ChartCard>
 
-        <section aria-labelledby="health-heading" className="space-y-4 rounded-card border border-hairline bg-surface p-5 shadow-panel">
-          <div>
-            <h2 id="health-heading" className="flex items-center gap-2 text-base font-bold text-ink">
-              <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden />
-              Library health
-            </h2>
-            <p className="mt-1 text-sm text-ink-muted">The numbers behind the charts, and what is still thin.</p>
-          </div>
-          <dl className="space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-ink-muted">Programme Areas</dt>
-              <dd className="tabular-nums font-semibold text-ink">{insights.library.programmes}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-ink-muted">Programme Fields</dt>
-              <dd className="tabular-nums font-semibold text-ink">{insights.library.programmeAreas}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Training Materials marked In review</dt>
-              <dd className="tabular-nums font-semibold text-ink">{insights.library.inReview}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-ink-muted">Training Material drafts</dt>
-              <dd className="tabular-nums font-semibold text-ink">{insights.library.draft}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-ink-muted">Unarchived Training records visible to you</dt>
-              <dd className="tabular-nums font-semibold text-ink">{trainingCounts.total}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-ink-muted">Attendee-count total on held records</dt>
-              <dd className="tabular-nums font-semibold text-ink">{trainingCounts.attendees}</dd>
-            </div>
-            {insights.people && (
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Active staff</dt>
-                <dd className="tabular-nums font-semibold text-ink">{insights.people.total}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="text-xs leading-relaxed text-ink-muted">
-            Attendee-count totals are sums of optional counts entered on records marked Held; they are not unique-person or service-reach totals.
-          </p>
-
-          <div className="space-y-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <AlertTriangle className="h-3.5 w-3.5 text-primary" aria-hidden />
-              Nothing published
-            </h3>
-            {insights.gaps.length === 0 ? (
-              <p className="text-sm text-ink-muted">Every Programme Area in scope has at least one published Training Material.</p>
-            ) : (
-              <ul className="flex flex-wrap gap-2">
-                {insights.gaps.map((gap) => (
-                  <li key={gap.id}>
-                    <Badge variant="outline">{gap.name}</Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {insights.people && (
-            <Link href="/users" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              Open the user directory
-            </Link>
+        <ChartCard
+          title="Reported attendees by district"
+          description="The same measure, grouped by the district recorded on the training. Not a count of residents."
+          table={{
+            head: ["District", "Reported attendees"],
+            rows: attendance.byDistrict.map((row) => [row.label, row.value]),
+          }}
+        >
+          {attendance.byDistrict.length > 0 ? (
+            <RankBars
+              unit="attendees"
+              items={attendance.byDistrict.map((row, index) => ({
+                label: row.label,
+                value: row.value,
+                color: chartColor(index + 1),
+              }))}
+            />
+          ) : (
+            <EmptyChart message="No district has a held training with a reported count in this period." />
           )}
-        </section>
+        </ChartCard>
       </div>
-
-      <p className="flex flex-wrap items-center gap-2 rounded-card border border-hairline bg-surface-2 p-5 text-sm leading-relaxed text-ink-muted">
-        <Download className="h-4 w-4 shrink-0" aria-hidden />
-        Opens are recorded once per person per day and respect Do Not Track; downloads are counted from audit entries.
-        <TrendingUp className="h-4 w-4 shrink-0" aria-hidden />
-      </p>
-    </div>
+    </>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* Library                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function LibrarySection({
+  data,
+  range,
+  section,
+  filters,
+}: {
+  data: {
+    overview: Awaited<ReturnType<typeof getOverviewAnalytics>>;
+    insights: Awaited<ReturnType<typeof getInsights>>;
+    typeMix: Awaited<ReturnType<typeof getTypeMix>>;
+    fieldReads: Awaited<ReturnType<typeof getFieldReads>>;
+  };
+  range: AnalyticsRange;
+  section: string;
+  filters: FilterState;
+}) {
+  const { overview, insights, typeMix, fieldReads } = data;
+  const typeTotal = typeMix.reduce((sum, entry) => sum + entry.count, 0);
+  const reconciles = typeTotal === insights.library.published;
+
+  return (
+    <>
+      <SectionHeading
+        title="Library engagement"
+        description={`Opens and downloads inside the period, alongside what is published today. An open is a material being looked at; a download is a file leaving the library. Neither is reading, completion or learning.`}
+        actions={<ExportLink section={section} range={range} filters={filters} />}
+      />
+
+      <KpiGrid>
+        <KpiCard
+          icon={Eye}
+          label="Material opens"
+          value={overview.current.opens}
+          hint="Once per person per day, from the reading ledger"
+          {...change(overview.current.opens, overview.previous?.opens)}
+          color="var(--chart-1)"
+        />
+        <KpiCard
+          icon={Download}
+          label="Downloads"
+          value={overview.current.downloads}
+          hint="Files issued, from the audit trail"
+          {...change(overview.current.downloads, overview.previous?.downloads)}
+          color="var(--chart-2)"
+        />
+        <KpiCard
+          icon={Users}
+          label="Staff who opened something"
+          value={overview.current.uniqueReaders}
+          hint="Distinct identified staff; anonymous visits are not counted here"
+          color="var(--chart-3)"
+        />
+        <KpiCard
+          icon={TrendingUp}
+          label="Published materials"
+          value={overview.published}
+          hint={`${overview.publishedWithoutOpens.toLocaleString("en-GB")} were not opened in this period · ${insights.library.inReview.toLocaleString("en-GB")} in review`}
+          color="var(--chart-4)"
+        />
+      </KpiGrid>
+
+      <ChartCard
+        title="Opens and downloads over time"
+        description="The shape of engagement in the period, not its meaning: an open is recorded when a material is displayed."
+        series={[
+          { label: "Opens", color: "var(--chart-1)" },
+          { label: "Downloads", color: "var(--chart-2)" },
+        ]}
+        table={{
+          head: ["Period", "Opens", "Downloads"],
+          rows: overview.traffic.points.map((point, index) => [
+            point.label,
+            overview.traffic.opens[index] ?? 0,
+            overview.traffic.downloads[index] ?? 0,
+          ]),
+        }}
+      >
+        {overview.current.opens + overview.current.downloads > 0 ? (
+          <AreaChart
+            labels={overview.traffic.points.map((point) => point.label)}
+            series={[
+              { label: "Opens", color: "var(--chart-1)", values: overview.traffic.opens },
+              { label: "Downloads", color: "var(--chart-2)", values: overview.traffic.downloads },
+            ]}
+            height={260}
+          />
+        ) : (
+          <EmptyChart message="No Training Material was opened or downloaded in this period." />
+        )}
+      </ChartCard>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <ChartCard
+          title="Opens by Programme Field"
+          description="Which Programme Fields staff reached for in the period, under their parent Programme Area."
+          table={{
+            head: ["Programme Area", "Programme Field", "Opens"],
+            rows: fieldReads.map((row) => [row.parent, row.label, row.value]),
+          }}
+        >
+          {fieldReads.length > 0 ? (
+            <RankBars
+              unit="opens"
+              items={fieldReads.map((row, index) => ({
+                label: row.label,
+                hint: `Programme Area: ${row.parent}`,
+                value: row.value,
+                color: chartColor(index),
+              }))}
+            />
+          ) : (
+            <EmptyChart message="Nothing was opened in this period within your scope." />
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Resource composition"
+          description="What is published today, by recorded resource type. A composition of the library, not of the period."
+          table={{
+            head: ["Resource type", "Published materials"],
+            rows: typeMix.map((entry) => [MATERIAL_TYPE_LABELS[entry.type], entry.count]),
+          }}
+        >
+          {insights.library.published === 0 ? (
+            <EmptyChart message="No Training Material is published in your scope yet." />
+          ) : !reconciles ? (
+            <EmptyChart
+              message={`Classification is incomplete: ${insights.library.published.toLocaleString("en-GB")} materials are published, but the type categories total ${typeTotal.toLocaleString("en-GB")}. No misleading donut is shown.`}
+            />
+          ) : (
+            <DonutChart
+              centreLabel="published"
+              slices={typeMix
+                .filter((entry) => entry.count > 0)
+                .map((entry) => ({
+                  label: MATERIAL_TYPE_LABELS[entry.type],
+                  value: entry.count,
+                  color: MATERIAL_TYPE_COLORS[entry.type],
+                }))}
+            />
+          )}
+        </ChartCard>
+      </div>
+
+      <section aria-labelledby="library-gaps" className="rounded-card border border-hairline bg-surface p-5 shadow-panel">
+        <h2 id="library-gaps" className="flex items-center gap-2 text-base font-bold text-ink">
+          <MapPin className="h-4 w-4 text-primary" aria-hidden />
+          Programme Areas with nothing published
+        </h2>
+        {insights.gaps.length === 0 ? (
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            Every Programme Area in your scope has at least one published Training Material.
+          </p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+              Published material is missing under {insights.gaps.length.toLocaleString("en-GB")} Programme Area
+              {insights.gaps.length === 1 ? "" : "s"} in your scope.
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {insights.gaps.map((gap) => (
+                <li
+                  key={gap.id}
+                  className="rounded-control border border-hairline bg-surface-2 px-2.5 py-1 text-xs font-semibold text-ink-muted"
+                >
+                  {gap.name}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="mt-4 border-t border-hairline/60 pt-3 text-xs leading-relaxed text-ink-muted">
+          Coverage is measured over the whole library, not the chosen period: a Programme Area without a published
+          material has no material to open in any period.
+        </p>
+      </section>
+    </>
+  );
+}
+
+const DEFINITIONS = [
+  {
+    term: "Training record",
+    definition:
+      "One entry in the Training register, counted in the period of the date it was organised — when the training took place, not when it was filed.",
+  },
+  {
+    term: "Held",
+    definition: "A record whose status is Held. Planned and cancelled records are counted separately and never as held.",
+  },
+  {
+    term: "Reported attendees",
+    definition:
+      "The sum of the optional attendee counts entered on held records. It is a total of reports: the same person attending twice is counted twice, and a record with no count contributes nothing.",
+  },
+  {
+    term: "Named roster entries",
+    definition:
+      "Rows in the attendance roster, one per person per training. A roster is recorded by a person; it is never generated from an attendee count, and a count is never expanded into names.",
+  },
+  {
+    term: "Distinct staff on a roster",
+    definition:
+      "How many different people appear across rosters in the period. This is the only attendance measure that identifies individuals, and only for staff with an account.",
+  },
+  {
+    term: "Material open",
+    definition:
+      "A material being displayed to a signed-in person, recorded once per person per day, subject to Do Not Track. An open is not reading, completion or learning, and no such claim is made from it.",
+  },
+  {
+    term: "Download",
+    definition: "A file issued from the library, from the audit trail. It says a file left, not that anybody studied it.",
+  },
+  {
+    term: "Comparison",
+    definition:
+      "The previous period of the same length, or the same calendar dates a year earlier, whichever is selected. When the earlier window recorded nothing, a change is reported as new activity rather than as an infinite percentage.",
+  },
+];
+
+const DEFINITION_NOTE =
+  "Every figure above is counted server-side within your permissions and the selected period. Opens, downloads and rosters are never combined into a single engagement or completion figure, and no CPD, assessment or certificate claim is made anywhere in Insights.";
