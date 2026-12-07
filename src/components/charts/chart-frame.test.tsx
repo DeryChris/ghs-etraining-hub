@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { Users } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { ActivityHeatmap } from "@/components/charts/activity-heatmap";
 import { ChartFrame } from "@/components/charts/chart-frame";
+import { StatTile } from "@/components/charts/stat-tile";
 
 /**
  * The parts of a chart that are not the picture.
@@ -77,5 +79,40 @@ describe("ActivityHeatmap", () => {
 
   it("labels every cell for a screen reader", () => {
     expect(markup).toContain("Wa Municipal, Mar 26: 9 records");
+  });
+});
+
+describe("StatTile", () => {
+  const markup = renderToStaticMarkup(
+    <StatTile
+      icon={Users}
+      label="Programme Fields with activity"
+      value={12}
+      context="of 34 active Fields in scope"
+      color="#00A6A6"
+      ratio={{ value: 12, total: 34 }}
+      definition="Fields with at least one training record in the period."
+    />,
+  );
+
+  it("prints the figure and the denominator it belongs to", () => {
+    expect(markup).toContain("Programme Fields with activity");
+    expect(markup).toContain("12");
+    expect(markup).toContain("of 34 active Fields in scope");
+    // The bar is a picture of the share; the share is also written for a screen reader.
+    expect(markup).toContain("12 of 34");
+    expect(markup).toContain("35%");
+  });
+
+  it("carries its definition for hover and for assistive technology", () => {
+    expect(markup).toContain("Fields with at least one training record in the period.");
+  });
+
+  it("draws no bar at all when there is no denominator to divide by", () => {
+    const empty = renderToStaticMarkup(
+      <StatTile icon={Users} label="Named rosters" value={0} context="No held records in this period" color="#006B3F" ratio={{ value: 0, total: 0 }} />,
+    );
+    expect(empty).toContain("No held records in this period");
+    expect(empty).not.toContain("sr-only");
   });
 });

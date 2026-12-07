@@ -8,6 +8,7 @@ import {
   Download,
   Eye,
   Gauge,
+  Info,
   Minus,
   Users,
   type LucideIcon,
@@ -55,6 +56,8 @@ export interface KpiTrendCardProps {
   spark?: number[];
   /** CSS colour for the accent. */
   color: string;
+  /** What this measures, in one sentence — shown on hover and read by screen readers. */
+  definition?: string;
   className?: string;
 }
 
@@ -100,6 +103,7 @@ export function KpiTrendCard({
   comparedWith,
   spark,
   color,
+  definition,
   className,
 }: KpiTrendCardProps) {
   const reduced = useReducedMotion();
@@ -123,7 +127,19 @@ export function KpiTrendCard({
       />
 
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-muted">{label}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-muted">
+          {label}
+          {definition && (
+            <span
+              className="ml-1.5 inline-flex translate-y-px items-center text-ink-muted/70"
+              title={definition}
+              aria-label={definition}
+              role="img"
+            >
+              <Info className="h-3 w-3" />
+            </span>
+          )}
+        </p>
         <span
           className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-control min-[380px]:inline-flex"
           style={{ backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`, color }}

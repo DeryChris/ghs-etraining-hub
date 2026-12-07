@@ -87,7 +87,7 @@ export async function GET(request: Request) {
     ["Scope", session.role === "SYSTEM_ADMIN" ? "Whole service" : "Your Programme Areas and Fields"],
     ["Generated", new Date().toISOString()],
     [],
-    ["Measure", "This period", "Comparison period"],
+    ["Measure", "This period", "Comparison period / denominator"],
     ["Training records", overview.current.records, overview.previous?.records ?? ""],
     ["Trainings held", overview.current.held, overview.previous?.held ?? ""],
     ["Trainings planned", overview.current.planned, overview.previous?.planned ?? ""],
@@ -98,7 +98,24 @@ export async function GET(request: Request) {
     ["Distinct staff who opened something", overview.current.uniqueReaders, overview.previous?.uniqueReaders ?? ""],
     ["Published materials (as at export)", overview.published, ""],
     ["Published materials not opened in period", overview.publishedWithoutOpens, ""],
+    ["Material versions published in period", overview.publishedThisPeriod, ""],
+    ["Materials in review (as at export)", overview.inReview, ""],
+    ["Programme Fields with training activity", overview.fieldsWithActivity, overview.totalFields],
+    ["Held trainings with a named roster", overview.heldWithRoster, overview.current.held],
   ];
+
+  /*
+   * Workforce figures only for somebody who can see the whole service; the same
+   * rule the page uses, applied to the file so an export cannot leak a count the
+   * screen withheld.
+   */
+  if (session.role === "SYSTEM_ADMIN") {
+    rows.push([
+      "Active staff accounts",
+      overview.activeStaff ?? "",
+      overview.staffSignedIn ?? "",
+    ]);
+  }
 
   if (section === "attendance") {
     const attendance = await getAttendanceAnalytics(viewer, range, filters);
