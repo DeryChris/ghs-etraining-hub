@@ -7,8 +7,7 @@ export const metadata: Metadata = { title: "Terms of use" };
 export default function TermsPage() {
   return (
     <LegalPage
-      eyebrow="Terms of use"
-      title={`Using the ${SITE.name}`}
+            title={`Using the ${SITE.name}`}
       intro={`These terms apply to every person who signs in to the ${SITE.fullName}. By using the service you agree to them.`}
       updated={SITE.policyUpdated}
       sections={[
@@ -33,7 +32,7 @@ export default function TermsPage() {
         {
           heading: "What the library records",
           paragraphs: [
-            "The library records which material you opened, downloaded and marked as finished, against the version you saw. It does not award points, levels or certificates: it is an information service. Certificates issued before the CPD award was retired remain valid and checkable on the verification page, and they are not deleted. Records made in error can be corrected by an administrator, and the correction is recorded.",
+            "The library records which material you opened and downloaded, against the version you saw. That record exists for programme statistics. Records made in error can be corrected by an administrator, and the correction is recorded.",
           ],
         },
         {

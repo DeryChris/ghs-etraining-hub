@@ -1,79 +1,46 @@
+import { UPPER_WEST_REGION } from "@/lib/ghana-map";
+
 /**
  * Original vector illustrations for the training library. Colour comes from currentColor and the
  * brand variables, so they work in both themes. None of them carry information that
  * is not also in text.
  */
 
-/* ── Region map: Ghana's outline with the 16 administrative regions ─────────── */
-
-const GHANA_OUTLINE: [number, number][] = [
-  [-3.2, 5.0], [-2.5, 4.7], [-1.5, 4.9], [-0.5, 5.4], [0.2, 5.8], [1.2, 6.1],
-  [1.2, 7.4], [0.9, 8.6], [0.5, 9.6], [0.3, 10.7], [-0.1, 11.1], [-1.0, 11.0],
-  [-2.2, 11.1], [-2.8, 10.6], [-2.8, 9.4], [-2.9, 8.3], [-2.5, 7.5], [-2.8, 6.7], [-3.2, 6.0],
-];
-
-const REGIONS: { name: string; lon: number; lat: number }[] = [
-  { name: "Greater Accra", lon: -0.2, lat: 5.6 },
-  { name: "Ashanti", lon: -1.6, lat: 6.7 },
-  { name: "Northern", lon: -0.84, lat: 9.4 },
-  { name: "Volta", lon: 0.47, lat: 6.6 },
-  { name: "Central", lon: -1.25, lat: 5.1 },
-  { name: "Western", lon: -1.75, lat: 4.9 },
-  { name: "Eastern", lon: -0.26, lat: 6.09 },
-  { name: "Bono", lon: -2.33, lat: 7.34 },
-  { name: "Bono East", lon: -1.93, lat: 7.58 },
-  { name: "Ahafo", lon: -2.52, lat: 7.67 },
-  { name: "Western North", lon: -2.49, lat: 6.2 },
-  { name: "Upper East", lon: -0.85, lat: 10.8 },
-  { name: "Upper West", lon: -2.5, lat: 10.06 },
-  { name: "Savannah", lon: -1.82, lat: 9.08 },
-  { name: "North East", lon: -0.37, lat: 10.53 },
-  { name: "Oti", lon: -0.18, lat: 8.07 },
-];
-
-const MAP_W = 300;
-const MAP_H = 340;
-const PAD = 16;
-const MIN_LON = -3.4;
-const MAX_LON = 1.4;
-const MIN_LAT = 4.5;
-const MAX_LAT = 11.3;
-// Equal scale on both axes so the country keeps its real proportions.
-const SCALE = Math.min((MAP_W - PAD * 2) / (MAX_LON - MIN_LON), (MAP_H - PAD * 2) / (MAX_LAT - MIN_LAT));
-const X0 = (MAP_W - (MAX_LON - MIN_LON) * SCALE) / 2;
-const Y0 = (MAP_H - (MAX_LAT - MIN_LAT) * SCALE) / 2;
-
-function project(lon: number, lat: number): [number, number] {
-  return [X0 + (lon - MIN_LON) * SCALE, Y0 + (MAX_LAT - lat) * SCALE];
-}
-
-export function RegionMap({ className }: { className?: string }) {
-  const outline = GHANA_OUTLINE.map(([lon, lat], index) => {
-    const [x, y] = project(lon, lat);
-    return `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join(" ") + " Z";
-
+/* Upper West silhouette
+ * The region on its own, from the same real boundaries — cropped to the
+ * region's own bounding box so no other region appears, and marked at its
+ * centroid. This is the regional identity asset: a shape you can point at,
+ * without surrounding regional boundaries.
+ */
+export function UpperWestMap({ className }: { className?: string }) {
+  const upperWest = UPPER_WEST_REGION;
+  if (!upperWest) return null;
   return (
-    <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className={className} role="img" aria-label="Map of Ghana showing the 16 regions served by the Ghana Health Service Training Library">
-      <path d={outline} fill="var(--primary)" fillOpacity="0.1" stroke="var(--primary)" strokeOpacity="0.55" strokeWidth="1.5" strokeLinejoin="round" />
-      {REGIONS.map((region, index) => {
-        const [x, y] = project(region.lon, region.lat);
-        return (
-          <g key={region.name}>
-            <circle cx={x} cy={y} r="9" fill="var(--primary)" fillOpacity="0.25" className="region-pulse" style={{ animationDelay: `${(index % 8) * 0.3}s` }} />
-            <circle cx={x} cy={y} r="3.6" fill="var(--primary)" stroke="var(--surface)" strokeWidth="1.5">
-              <title>{region.name}</title>
-            </circle>
-          </g>
-        );
-      })}
+    <svg
+      viewBox="20 9 118 111"
+      className={className}
+      role="img"
+      aria-label="Outline map of the Upper West Region of Ghana"
+    >
+      <defs>
+        <linearGradient id="uw-fill" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <path d={upperWest.d} fill="url(#uw-fill)" stroke="var(--primary)" strokeWidth="1.6" strokeLinejoin="round" />
+      {/* Location marker at the region's centroid. */}
+      <g transform="translate(78.6 59.25)">
+        <circle r="10" fill="var(--accent)" fillOpacity="0.35" className="region-pulse" />
+        <circle r="5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
+      </g>
     </svg>
   );
 }
 
-/* ── Empty-state art ───────────────────────────────────────────────────────── */
+// Empty-state art
 
-export type EmptyArtVariant = "folder" | "inbox" | "certificate" | "search" | "bell";
+export type EmptyArtVariant = "folder" | "inbox" | "pulse" | "search" | "bell";
 
 export function EmptyArt({ variant = "folder", className }: { variant?: EmptyArtVariant; className?: string }) {
   const common = { viewBox: "0 0 160 120", className, "aria-hidden": true as const, focusable: false as const };
@@ -87,13 +54,15 @@ export function EmptyArt({ variant = "folder", className }: { variant?: EmptyArt
           <path d="M122 30h8M126 26v8" stroke="var(--primary-ink)" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
-    case "certificate":
+    case "pulse":
+      // A monitor with a heartbeat: the health service's own shorthand for
+      // "nothing recorded yet", instead of a document with a tick on it.
       return (
         <svg {...common}>
-          <rect x="30" y="26" width="100" height="70" rx="8" fill="var(--surface)" stroke="var(--hairline)" strokeWidth="2" />
-          <path d="M46 46h68M46 58h50M46 70h36" stroke="var(--hairline)" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="116" cy="84" r="14" fill="var(--accent)" />
-          <path d="M110 84l4 4 8-9" fill="none" stroke="var(--accent-ink)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="24" y="30" width="112" height="66" rx="12" fill="var(--surface-2)" stroke="var(--hairline)" strokeWidth="2" />
+          <rect x="36" y="42" width="88" height="42" rx="6" fill="var(--surface)" stroke="var(--hairline)" strokeWidth="1.5" />
+          <path d="M42 64h18l7-13 10 26 8-16 6 8h31" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="124" cy="34" r="7" fill="var(--accent)" />
         </svg>
       );
     case "search":
@@ -123,26 +92,26 @@ export function EmptyArt({ variant = "folder", className }: { variant?: EmptyArt
   }
 }
 
-/* ── Certificate seal (verification result) ────────────────────────────────── */
+/* Health mark
+ * The service's own mark, for decorative slots that used to carry a seal. A heartbeat inside a ring, drawn from the same palette as the rest so it
+ * reads as a quiet emblem rather than a badge.
+ */
 
-export function CertificateSeal({ className }: { className?: string }) {
-  const ticks = Array.from({ length: 24 }, (_, i) => {
-    const angle = (i / 24) * Math.PI * 2;
-    const x1 = 60 + Math.cos(angle) * 49;
-    const y1 = 60 + Math.sin(angle) * 49;
-    const x2 = 60 + Math.cos(angle) * 54;
-    const y2 = 60 + Math.sin(angle) * 54;
-    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" />;
-  });
+export function HealthMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden focusable={false}>
-      {ticks}
-      <circle cx="60" cy="60" r="40" fill="var(--primary)" />
-      <circle cx="60" cy="60" r="34" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="3 4" />
+      <circle cx="60" cy="60" r="52" fill="var(--primary)" fillOpacity="0.1" />
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--primary)" strokeWidth="2" strokeOpacity="0.45" />
+      <circle cx="60" cy="60" r="42" fill="var(--surface)" />
       <path
-        d="M60 40l4.7 9.5 10.5 1.5-7.6 7.4 1.8 10.4L60 63.8l-9.4 4.9 1.8-10.4-7.6-7.4 10.5-1.5z"
-        fill="var(--accent)"
+        d="M32 62h12l7-16 10 32 8-22 6 12h13"
+        fill="none"
+        stroke="var(--primary)"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
+      <path d="M60 30v-8M60 98v-8M30 60h-8M98 60h-8" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeOpacity="0.55" />
     </svg>
   );
 }

@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "@/lib/load-env";
 import { lookup } from "node:dns/promises";
 import postgres from "postgres";
 
@@ -7,9 +7,8 @@ import postgres from "postgres";
  * reach the database, and what to change.
  *
  * It exists because the two failures that cost the most time are invisible in
- * the raw errors: a Supabase hostname that no longer resolves on IPv4 (the
- * direct `db.<ref>.supabase.co` host is IPv6-only now) and a transaction
- * pooler URL handed to drizzle-kit, which cannot run DDL. Both look like
+ * the raw errors: a hostname that resolves to IPv6 only, a `-pooler` host used
+ * for migrations, and a pooler URL handed to drizzle-kit, which cannot run DDL. Both look like
  * "connection failed" until you read the docs.
  *
  * Read-only: it connects, counts, and disconnects. It never migrates or writes.
@@ -25,6 +24,9 @@ function record(level: Level, label: string, detail: string) {
 
 const TABLES = [
   "users",
+  "programme_fields",
+  "programme_areas",
+  "area_facilitators",
   "materials",
   "material_views",
   "training_sessions",
@@ -43,7 +45,11 @@ function hostOf(raw: string | undefined): URL | null {
   }
 }
 
-function checkUrlShape(name: string, raw: string | undefined, role: "runtime" | "migrations") {
+function checkUrlShape(
+  name: string,
+  raw: string | undefined,
+  role: "runtime" | "migrations",
+) {
   if (!raw) {
     record(
       "fail",
@@ -57,47 +63,51 @@ function checkUrlShape(name: string, raw: string | undefined, role: "runtime" | 
 
   const url = hostOf(raw);
   if (!url) {
-    record("fail", `${name} is not a valid URL`, "It should start with postgresql://");
+    record(
+      "fail",
+      `${name} is not a valid URL`,
+      "It should start with postgresql://",
+    );
     return;
   }
 
   const host = url.hostname;
   const port = url.port || "5432";
-  const isDirectHost = /^db\.[a-z0-9]+\.supabase\.co$/i.test(host);
-  const isPooler = /\.pooler\.supabase\.com$/i.test(host);
+  // Neon hands out two hosts for the same database: `ep-…-pooler.<region>.aws.neon.tech`
+  // (PgBouncer) and `ep-….<region>.aws.neon.tech` (direct). The app wants the
+  // first because every serverless instance is its own client; migrations want
+  // the second because DDL and advisory locks do not survive a transaction-mode
+  // pooler.
+  const isPooled = /-pooler\./i.test(host);
+  const isNeon = /\.neon\.tech$/i.test(host);
   const hasSsl = url.searchParams.get("sslmode") !== null;
 
   record("ok", `${name} host`, `${host}:${port}`);
 
-  if (isDirectHost) {
+  if (isNeon && role === "migrations" && isPooled) {
     record(
-      "fail",
-      `${name} uses the retired direct host`,
-      `db.<ref>.supabase.co is IPv6-only now, so on an IPv4 network it fails with "getaddrinfo ENOTFOUND". ` +
-        `Use the session pooler instead:\n` +
-        `    postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require\n` +
-        `    (Supabase dashboard → Connect → Session pooler gives you the exact string.)`,
+      "warn",
+      `${name} uses the pooled host for migrations`,
+      `DDL can wait on an advisory lock that the pooler never releases. Use the direct host instead:\n` +
+        `    postgresql://<user>:<password>@ep-<name>-<id>.<region>.aws.neon.tech/<db>?sslmode=require\n` +
+        `    (Neon console → Connect → uncheck "Connection pooling".)`,
     );
   }
 
-  if (isPooler && port === "6543" && role === "migrations") {
+  if (isNeon && role === "runtime" && !isPooled && host !== "localhost") {
     record(
-      "fail",
-      `${name} points at the transaction pooler`,
-      "DDL cannot run through port 6543. Use the session pooler on 5432 for DIRECT_URL; keep the 6543 URL for the app.",
+      "warn",
+      `${name} bypasses the connection pooler`,
+      "Each Vercel instance would open its own Postgres connection. Use the `-pooler` host for DATABASE_URL " +
+        "and keep the direct host for migrations.",
     );
   }
 
   if (!hasSsl && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(host)) {
-    record("warn", `${name} has no sslmode`, "Supabase requires TLS. Add ?sslmode=require (or &sslmode=require).");
-  }
-
-  const user = decodeURIComponent(url.username);
-  if (isPooler && !/^postgres\.[a-z0-9]+$/i.test(user) && user !== "postgres") {
     record(
       "warn",
-      `${name} username looks wrong for the pooler`,
-      `Supavisor expects postgres.<project-ref>, not ${user}.`,
+      `${name} has no sslmode`,
+      "Neon and most managed Postgres require TLS. Add ?sslmode=require (or &sslmode=require).",
     );
   }
 }
@@ -107,13 +117,21 @@ async function checkDns(name: string, raw: string | undefined) {
   if (!url) return;
   try {
     const addresses = await lookup(url.hostname, { all: true });
-    const families = [...new Set(addresses.map((address) => (address.family === 6 ? "IPv6" : "IPv4")))];
-    record("ok", `${name} resolves`, `${addresses.length} address(es): ${families.join(" + ")}`);
+    const families = [
+      ...new Set(
+        addresses.map((address) => (address.family === 6 ? "IPv6" : "IPv4")),
+      ),
+    ];
+    record(
+      "ok",
+      `${name} resolves`,
+      `${addresses.length} address(es): ${families.join(" + ")}`,
+    );
     if (families.length === 1 && families[0] === "IPv6") {
       record(
         "warn",
         `${name} resolves to IPv6 only`,
-        "Most home and office networks in Ghana are IPv4-only, so this will fail on them. Prefer the session pooler URL.",
+        "Most home and office networks in Ghana are IPv4-only, so this will fail on them. Check the host against Neon → Connect.",
       );
     }
   } catch (error) {
@@ -122,19 +140,39 @@ async function checkDns(name: string, raw: string | undefined) {
       "fail",
       `${name} does not resolve`,
       code === "ENOTFOUND"
-        ? "DNS has no record for this host. Check the hostname against Supabase → Connect, or switch to the session pooler."
+        ? "DNS has no record for this host. Copy the connection string again from Neon → Connect; a suspended project keeps its hostname."
         : `DNS lookup failed (${code}). Check your connection, VPN or proxy.`,
     );
   }
 }
 
-async function checkDatabase(raw: string | undefined) {
+/**
+ * Both URLs are actually dialled, not just inspected.
+ *
+ * This used to connect with `DIRECT_URL` alone, which made a green doctor mean
+ * "migrations can reach the database" — not "the app can". A `.env` whose
+ * `DATABASE_URL` still pointed at the IPv6-only direct host passed every check
+ * and then failed on every page with `write CONNECT_TIMEOUT undefined:undefined`.
+ * `deep` is only true for the runtime URL, so the schema and geography counts
+ * are not printed twice.
+ */
+async function checkDatabase(
+  label: string,
+  raw: string | undefined,
+  deep: boolean,
+) {
   const url = hostOf(raw);
   if (!url) return;
-  const sql = postgres(url.toString(), { max: 1, prepare: false, connect_timeout: 10 });
+  const sql = postgres(url.toString(), {
+    max: 1,
+    prepare: false,
+    connect_timeout: 10,
+  });
   try {
     const [{ version }] = await sql<{ version: string }[]>`select version()`;
-    record("ok", "Connected", version.split(",")[0] ?? version);
+    record("ok", `${label} connects`, version.split(",")[0] ?? version);
+
+    if (!deep) return;
 
     const missing = await sql<{ name: string }[]>`
       select t.name
@@ -152,14 +190,27 @@ async function checkDatabase(raw: string | undefined) {
       );
     }
 
-    const [geography] = await sql<{ regions: number; districts: number; facilities: number }[]>`
+    const [geography] = await sql<
+      { regions: number; districts: number; facilities: number }[]
+    >`
       select
         (select count(*) from regions)::int as regions,
         (select count(*) from districts)::int as districts,
         (select count(*) from facilities)::int as facilities
     `;
     if (geography && geography.regions === 0) {
-      record("fail", "Geography is empty", "run npm run db:seed — the sessions form has nothing to pick from otherwise");
+      record(
+        "fail",
+        "Geography is empty",
+        "run npm run db:seed:geography — the training form has nothing to pick from otherwise",
+      );
+    } else if (geography && geography.districts === 0) {
+      record(
+        "warn",
+        "No districts or facilities",
+        "The training form stops at Region: it needs a district and a facility. " +
+          "Run npm run db:seed:geography (idempotent; no demo accounts or materials).",
+      );
     } else if (geography) {
       record(
         "ok",
@@ -168,11 +219,22 @@ async function checkDatabase(raw: string | undefined) {
       );
     }
 
-    const [users] = await sql<{ n: number }[]>`select count(*)::int as n from users`;
+    const [users] = await sql<
+      { n: number }[]
+    >`select count(*)::int as n from users`;
     record("ok", "Accounts", `${users?.n ?? 0} directory row(s)`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    record("fail", "Could not connect", message.split("\n")[0] ?? message);
+    const code = (error as NodeJS.ErrnoException).code;
+    record(
+      "fail",
+      `${label} cannot connect`,
+      `${message.split("\n")[0] ?? message}` +
+        (code === "CONNECT_TIMEOUT"
+          ? "\nThis is the URL the application uses on every page. Copy host, port and user again from the " +
+            "Neon console → Connect, and check that the endpoint is not suspended."
+          : ""),
+    );
   } finally {
     await sql.end({ timeout: 5 }).catch(() => undefined);
   }
@@ -188,12 +250,14 @@ async function main() {
   await checkDns("DATABASE_URL", runtime);
   await checkDns("DIRECT_URL", direct);
 
-  await checkDatabase(direct);
+  // The app first, then migrations: if only one of them works, that is the story.
+  await checkDatabase("DATABASE_URL", runtime, true);
+  if (direct !== runtime) await checkDatabase("DIRECT_URL", direct, false);
 
-  const icon: Record<Level, string> = { ok: "✓", warn: "!", fail: "✗" };
-  console.log("\nGHS-TL database doctor\n");
+  const marker: Record<Level, string> = { ok: "ok  ", warn: "warn", fail: "FAIL" };
+  console.log("\nGHS-UWRHD-TL database doctor\n");
   for (const result of results) {
-    console.log(`  ${icon[result.level]} ${result.label}`);
+    console.log(`  ${marker[result.level]}  ${result.label}`);
     for (const line of result.detail.split("\n")) console.log(`      ${line}`);
   }
 

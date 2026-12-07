@@ -7,22 +7,21 @@ export const metadata: Metadata = { title: "Privacy notice" };
 export default function PrivacyPage() {
   return (
     <LegalPage
-      eyebrow="Privacy notice"
-      title={`How the ${SITE.name} handles your personal data`}
+            title={`How the ${SITE.name} handles your personal data`}
       intro="This notice explains what the platform records about you, why, who can see it, and how you can ask questions or make a request."
       updated={SITE.policyUpdated}
       sections={[
         {
           heading: "Who we are",
           paragraphs: [
-            `The ${SITE.fullName} is an internal service for GHS staff. It stores the material from training programmes, records what each person opened, acknowledged or completed, and keeps the audit history that makes those records trustworthy.`,
+            `The ${SITE.fullName} is a GHS staff service with public Programme Area/Field browsing and public support forms. It stores training materials, records signed-in opens and downloads, and keeps an audit history of administrative changes.`,
           ],
         },
         {
           heading: "What we collect",
           paragraphs: [
             "Directory details: your staff ID, name, work email, role, directorate, region and facility.",
-            "Training records: material you open or download, acknowledgements and completions, against the version you saw. Views are counted once per person per day. Downloads are recorded because controlled material leaves the platform this way.",
+            "Reading records: which material you open or download and the version involved. Views are recorded by staff member, material and date; downloads are recorded because a file leaves the platform.",
             "Communication: messages you send and notices addressed to you.",
             "Security records: sign-in and sign-out events, the network address and browser used, and audit entries for privileged actions.",
             `The ${SITE.name} does not hold patient information. Do not send it through messages or support requests.`,
@@ -31,7 +30,7 @@ export default function PrivacyPage() {
         {
           heading: "Why we use it",
           paragraphs: [
-            "To catalogue each training programme's material, keep superseded versions available, let staff find the version that applies to them, record what staff actually consulted, and keep the platform secure and accountable for what was uploaded, changed or withdrawn.",
+            "To keep each training programme's material in one library, keep superseded versions available, let staff find the version that applies to them, record what staff actually consulted, and keep the platform secure and accountable for what was uploaded, changed or withdrawn.",
           ],
         },
         {
@@ -43,20 +42,21 @@ export default function PrivacyPage() {
         {
           heading: "How long we keep it",
           paragraphs: [
-            "Audit records are kept for seven years. Learning records, and the certificates issued before the CPD award was retired, follow the GHS records retention schedule, which is being confirmed.",
+            "Audit records are kept for seven years. Reading and activity records follow the GHS records retention schedule, which is being confirmed.",
           ],
         },
         {
           heading: "Who can see it",
           paragraphs: [
-            "You can see your own records. Facilitators see learning progress within their directorate. System administrators see directory records, and every administrative action is written to the tamper-evident audit trail.",
-            "Certificate verification shows only the holder's first name and last initial, the award, and the dates.",
+            "You can see your own activity. Facilitators see aggregate activity within their assigned Programme Areas and Programme Fields. System administrators manage directory records; privileged actions are recorded in the tamper-evident audit trail.",
+            "The public account-claim form shows a read-only preview of the single directory row matching the Staff ID entered. The public Complaint Hub status lookup shows complaints and saved responses associated with a supplied Staff ID; temporary-password text from older responses is redacted. Both are rate-limited and do not require sign-in; neither returns account contact details through the lookup result.",
+            "Public Programme browse and aggregate counters do not show author names, Staff IDs or individual reading histories.",
           ],
         },
         {
           heading: "Security",
           paragraphs: [
-            "Connections are encrypted. Access is role-based and enforced on the server. Privileged actions are written to a tamper-evident audit trail, so changes cannot be made quietly.",
+            "Access is role-based and enforced on the server. Privileged actions are recorded in the tamper-evident audit trail. Production deployments should serve traffic over encrypted HTTPS connections.",
           ],
         },
         {

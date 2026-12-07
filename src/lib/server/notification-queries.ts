@@ -1,57 +1,32 @@
 import "server-only";
-import { and, count, desc, eq, exists, gt, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/index";
-import { notificationReadCursors, notificationRecipients, notifications } from "@/db/schema";
+import { auditLogs, districts, notifications, users } from "@/db/schema";
+import { mutedTypes } from "@/lib/notifications";
+import { readByUser, visibleNotifications } from "@/lib/server/notification-filter";
+import { getPreferences } from "@/lib/server/settings-queries";
 import { describeAudience, isAudienceFilter, type AudienceFilter } from "@/lib/notification-audience";
 import type { Viewer } from "@/lib/viewer";
 
-/*
- * Correlated subqueries are built with the query builder (eq/and/exists), never with
- * raw column references inside sql``. Raw references render unqualified in some
- * contexts, so `id` would silently bind to the subquery's own table.
- */
-function addressedToUser(userId: string) {
-  return db
-    .select({ one: sql`1` })
-    .from(notificationRecipients)
-    .where(
-      and(eq(notificationRecipients.notificationId, notifications.id), eq(notificationRecipients.userId, userId)),
-    );
-}
-
-function readByUser(userId: string) {
-  return db
-    .select({ one: sql`1` })
-    .from(notificationReadCursors)
-    .where(and(eq(notificationReadCursors.notificationId, notifications.id), eq(notificationReadCursors.userId, userId)));
-}
-
 /**
- * `audience_filter` narrows a broadcast to a cohort. Each dimension is optional:
- * absent → any; present → the viewer's own value must equal it, and a viewer with
- * no value for that dimension does not match (no leakage by omission).
+ * The categories this viewer switched off in Settings, as a `not in (...)` clause.
+ *
+ * The values come from a constant list rather than from the request, so the SQL
+ * never carries anything a person typed. A viewer with nothing muted gets
+ * `undefined`, which `and()` treats as "no extra condition".
  */
-function audienceMatches(viewer: Viewer) {
-  const filter = notifications.audienceFilter;
-  return or(
-    isNull(filter),
-    and(
-      sql`(${filter}->>'region' is null or ${filter}->>'region' = ${viewer.region})`,
-      sql`(${filter}->>'directorate' is null or ${filter}->>'directorate' = ${viewer.directorate})`,
-      sql`(${filter}->>'cadre' is null or ${filter}->>'cadre' = ${viewer.cadre})`,
-    ),
-  );
-}
-
-/** Notices visible to a viewer: unexpired, addressed to them, or broadcast to their cohort. */
-export function visibleNotifications(viewer: Viewer) {
-  return and(
-    or(isNull(notifications.expiresAt), gt(notifications.expiresAt, sql`now()`)),
-    or(exists(addressedToUser(viewer.id)), and(eq(notifications.audience, "ALL"), audienceMatches(viewer))),
-  );
+async function mutedClause(viewer: Viewer) {
+  const prefs = await getPreferences(viewer.id);
+  const muted = mutedTypes(prefs.notifications);
+  if (muted.length === 0) return undefined;
+  const values = sql.join(muted.map((type) => sql`${type}`), sql`, `);
+  return sql`${notifications.type}::text not in (${values})`;
 }
 
 export async function listNotifications(viewer: Viewer, limit = 50) {
+  const broadcastAudit = alias(auditLogs, "notification_broadcast_audit");
+  const auditSender = alias(users, "notification_audit_sender");
   return db
     .select({
       id: notifications.id,
@@ -60,11 +35,22 @@ export async function listNotifications(viewer: Viewer, limit = 50) {
       type: notifications.type,
       priority: notifications.priority,
       linkUrl: notifications.linkUrl,
+      senderName: sql<string | null>`coalesce(${users.fullName}, ${auditSender.fullName})`,
       publishedAt: notifications.publishedAt,
       isRead: sql<boolean>`exists (${readByUser(viewer.id)})`,
     })
     .from(notifications)
-    .where(visibleNotifications(viewer))
+    .leftJoin(users, eq(users.id, notifications.senderId))
+    .leftJoin(
+      broadcastAudit,
+      and(
+        eq(broadcastAudit.entity, "notification"),
+        eq(broadcastAudit.action, "NOTIFICATION_BROADCAST"),
+        sql`${broadcastAudit.entityId} = ${notifications.id}::text`,
+      ),
+    )
+    .leftJoin(auditSender, eq(auditSender.id, broadcastAudit.userId))
+    .where(and(visibleNotifications(viewer), await mutedClause(viewer)))
     .orderBy(desc(notifications.publishedAt))
     .limit(limit);
 }
@@ -73,7 +59,13 @@ export async function countUnreadNotifications(viewer: Viewer): Promise<number> 
   const [row] = await db
     .select({ n: count() })
     .from(notifications)
-    .where(and(visibleNotifications(viewer), sql`not exists (${readByUser(viewer.id)})`));
+    .where(
+      and(
+        visibleNotifications(viewer),
+        sql`not exists (${readByUser(viewer.id)})`,
+        await mutedClause(viewer),
+      ),
+    );
   return row?.n ?? 0;
 }
 
@@ -104,9 +96,19 @@ export async function listSentNotices(limit = 10): Promise<(SentNoticeRow & { au
     .orderBy(desc(notifications.publishedAt))
     .limit(limit);
 
+  /*
+   * A district is stored as an id, so the history resolves it to a name before it
+   * is printed. The reference table is tiny and this runs once per page.
+   */
+  const districtRows = await db.select({ id: districts.id, name: districts.name }).from(districts);
+  const names = new Map(districtRows.map((row) => [row.id, row.name]));
+
   return rows.map(({ audienceFilter, ...row }) => ({
     ...row,
-    audienceLabel: describeAudience(isAudienceFilter(audienceFilter) ? (audienceFilter as AudienceFilter) : null),
+    audienceLabel: describeAudience(
+      isAudienceFilter(audienceFilter) ? (audienceFilter as AudienceFilter) : null,
+      names,
+    ),
   }));
 }
 

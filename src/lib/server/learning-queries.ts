@@ -2,142 +2,211 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db/index";
-import { categories, certificates, materialProgress, materialVersions, materials, spaces, users } from "@/db/schema";
-import { PRIORITY_RANK, type MaterialType, type PriorityLevel, type ProgressStatus } from "@/lib/labels";
+import {
+  programmeFields,
+  materialVersions,
+  materialViews,
+  materials,
+  programmeAreas,
+  regions,
+  trainingResources,
+  trainingSessions,
+  users,
+} from "@/db/schema";
+import type { MaterialType, PriorityLevel } from "@/lib/labels";
 import { log } from "@/lib/server/logger";
-import { audienceFor, categoryFor, liveCategory, liveSpace, publishedMaterial } from "@/lib/server/visibility";
+import { audienceFor, fieldFor, liveField, liveArea, publishedMaterial } from "@/lib/server/visibility";
 import type { Viewer } from "@/lib/viewer";
+import { UPPER_WEST_REGION_CODE } from "@/db/data/geography";
 
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (match) => `\\${match}`);
 }
 
-/* ── Directorates & spaces ─────────────────────────────────────────────── */
+// Fields & areas
 
-export interface CategoryCard {
+export interface FieldCard {
   id: string;
   code: string;
   name: string;
   description: string | null;
-  spaceCount: number;
-  materialCount: number;
+  areaCount: number;
+  /**
+   * Files attached to the published trainings in this Programme Area.
+   *
+   * There is no separate material corpus any more: a file belongs to the
+   * training it was used at (ADR-0031). The old `materials` count described a
+   * browsable library that no longer exists, so it read as "0 materials" on a
+   * field whose trainings were full of slides.
+   */
+  fileCount: number;
+  trainingCount: number;
 }
 
-export async function listCategories(viewer: Viewer | null): Promise<CategoryCard[]> {
-  const spaceTotal = db
+export async function listFields(viewer: Viewer | null): Promise<FieldCard[]> {
+  const areaTotal = db
     .select({ n: count() })
-    .from(spaces)
-    .where(and(eq(spaces.categoryId, categories.id), liveSpace, audienceFor(viewer)));
+    .from(programmeAreas)
+    .where(and(eq(programmeAreas.fieldId, programmeFields.id), liveArea, audienceFor(viewer)));
 
-  const materialTotal = db
+  const fileTotal = db
     .select({ n: count() })
-    .from(materials)
-    .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-    .where(and(eq(spaces.categoryId, categories.id), liveSpace, publishedMaterial, audienceFor(viewer)));
-
-  return db
-    .select({
-      id: categories.id,
-      code: categories.code,
-      name: categories.name,
-      description: categories.description,
-      spaceCount: sql<number>`coalesce((${spaceTotal}), 0)::int`,
-      materialCount: sql<number>`coalesce((${materialTotal}), 0)::int`,
-    })
-    .from(categories)
-    .where(and(liveCategory, categoryFor(viewer)))
-    .orderBy(asc(categories.name));
-}
-
-/**
- * The public directorate list, cached for five minutes. Signed-in pages use the
- * uncached listCategories() so a facilitator's publish is visible immediately.
- */
-export const listPublicCategories = unstable_cache(
-  async (): Promise<CategoryCard[]> => {
-    try {
-      return await listCategories(null);
-    } catch (error) {
-      // The public programme list must not take the whole marketing page down.
-      log.error({ event: "public_categories.unavailable", error });
-      return [];
-    }
-  },
-  ["public-categories"],
-  { revalidate: 300, tags: ["taxonomy"] },
-);
-
-export async function getCategory(id: string, viewer: Viewer | null) {
-  const [row] = await db
-    .select()
-    .from(categories)
-    .where(and(eq(categories.id, id), liveCategory, categoryFor(viewer)))
-    .limit(1);
-  return row ?? null;
-}
-
-export interface SpaceCard {
-  id: string;
-  slug: string;
-  title: string;
-  description: string | null;
-  materialCount: number;
-  completedCount: number;
-}
-
-export async function listSpacesInCategory(categoryId: string, viewer: Viewer): Promise<SpaceCard[]> {
-  const materialTotal = db
-    .select({ n: count() })
-    .from(materials)
-    .where(and(eq(materials.spaceId, spaces.id), publishedMaterial));
-
-  const completedTotal = db
-    .select({ n: count() })
-    .from(materialProgress)
-    .innerJoin(materials, eq(materials.id, materialProgress.materialId))
+    .from(trainingResources)
+    .innerJoin(trainingSessions, eq(trainingSessions.id, trainingResources.trainingId))
+    .innerJoin(regions, eq(regions.id, trainingSessions.regionId))
     .where(
       and(
-        eq(materials.spaceId, spaces.id),
-        eq(materialProgress.userId, viewer.id),
-        eq(materialProgress.status, "COMPLETED"),
-        publishedMaterial,
+        eq(trainingSessions.programmeFieldId, programmeFields.id),
+        eq(trainingSessions.reviewState, "PUBLISHED"),
+        eq(trainingSessions.isArchived, false),
+        eq(regions.code, UPPER_WEST_REGION_CODE),
+      ),
+    );
+
+  const trainingTotal = db
+    .select({ n: count() })
+    .from(trainingSessions)
+    .innerJoin(regions, eq(regions.id, trainingSessions.regionId))
+    .where(
+      and(
+        eq(trainingSessions.programmeFieldId, programmeFields.id),
+        eq(trainingSessions.reviewState, "PUBLISHED"),
+        eq(trainingSessions.isArchived, false),
+        eq(regions.code, UPPER_WEST_REGION_CODE),
       ),
     );
 
   return db
     .select({
-      id: spaces.id,
-      slug: spaces.slug,
-      title: spaces.title,
-      description: spaces.description,
-      materialCount: sql<number>`coalesce((${materialTotal}), 0)::int`,
-      completedCount: sql<number>`coalesce((${completedTotal}), 0)::int`,
+      id: programmeFields.id,
+      code: programmeFields.code,
+      name: programmeFields.name,
+      description: programmeFields.description,
+      areaCount: sql<number>`coalesce((${areaTotal}), 0)::int`,
+      fileCount: sql<number>`coalesce((${fileTotal}), 0)::int`,
+      trainingCount: sql<number>`coalesce((${trainingTotal}), 0)::int`,
     })
-    .from(spaces)
-    .innerJoin(categories, eq(categories.id, spaces.categoryId))
+    .from(programmeFields)
+    .where(and(liveField, fieldFor(viewer)))
+    .orderBy(asc(programmeFields.name));
+}
+
+/**
+ * The public field list, cached for five minutes. Signed-in pages use the
+ * uncached listFields() so a facilitator's publish is visible immediately.
+ */
+export const listPublicFields = unstable_cache(
+  async (): Promise<FieldCard[]> => {
+    try {
+      return await listFields(null);
+    } catch (error) {
+      // The public programme list must not take the whole marketing page down.
+      log.error({ event: "public_fields.unavailable", error });
+      return [];
+    }
+  },
+  ["public-fields"],
+  { revalidate: 300, tags: ["taxonomy"] },
+);
+
+export async function getField(id: string, viewer: Viewer | null) {
+  const [row] = await db
+    .select()
+    .from(programmeFields)
+    .where(and(eq(programmeFields.id, id), liveField, fieldFor(viewer)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** A field by its stable code (`PF-PH`), which is what the library URLs use. */
+export async function getFieldByCode(code: string, viewer: Viewer | null) {
+  /*
+   * Case-insensitive on purpose. The library builds its links from the stored
+   * code, but this used to upper-case the incoming one before comparing — so a
+   * field whose code happened to contain lower case (an import, a code with a
+   * hex suffix) was listed in the library and 404'd when opened.
+   */
+  const [row] = await db
+    .select()
+    .from(programmeFields)
+    .where(and(sql`lower(${programmeFields.code}) = lower(${code})`, liveField, fieldFor(viewer)))
+    .limit(1);
+  return row ?? null;
+}
+
+export interface AreaCard {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  /** Files attached to this area's published trainings; see `FieldCard.fileCount`. */
+  fileCount: number;
+  /** How many trainings are filed under this area — the area page's own count. */
+  trainingCount: number;
+}
+
+export async function listAreasInField(fieldId: string, viewer: Viewer | null): Promise<AreaCard[]> {
+  const fileTotal = db
+    .select({ n: count() })
+    .from(trainingResources)
+    .innerJoin(trainingSessions, eq(trainingSessions.id, trainingResources.trainingId))
+    .innerJoin(regions, eq(regions.id, trainingSessions.regionId))
     .where(
       and(
-        eq(spaces.categoryId, categoryId),
-        liveSpace,
-        liveCategory,
-        categoryFor(viewer),
+        eq(trainingSessions.programmeAreaId, programmeAreas.id),
+        eq(trainingSessions.reviewState, "PUBLISHED"),
+        eq(trainingSessions.isArchived, false),
+        eq(regions.code, UPPER_WEST_REGION_CODE),
+      ),
+    );
+
+  const trainingTotal = db
+    .select({ n: count() })
+    .from(trainingSessions)
+    .innerJoin(regions, eq(regions.id, trainingSessions.regionId))
+    .where(
+      and(
+        eq(trainingSessions.programmeAreaId, programmeAreas.id),
+        eq(trainingSessions.reviewState, "PUBLISHED"),
+        eq(trainingSessions.isArchived, false),
+        eq(regions.code, UPPER_WEST_REGION_CODE),
+      ),
+    );
+
+  return db
+    .select({
+      id: programmeAreas.id,
+      code: programmeAreas.code,
+      name: programmeAreas.name,
+      description: programmeAreas.description,
+      fileCount: sql<number>`coalesce((${fileTotal}), 0)::int`,
+      trainingCount: sql<number>`coalesce((${trainingTotal}), 0)::int`,
+    })
+    .from(programmeAreas)
+    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
+    .where(
+      and(
+        eq(programmeAreas.fieldId, fieldId),
+        liveArea,
+        liveField,
+        fieldFor(viewer),
         audienceFor(viewer),
       ),
     )
-    .orderBy(asc(spaces.title));
+    .orderBy(asc(programmeAreas.name));
 }
 
-export async function getSpaceBySlug(slug: string, viewer: Viewer | null) {
+export async function getAreaByCode(code: string, viewer: Viewer | null) {
   const [row] = await db
-    .select({ space: spaces, category: categories })
-    .from(spaces)
-    .innerJoin(categories, eq(categories.id, spaces.categoryId))
+    .select({ area: programmeAreas, field: programmeFields })
+    .from(programmeAreas)
+    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
     .where(
       and(
-        eq(spaces.slug, slug),
-        liveSpace,
-        liveCategory,
-        categoryFor(viewer),
+        sql`lower(${programmeAreas.code}) = lower(${code})`,
+        liveArea,
+        liveField,
+        fieldFor(viewer),
         audienceFor(viewer),
       ),
     )
@@ -145,7 +214,7 @@ export async function getSpaceBySlug(slug: string, viewer: Viewer | null) {
   return row ?? null;
 }
 
-/* ── Materials ─────────────────────────────────────────────────────────── */
+// Materials
 
 export interface MaterialListItem {
   id: string;
@@ -153,16 +222,11 @@ export interface MaterialListItem {
   summary: string | null;
   type: MaterialType;
   priority: PriorityLevel;
-  requiresAcknowledgement: boolean;
   estimatedMinutes: number | null;
-  cpdCreditsX10: number;
   authorName: string;
-  status: ProgressStatus;
-  watchedPercent: number;
-  acknowledgedAt: Date | null;
 }
 
-export async function listMaterialsInSpace(spaceId: string, viewer: Viewer): Promise<MaterialListItem[]> {
+export async function listMaterialsInArea(programmeAreaId: string, viewer: Viewer | null): Promise<MaterialListItem[]> {
   return db
     .select({
       id: materials.id,
@@ -170,26 +234,20 @@ export async function listMaterialsInSpace(spaceId: string, viewer: Viewer): Pro
       summary: materials.summary,
       type: materials.type,
       priority: materials.priority,
-      requiresAcknowledgement: materials.requiresAcknowledgement,
       estimatedMinutes: materials.estimatedMinutes,
-      cpdCreditsX10: materials.cpdCreditsX10,
       authorName: users.fullName,
-      status: sql<ProgressStatus>`coalesce(${materialProgress.status}, 'NOT_STARTED')`,
-      watchedPercent: sql<number>`coalesce(${materialProgress.watchedPercent}, 0)`,
-      acknowledgedAt: materialProgress.acknowledgedAt,
     })
     .from(materials)
     .innerJoin(users, eq(users.id, materials.authorId))
-    .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-    .innerJoin(categories, eq(categories.id, spaces.categoryId))
-    .leftJoin(materialProgress, and(eq(materialProgress.materialId, materials.id), eq(materialProgress.userId, viewer.id)))
+    .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
     .where(
       and(
-        eq(materials.spaceId, spaceId),
+        eq(materials.programmeAreaId, programmeAreaId),
         publishedMaterial,
-        liveSpace,
-        liveCategory,
-        categoryFor(viewer),
+        liveArea,
+        liveField,
+        fieldFor(viewer),
         audienceFor(viewer),
       ),
     )
@@ -197,9 +255,9 @@ export async function listMaterialsInSpace(spaceId: string, viewer: Viewer): Pro
 }
 
 export interface LibraryItem extends MaterialListItem {
-  spaceSlug: string;
-  spaceTitle: string;
-  categoryName: string;
+  areaCode: string;
+  areaName: string;
+  fieldName: string;
 }
 
 export const LIBRARY_PAGE_SIZE = 24;
@@ -217,9 +275,9 @@ function libraryFilters(input: { query: string; type: MaterialType | null; viewe
   const pattern = `%${escapeLike(term)}%`;
   return and(
     publishedMaterial,
-    liveSpace,
-    liveCategory,
-    categoryFor(input.viewer),
+    liveArea,
+    liveField,
+    fieldFor(input.viewer),
     audienceFor(input.viewer),
     input.type ? eq(materials.type, input.type) : undefined,
     term ? or(ilike(materials.title, pattern), ilike(materials.summary, pattern)) : undefined,
@@ -229,7 +287,7 @@ function libraryFilters(input: { query: string; type: MaterialType | null; viewe
 /**
  * One page of results (24 cards) plus the total, so the UI shows "1–24 of 87"
  * and a next link rather than 120 cards in one document. Pagination is part of
- * the bandwidth contract (AGENTS.md §2.6).
+ * the bandwidth contract (docs/agents.md §2.6).
  */
 export async function searchLibrary(input: {
   query: string;
@@ -242,8 +300,8 @@ export async function searchLibrary(input: {
   const [countRow] = await db
     .select({ n: count() })
     .from(materials)
-    .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-    .innerJoin(categories, eq(categories.id, spaces.categoryId))
+    .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
     .where(where);
 
   const total = countRow?.n ?? 0;
@@ -257,22 +315,16 @@ export async function searchLibrary(input: {
       summary: materials.summary,
       type: materials.type,
       priority: materials.priority,
-      requiresAcknowledgement: materials.requiresAcknowledgement,
       estimatedMinutes: materials.estimatedMinutes,
-      cpdCreditsX10: materials.cpdCreditsX10,
       authorName: users.fullName,
-      status: sql<ProgressStatus>`coalesce(${materialProgress.status}, 'NOT_STARTED')`,
-      watchedPercent: sql<number>`coalesce(${materialProgress.watchedPercent}, 0)`,
-      acknowledgedAt: materialProgress.acknowledgedAt,
-      spaceSlug: spaces.slug,
-      spaceTitle: spaces.title,
-      categoryName: categories.name,
+      areaCode: programmeAreas.code,
+      areaName: programmeAreas.name,
+      fieldName: programmeFields.name,
     })
     .from(materials)
     .innerJoin(users, eq(users.id, materials.authorId))
-    .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-    .innerJoin(categories, eq(categories.id, spaces.categoryId))
-    .leftJoin(materialProgress, and(eq(materialProgress.materialId, materials.id), eq(materialProgress.userId, input.viewer.id)))
+    .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
     .where(where)
     .orderBy(asc(materials.title))
     .limit(LIBRARY_PAGE_SIZE)
@@ -285,25 +337,23 @@ export async function getMaterialDetail(materialId: string, viewer: Viewer) {
   const [row] = await db
     .select({
       material: materials,
-      space: spaces,
-      category: categories,
+      area: programmeAreas,
+      field: programmeFields,
       authorName: users.fullName,
       version: materialVersions,
-      progress: materialProgress,
     })
     .from(materials)
-    .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-    .innerJoin(categories, eq(categories.id, spaces.categoryId))
+    .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+    .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
     .innerJoin(users, eq(users.id, materials.authorId))
     .leftJoin(materialVersions, eq(materialVersions.id, materials.currentVersionId))
-    .leftJoin(materialProgress, and(eq(materialProgress.materialId, materials.id), eq(materialProgress.userId, viewer.id)))
     .where(
       and(
         eq(materials.id, materialId),
         publishedMaterial,
-        liveSpace,
-        liveCategory,
-        categoryFor(viewer),
+        liveArea,
+        liveField,
+        fieldFor(viewer),
         audienceFor(viewer),
       ),
     )
@@ -311,216 +361,43 @@ export async function getMaterialDetail(materialId: string, viewer: Viewer) {
   return row ?? null;
 }
 
-/* ── Learner dashboard ─────────────────────────────────────────────────── */
+// Staff dashboard
 
-export interface MandatoryItem {
-  id: string;
-  title: string;
-  priority: PriorityLevel;
-  estimatedMinutes: number | null;
-  spaceTitle: string;
-  spaceSlug: string;
-  /** Acknowledged earlier, but a newer version was published since. */
-  reacknowledgementRequired: boolean;
-}
+// Personal activity
 
-export interface ContinueItem {
+/** A material this person opened, most recent first. Activity, nothing more. */
+export interface RecentOpen {
   id: string;
   title: string;
   type: MaterialType;
-  watchedPercent: number;
-  spaceTitle: string;
-  spaceSlug: string;
-}
-
-export interface LearnerDashboard {
-  creditsX10: number;
-  completedCount: number;
-  inProgressCount: number;
-  mandatoryTotal: number;
-  mandatoryOutstanding: MandatoryItem[];
-  continueLearning: ContinueItem[];
-}
-
-export async function getLearnerDashboard(viewer: Viewer): Promise<LearnerDashboard> {
-  const [totalsRows, mandatoryRows, continueRows] = await Promise.all([
-    db
-      .select({
-        creditsX10: sql<number>`coalesce(sum(case when ${materialProgress.status} = 'COMPLETED' then ${materials.cpdCreditsX10} else 0 end), 0)::int`,
-        completedCount: sql<number>`(count(*) filter (where ${materialProgress.status} = 'COMPLETED'))::int`,
-        inProgressCount: sql<number>`(count(*) filter (where ${materialProgress.status} = 'IN_PROGRESS'))::int`,
-      })
-      .from(materialProgress)
-      .innerJoin(materials, eq(materials.id, materialProgress.materialId))
-      .where(eq(materialProgress.userId, viewer.id)),
-    db
-      .select({
-        id: materials.id,
-        title: materials.title,
-        priority: materials.priority,
-        estimatedMinutes: materials.estimatedMinutes,
-        currentVersionId: materials.currentVersionId,
-        spaceTitle: spaces.title,
-        spaceSlug: spaces.slug,
-        acknowledgedAt: materialProgress.acknowledgedAt,
-        acknowledgedVersionId: materialProgress.materialVersionId,
-      })
-      .from(materials)
-      .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-      .innerJoin(categories, eq(categories.id, spaces.categoryId))
-      .leftJoin(materialProgress, and(eq(materialProgress.materialId, materials.id), eq(materialProgress.userId, viewer.id)))
-      .where(
-        and(
-          publishedMaterial,
-          liveSpace,
-          liveCategory,
-          categoryFor(viewer),
-          audienceFor(viewer),
-          eq(materials.requiresAcknowledgement, true),
-        ),
-      ),
-    db
-      .select({
-        id: materials.id,
-        title: materials.title,
-        type: materials.type,
-        watchedPercent: materialProgress.watchedPercent,
-        spaceTitle: spaces.title,
-        spaceSlug: spaces.slug,
-      })
-      .from(materialProgress)
-      .innerJoin(materials, eq(materials.id, materialProgress.materialId))
-      .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-      .innerJoin(categories, eq(categories.id, spaces.categoryId))
-      .where(
-        and(
-          eq(materialProgress.userId, viewer.id),
-          eq(materialProgress.status, "IN_PROGRESS"),
-          publishedMaterial,
-          liveSpace,
-          liveCategory,
-          categoryFor(viewer),
-          audienceFor(viewer),
-        ),
-      )
-      .orderBy(desc(materialProgress.updatedAt))
-      .limit(4),
-  ]);
-
-  const totals = totalsRows[0];
-  const mandatoryOutstanding = mandatoryRows
-    .filter((row) => !(row.acknowledgedAt !== null && row.acknowledgedVersionId === row.currentVersionId))
-    .map((row) => ({
-      id: row.id,
-      title: row.title,
-      priority: row.priority,
-      estimatedMinutes: row.estimatedMinutes,
-      spaceTitle: row.spaceTitle,
-      spaceSlug: row.spaceSlug,
-      reacknowledgementRequired: row.acknowledgedAt !== null,
-    }))
-    .sort((a, b) => PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority] || a.title.localeCompare(b.title));
-
-  return {
-    creditsX10: totals?.creditsX10 ?? 0,
-    completedCount: totals?.completedCount ?? 0,
-    inProgressCount: totals?.inProgressCount ?? 0,
-    mandatoryTotal: mandatoryRows.length,
-    mandatoryOutstanding,
-    continueLearning: continueRows,
-  };
-}
-
-/* ── Personal analytics & transcript ───────────────────────────────────── */
-
-export interface CompletionRecord {
-  materialId: string;
-  title: string;
-  type: MaterialType;
-  creditsX10: number;
-  completedAt: Date | null;
-  spaceTitle: string;
-  /** Null when the material earned no CPD points, so nothing was issued. */
-  certificateCode: string | null;
-}
-
-/*
- * The transcript is a record of what the learner actually completed, so it is not
- * filtered by today's audience rules: revoking a cohort must never erase history.
- */
-export async function listCompletions(userId: string, limit = 500): Promise<CompletionRecord[]> {
-  return db
-    .select({
-      materialId: materials.id,
-      title: materials.title,
-      type: materials.type,
-      creditsX10: materials.cpdCreditsX10,
-      completedAt: materialProgress.completedAt,
-      spaceTitle: spaces.title,
-      // The certificate for the version that was actually completed, if one was issued.
-      certificateCode: certificates.code,
-    })
-    .from(materialProgress)
-    .innerJoin(materials, eq(materials.id, materialProgress.materialId))
-    .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-    .leftJoin(
-      certificates,
-      and(
-        eq(certificates.userId, materialProgress.userId),
-        eq(certificates.materialVersionId, materialProgress.materialVersionId),
-      ),
-    )
-    .where(and(eq(materialProgress.userId, userId), eq(materialProgress.status, "COMPLETED")))
-    .orderBy(desc(materialProgress.completedAt))
-    .limit(limit);
-}
-
-/* ── Printable award ────────────────────────────────────────────────────── */
-
-export interface CertificateAward {
-  id: string;
-  code: string;
-  userId: string;
-  holderName: string;
-  staffId: string;
-  title: string;
-  spaceTitle: string;
-  categoryName: string;
-  creditsX10: number;
-  issuedAt: Date;
-  expiresAt: Date | null;
-  /** Decided here so the page stays a pure render. */
-  expired: boolean;
+  areaName: string;
+  areaCode: string;
+  lastViewedAt: Date;
 }
 
 /**
- * Loads a certificate for the printable award. The caller decides who may print
- * it: the holder, or staff supporting them. The public `/verify` page keeps using
- * the masked name — printing a full name needs a session.
+ * What this person has opened, newest first.
+ *
+ * This is the activity record the library keeps for statistics: which material,
+ * when it was last opened, how many times. It says where somebody has been, and
+ * nothing more.
  */
-export async function getCertificateAward(code: string): Promise<CertificateAward | null> {
-  const [row] = await db
+export async function listRecentOpens(userId: string, limit = 20): Promise<RecentOpen[]> {
+  const rows = await db
     .select({
-      id: certificates.id,
-      code: certificates.code,
-      userId: certificates.userId,
-      holderName: users.fullName,
-      staffId: users.ghsStaffId,
+      id: materials.id,
       title: materials.title,
-      spaceTitle: spaces.title,
-      categoryName: categories.name,
-      creditsX10: certificates.cpdCreditsX10,
-      issuedAt: certificates.issuedAt,
-      expiresAt: certificates.expiresAt,
+      type: materials.type,
+      areaName: programmeAreas.name,
+      areaCode: programmeAreas.code,
+      lastViewedAt: sql<Date>`max(${materialViews.lastViewedAt})`,
     })
-    .from(certificates)
-    .innerJoin(users, eq(users.id, certificates.userId))
-    .innerJoin(materials, eq(materials.id, certificates.materialId))
-    .innerJoin(spaces, eq(spaces.id, materials.spaceId))
-    .innerJoin(categories, eq(categories.id, spaces.categoryId))
-    .where(eq(certificates.code, code))
-    .limit(1);
-
-  if (!row) return null;
-  return { ...row, expired: row.expiresAt !== null && row.expiresAt.getTime() < Date.now() };
+    .from(materialViews)
+    .innerJoin(materials, eq(materials.id, materialViews.materialId))
+    .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+    .where(eq(materialViews.userId, userId))
+    .groupBy(materials.id, materials.title, materials.type, programmeAreas.name, programmeAreas.code)
+    .orderBy(desc(sql`max(${materialViews.lastViewedAt})`))
+    .limit(limit);
+  return rows.map((row) => ({ ...row, lastViewedAt: new Date(row.lastViewedAt) }));
 }

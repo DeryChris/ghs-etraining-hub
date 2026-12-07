@@ -1,34 +1,80 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { and, count, eq, sql } from "drizzle-orm";
-import { isCertificateCode } from "@/lib/certificate-code";
+import { and, count, eq } from "drizzle-orm";
 import { log } from "@/lib/server/logger";
 import { db } from "@/db/index";
-import { categories, certificates, materials, spaces, users } from "@/db/schema";
+import { programmeFields, programmeAreas, regions, trainingResources, trainingSessions } from "@/db/schema";
+import { UPPER_WEST_REGION_CODE } from "@/db/data/geography";
+import { audienceFor, fieldFor, liveArea, liveField } from "@/lib/server/visibility";
 
-/** Aggregate counts only. No individual learner or content detail is exposed. */
-export async function getPublicStats(): Promise<{ directorates: number; spaces: number; materials: number }> {
-  const [directorateRows, spaceRows, materialRows] = await Promise.all([
-    db.select({ n: count() }).from(categories).where(eq(categories.isArchived, false)),
-    db.select({ n: count() }).from(spaces).where(eq(spaces.isArchived, false)),
+/**
+ * Aggregate counts only. No individual staff member or content detail is exposed.
+ *
+ * The taxonomy and material aggregates use the same visibility predicates as
+ * public browse. Training totals include published, unarchived sessions linked
+ * to the Upper West Region only. They are database-derived aggregates, not
+ * seed/demo figures; the cached response can be up to five minutes old.
+ *
+ * Naming note: the interface calls the parent taxonomy node a **Programme Area**
+ * and the child node a **Programme Field** (see src/db/schema.ts — the stored
+ * tables are `programme_fields` → `programme_areas` → `materials`, so the keys
+ * below map the database's field table to the interface's "Programme Area").
+ */
+export async function getPublicStats(): Promise<{
+  programmeAreas: number;
+  programmeFields: number;
+  /** Files attached to published trainings — there is no separate material count. */
+  files: number;
+  trainings: number;
+}> {
+  const [areaRows, fieldRows, fileRows, trainingRows] = await Promise.all([
     db
       .select({ n: count() })
-      .from(materials)
-      .where(and(eq(materials.isPublished, true), eq(materials.state, "PUBLISHED"))),
+      .from(programmeFields)
+      .where(and(liveField, fieldFor(null))),
+    db
+      .select({ n: count() })
+      .from(programmeAreas)
+      .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
+      .where(and(liveArea, liveField, fieldFor(null), audienceFor(null))),
+    db
+      .select({ n: count() })
+      .from(trainingResources)
+      .innerJoin(trainingSessions, eq(trainingSessions.id, trainingResources.trainingId))
+      .innerJoin(regions, eq(regions.id, trainingSessions.regionId))
+      .where(
+        and(
+          eq(trainingSessions.reviewState, "PUBLISHED"),
+          eq(trainingSessions.isArchived, false),
+          eq(regions.code, UPPER_WEST_REGION_CODE),
+        ),
+      ),
+    db
+      .select({ n: count() })
+      .from(trainingSessions)
+      .innerJoin(regions, eq(regions.id, trainingSessions.regionId))
+      .where(
+        and(
+          eq(trainingSessions.reviewState, "PUBLISHED"),
+          eq(trainingSessions.isArchived, false),
+          eq(regions.code, UPPER_WEST_REGION_CODE),
+        ),
+      ),
   ]);
   return {
-    directorates: directorateRows[0]?.n ?? 0,
-    spaces: spaceRows[0]?.n ?? 0,
-    materials: materialRows[0]?.n ?? 0,
+    programmeAreas: areaRows[0]?.n ?? 0,
+    programmeFields: fieldRows[0]?.n ?? 0,
+    files: fileRows[0]?.n ?? 0,
+    trainings: trainingRows[0]?.n ?? 0,
   };
 }
 
 /**
  * Public counters, cached for five minutes. The marketing site is the only
- * caller, and a stale-by-minutes count is preferable to three aggregates on
+ * caller, and a stale-by-minutes count is preferable to four aggregates on
  * every visit from a metered mobile connection.
  */
-export type PublicStats = { directorates: number; spaces: number; materials: number };
+export type PublicStats = Awaited<ReturnType<typeof getPublicStats>>;
 
 /**
  * Cached public counters, with a deliberate soft failure: if the database is
@@ -47,72 +93,3 @@ export const getPublicStatsCached = unstable_cache(
   ["public-stats"],
   { revalidate: 300, tags: ["taxonomy"] },
 );
-
-/** "Ama Serwaa Mensah" → "Ama M." Public verification shows the minimum needed to confirm identity. */
-function maskHolderName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "GHS staff";
-  const first = parts[0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1] ?? "") : "";
-  return last ? `${first} ${last.charAt(0).toUpperCase()}.` : first;
-}
-
-export interface CertificateCheck {
-  valid: boolean;
-  holderName: string;
-  title: string;
-  cpdCreditsX10: number;
-  issuedAt: Date;
-  expiresAt: Date | null;
-  code: string;
-}
-
-/** Looks up a certificate by its public serial. Returns null for unknown codes. */
-export async function verifyCertificate(input: string): Promise<CertificateCheck | null> {
-  const code = input.trim().toUpperCase();
-  if (!isCertificateCode(code)) return null;
-
-  const [row] = await db
-    .select({
-      id: certificates.id,
-      code: certificates.code,
-      issuedAt: certificates.issuedAt,
-      expiresAt: certificates.expiresAt,
-      cpdCreditsX10: certificates.cpdCreditsX10,
-      holderName: users.fullName,
-      isActive: users.isActive,
-      title: materials.title,
-    })
-    .from(certificates)
-    .innerJoin(users, eq(users.id, certificates.userId))
-    .innerJoin(materials, eq(materials.id, certificates.materialId))
-    .where(eq(certificates.code, code))
-    .limit(1);
-
-  if (!row) return null;
-
-  // Verification is an auditable event in itself: record that someone checked.
-  // A failure here must never hide a valid certificate, so it is best-effort.
-  try {
-    await db
-      .update(certificates)
-      .set({
-        verificationCount: sql`${certificates.verificationCount} + 1`,
-        lastVerifiedAt: new Date(),
-      })
-      .where(eq(certificates.id, row.id));
-  } catch {
-    // Counters are telemetry; the verification result stands either way.
-  }
-
-  const expired = row.expiresAt !== null && row.expiresAt.getTime() < Date.now();
-  return {
-    valid: !expired && row.isActive,
-    holderName: maskHolderName(row.holderName),
-    title: row.title,
-    cpdCreditsX10: row.cpdCreditsX10,
-    issuedAt: row.issuedAt,
-    expiresAt: row.expiresAt,
-    code: row.code,
-  };
-}

@@ -2,7 +2,9 @@
  * Display formatting for the training library. Everything is shown in Africa/Accra time, 24-hour
  * clock, with the en-GB conventions the UI copy uses (docs/ui-ux.md §5).
  */
-const ACCRA_TZ = "Africa/Accra";
+import { ACCRA_TIME_ZONE } from "@/lib/dates";
+
+const ACCRA_TZ = ACCRA_TIME_ZONE;
 
 export function formatDateTime(
   date: Date | string | null | undefined,
@@ -34,6 +36,28 @@ export function formatDate(date: Date | string | null | undefined): string {
   }).format(d);
 }
 
+/**
+ * When somebody last signed in, in the words a person would use.
+ *
+ * A record with no sign-in has no sign-in date: it must never be rendered as
+ * "today" because a column happened to be empty, and it must never be confused
+ * with the account being active — an account can be open for months without
+ * anybody logging into it.
+ */
+export function formatSignIn(date: Date | string | null | undefined): string {
+  if (!date) return "Never signed in";
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "Never signed in";
+
+  const dayInAccra = (value: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: ACCRA_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(value);
+
+  const today = dayInAccra(new Date());
+  if (dayInAccra(d) === today) return "Today";
+  if (dayInAccra(d) === dayInAccra(new Date(Date.now() - 24 * 60 * 60 * 1000))) return "Yesterday";
+  return formatDate(d);
+}
+
 export function formatBytes(bytes: number | null | undefined): string {
   if (!bytes && bytes !== 0) return "—";
   const sizes = ["B", "KB", "MB", "GB"];
@@ -54,19 +78,27 @@ export function formatMinutes(minutes: number | null | undefined): string {
   return `${m} m`;
 }
 
-export function formatCredits(cpdCreditsX10: number | null | undefined): string {
-  if (!cpdCreditsX10 && cpdCreditsX10 !== 0) return "0 pts";
-  return `${(cpdCreditsX10 / 10).toFixed(1)} pts`;
-}
-
 /** Friendly file-type label for a stored MIME type, e.g. "PDF document". */
 export function formatMimeType(mime: string | null | undefined): string {
   const labels: Record<string, string> = {
     "application/pdf": "PDF document",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word document",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": "PowerPoint deck",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Excel workbook",
     "text/markdown": "Markdown document",
+    "text/plain": "Text file",
+    "text/csv": "CSV spreadsheet",
+    "application/json": "JSON file",
     "video/mp4": "MP4 video",
+    "video/webm": "WebM video",
+    "video/x-matroska": "Matroska video",
+    "video/quicktime": "QuickTime video",
+    "audio/mpeg": "MP3 audio",
+    "audio/mp4": "M4A audio",
     "image/png": "PNG image",
     "image/jpeg": "JPEG image",
+    "image/webp": "WebP image",
+    "image/gif": "GIF image",
   };
   if (!mime) return "Document";
   return labels[mime] ?? "Document";

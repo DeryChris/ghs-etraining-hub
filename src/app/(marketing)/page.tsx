@@ -4,403 +4,419 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
-  BookOpenCheck,
-  FileCheck2,
-  FolderKanban,
-  History,
-  FlaskConical,
+  ClipboardCheck,
+  FileText,
+  FolderTree,
   GraduationCap,
   HeartPulse,
+  History,
+  LayoutGrid,
+  Library,
+  MapPinned,
   Pill,
   Search,
   ShieldCheck,
-  Smartphone,
   Stethoscope,
+  FlaskConical,
+  Upload,
+  Users,
   type LucideIcon,
 } from "lucide-react";
-import { CertificateSeal, EmptyArt, RegionMap } from "@/components/brand/illustrations";
+import { UpperWestMap } from "@/components/brand/illustrations";
+import { MapArt } from "@/components/marketing/landing-art";
 import { CountUp } from "@/components/marketing/count-up";
 import { Faq } from "@/components/marketing/faq";
 import { Reveal } from "@/components/marketing/reveal";
+import { ProgrammeFieldTile } from "@/components/programme/programme-tile";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { buttonClass } from "@/components/ui/button";
-import { GHS_REGIONS } from "@/lib/ghs-constants";
 import { SITE } from "@/lib/site";
-import { listPublicCategories } from "@/lib/server/learning-queries";
 import { getPublicStatsCached } from "@/lib/server/public-queries";
+import { listPublicAreas } from "@/lib/server/public-browse";
 
 export const metadata: Metadata = {
-  title: "Training material for every GHS programme",
+  title: { absolute: `${SITE.name} | Ghana Health Service` },
   description: SITE.description,
 };
 
-const FEATURES: { icon: LucideIcon; title: string; body: string; tone: string }[] = [
+// Platform capabilities (7.5)
+
+const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   {
-    icon: FolderKanban,
-    title: "One home for every programme",
-    body: "Each directorate and unit that runs training gets its own place: the material, the date it last changed and who to ask about it.",
-    tone: "bg-primary/10 text-primary",
+    icon: Library,
+    title: "Centralised Resource Management",
+    body: "Bring institutional training materials together in one organised digital environment. Find resources through their associated Programme Areas and Programme Fields.",
+  },
+  {
+    icon: FolderTree,
+    title: "Structured Programme Organisation",
+    body: "Navigate a clear hierarchy of Programme Areas, their respective Programme Fields and associated training materials.",
   },
   {
     icon: History,
-    title: "Every version kept",
-    body: "A new file never overwrites the old one. The version you were trained on stays readable and clearly marked once it is replaced.",
-    tone: "bg-accent/25 text-accent-ink dark:text-accent",
+    title: "Document Version Control",
+    body: "Maintain previous editions of training documents while clearly identifying the latest approved version.",
+  },
+  {
+    icon: ClipboardCheck,
+    title: "Review and Approval",
+    body: "Support an organised review process that allows designated personnel to examine and approve submitted resources before publication.",
   },
   {
     icon: ShieldCheck,
-    title: "Reviewed before it goes live",
-    body: "A colleague who did not upload the file has to approve it first, so one person cannot publish clinical content on their own.",
-    tone: "bg-primary/10 text-primary",
-  },
-  {
-    icon: FileCheck2,
-    title: "Nothing disappears quietly",
-    body: "Uploads, edits, approvals, downloads and withdrawals are written to a tamper-evident audit trail. Material is archived, never silently deleted.",
-    tone: "bg-primary/10 text-primary",
+    title: "Resource Accountability",
+    body: "Maintain records of resource submissions, reviews, approvals, updates and other supported activities.",
   },
   {
     icon: Search,
-    title: "Find it by programme, module or title",
-    body: "Search the whole catalogue, open the current version, or check what was in force when a session ran.",
-    tone: "bg-accent/25 text-accent-ink dark:text-accent",
-  },
-  {
-    icon: Smartphone,
-    title: "Light enough for a weak connection",
-    body: "Pages are text-first and video loads only when you press play, so a phone on a slow network still opens the document you need.",
-    tone: "bg-primary/10 text-primary",
+    title: "Easy Resource Access",
+    body: "After signing in, browse, preview and download published training materials through a clear and accessible interface.",
   },
 ];
 
-const STEPS = [
+// How the platform works (7.6)
+
+const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   {
-    icon: ShieldCheck,
-    title: "Sign in",
-    body: "Use your GHS staff account. Your facility administrator issues it — there is no public sign-up.",
+    icon: FolderTree,
+    title: "Organise",
+    body: "Resources are assigned to the appropriate Programme Area and Programme Field.",
   },
   {
-    icon: BookOpenCheck,
-    title: "Open the programme",
-    body: "Find the directorate and the module that ran the training you attended.",
+    icon: Upload,
+    title: "Submit",
+    body: "Authorised personnel upload training materials with relevant document information and version details.",
   },
   {
-    icon: FileCheck2,
-    title: "Read or download the material",
-    body: "Take the current version, or the copy that was in force when you were trained. Both stay available.",
+    icon: ClipboardCheck,
+    title: "Review and Publish",
+    body: "Designated reviewers examine submissions and approve suitable resources for publication.",
   },
   {
-    icon: BadgeCheck,
-    title: "Record what you completed",
-    body: "The library keeps what you opened, downloaded and marked as finished, so you can find your way back to it.",
+    icon: Library,
+    title: "Access and Maintain",
+    body: "Authorised users access published materials while designated personnel maintain updates, version histories and resource records.",
   },
 ];
 
-const CADRES: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: HeartPulse, title: "Nurses and midwives", body: "Ward protocols, maternal care and IPC material from the sessions you attended." },
-  { icon: Stethoscope, title: "Medical officers", body: "Clinical guidelines and case definitions, with the version that was current at the time." },
-  { icon: Pill, title: "Pharmacists", body: "Medicines safety, dispensing standards and the national formulary as taught." },
-  { icon: FlaskConical, title: "Laboratory staff", body: "Specimen handling, quality control and result reporting, by programme." },
-  { icon: GraduationCap, title: "Facilitators and managers", body: "Upload, version, review and archive the material for the programmes you run." },
+// Who the platform serves (7.9)
+
+const AUDIENCE: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: HeartPulse, title: "Nurses and Midwives", body: "Browse materials published for nursing and midwifery programmes, when available." },
+  { icon: Stethoscope, title: "Medical Officers", body: "Explore published resources filed under relevant clinical Programme Fields, as available." },
+  { icon: Pill, title: "Pharmacists", body: "Browse published materials relevant to pharmacy practice when they are available." },
+  { icon: FlaskConical, title: "Laboratory Professionals", body: "Find approved resources in Programme Fields relevant to laboratory work, when available." },
+  { icon: MapPinned, title: "Public Health Professionals", body: "Browse published materials under relevant Programme Areas and Programme Fields." },
+  { icon: GraduationCap, title: "Training Facilitators", body: "Submit and maintain materials within their assigned Programme Area or Programme Field scope." },
+  { icon: Users, title: "Programme Teams", body: "Find the trainings GHS has held, organised under the Programme Areas and Programme Fields they support, with the slides, attendance sheets and reports that came with them." },
+  { icon: ShieldCheck, title: "Unit Heads and Administrators", body: "Unit heads review submissions within their assigned scope; system administrators manage access and reference data." },
 ];
+
+// FAQ
 
 const FAQ = [
   {
     question: `What is the ${SITE.name}?`,
-    answer: `It is the ${SITE.fullName} — ${SITE.purpose} Material from a session is filed under the programme that ran it, with the date and the version, so a facilitator's slides are still findable a year later.`,
+    answer: `The ${SITE.fullName} is an institutional digital library for the training GHS runs in the Upper West Region. Browse visible Programme Areas and Programme Fields to reach the trainings filed under them; a training and the files attached to it appear in public browse once the record has been reviewed and published.`,
   },
   {
     question: "Who can use it?",
     answer:
-      "Current Ghana Health Service staff with a record in the staff directory. There is no public sign-up; accounts are issued through your facility or regional administrator.",
+      "Ghana Health Service staff with an active, unclaimed record in the staff directory can use Create an account to verify their Staff ID and set up access. The form cannot create a staff-directory record; if your ID is not recognised, report it through the Complaint Hub.",
   },
   {
-    question: "What happens to the material we used to share on WhatsApp?",
+    question: "What happens to material shared in chat groups?",
     answer:
-      "It is filed here instead — under the programme that ran the session, with the date and the version. A group chat can still carry the conversation, but the document of record lives in the library where it cannot be scrolled away.",
+      "The Library does not import chat history or files automatically. A file is attached to the training it belongs to, by the facilitator who ran it, and the training goes through review before it is published. Once published, it is found under its Programme Area and Programme Field, and its files sit on the training itself.",
   },
   {
     question: "Can I still open an older version?",
     answer:
-      "Yes. Superseded versions stay readable and are clearly marked, so you can see exactly what was in force when you were trained or assessed.",
+      "After signing in, authorised users can view superseded versions in the history. They are clearly marked, while the current published version is identified separately.",
   },
   {
     question: "Who can upload or remove material?",
     answer:
-      "Facilitators assigned to the directorate upload and version it. Nothing is deleted: material is archived, and the audit trail keeps who uploaded, reviewed, published, downloaded or withdrew it.",
+      "Authorised personnel can submit materials for review and publication. Published material can be archived rather than silently removed, and supported actions are recorded in the audit history.",
   },
   {
-    question: "Is my learning record official?",
+    question: "What does the library keep about me?",
     answer:
-      "The library records which material you opened, downloaded and marked as finished, always against the version you saw. Certificates issued before the CPD award was retired remain checkable on the verification page."
+      "When you use the signed-in Library, material opens and controlled downloads can be recorded against the material and version for operational activity.",
   },
   {
     question: "I forgot my password. What now?",
     answer:
-      "Choose Forgot password on the sign-in page. The reset link works once and expires after a short time. If it fails, ask your facility ICT officer.",
+      "There is no automated password-reset email. Ask your facility administrator or ICT helpdesk to issue a one-time reset link; it expires after an hour. If you cannot reach them, report the access problem through the Complaint Hub.",
   },
 ];
 
 export default async function LandingPage() {
-  const [stats, directorates] = await Promise.all([getPublicStatsCached(), listPublicCategories()]);
-  const previewDirectorates = directorates.slice(0, 6);
+  const [stats, areas] = await Promise.all([getPublicStatsCached(), listPublicAreas()]);
+  // `undefined` means the database did not answer: the section is omitted rather
+  // than shown with empty numbers. `[]` is a real answer and gets the empty state.
+  const previewAreas = Array.isArray(areas) ? areas.slice(0, 6) : null;
+  /*
+   * A counter reading "0" is not a fact about the library, it is the absence of
+   * one: nothing published yet, or nothing filed in that shape. Showing it
+   * makes a seeded install look broken, so a zero is dropped and the row sizes
+   * itself to what is left. All zero means there is nothing to glance at.
+   */
+  const statCards = (
+    stats
+      ? [
+          { icon: LayoutGrid, value: stats.programmeAreas, label: "Programme Areas" },
+          { icon: FolderTree, value: stats.programmeFields, label: "Programme Fields" },
+          { icon: Library, value: stats.files, label: "Files attached to trainings" },
+          { icon: GraduationCap, value: stats.trainings, label: "Training Sessions" },
+        ]
+      : []
+  ).filter((stat) => stat.value > 0);
+  const statColumns =
+    statCards.length >= 4
+      ? "lg:grid-cols-4"
+      : statCards.length === 3
+        ? "lg:grid-cols-3"
+        : statCards.length === 2
+          ? "lg:grid-cols-2"
+          : "lg:grid-cols-1";
 
   return (
     <>
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section aria-labelledby="hero-title" className="hero-glow grid-texture relative overflow-hidden">
-        <div className="mx-auto grid max-w-7xl items-center gap-16 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:pb-28 lg:pt-24">
-          <div className="space-y-8 lg:col-span-6">
-            <Reveal>
-              <p className="inline-flex items-center gap-2.5 rounded-[var(--radius-pill)] border border-hairline bg-surface/80 px-3.5 py-1.5 text-xs font-semibold text-ink-muted backdrop-blur">
-                <span className="relative flex h-2 w-2" aria-hidden>
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                </span>
-                Ghana Health Service · Training programme materials
-              </p>
-            </Reveal>
+      {/* Hero (7.2) */}
+      {/*
+       * The hero used to be a stock photograph of health workers with three
+       * floating cards of invented interface on top of it. Both are gone: a
+       * photograph of people who do not work here, and mock screens that are
+       * not screens, are decoration standing where an explanation should be.
+       * What is left is the sentence that says what this is, and the two ways
+       * in.
+       */}
+      <section aria-labelledby="hero-title" className="border-b border-hairline">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16 lg:pb-20 lg:pt-20 xl:grid-cols-[minmax(0,1fr)_30rem]">
+          <div>
+          <Reveal>
+            <h1
+              id="hero-title"
+              className="text-balance text-4xl font-extrabold leading-[1.06] tracking-tight text-ink sm:text-5xl"
+            >
+              Knowledge organised. <span className="text-primary">Training resources within reach.</span>
+            </h1>
+          </Reveal>
 
-            <Reveal delay={0.06}>
-              <h1 id="hero-title" className="text-balance text-[2.75rem] font-extrabold leading-[1.02] tracking-tight text-ink sm:text-6xl lg:text-[4.1rem]">
-                The material from every GHS training,{" "}
-                <span className="text-gradient-brand">kept and versioned</span>.
-              </h1>
-            </Reveal>
+          <Reveal delay={0.06}>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">
+              The {SITE.fullName} keeps a record of the trainings GHS runs in the {SITE.regionName} and the files
+              attached to them. Browse Programme Areas and Programme Fields; a published training and its files appear
+              under the field it was filed in.
+            </p>
+          </Reveal>
 
-            <Reveal delay={0.12}>
-              <p className="max-w-xl text-lg leading-relaxed text-ink-muted">
-                After a session, slides and protocols used to go into a WhatsApp group and sink under the next morning&apos;s
-                messages. Here they are filed under the programme that ran it — with the version, the date and the people who
-                uploaded, reviewed and used it.
-              </p>
-            </Reveal>
-
-            <Reveal delay={0.18}>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href="/login" className={buttonClass({ size: "md", className: "h-12 rounded-[var(--radius-pill)] px-6 text-[15px] shadow-lift" })}>
-                  Sign in
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
-                <Link
-                  href="/programmes"
-                  className={buttonClass({ variant: "secondary", className: "h-12 rounded-[var(--radius-pill)] px-6 text-[15px]" })}
-                >
-                  Browse programmes
-                </Link>
-              </div>
-            </Reveal>
-
-            {stats && (
-            <Reveal delay={0.24}>
-              <dl className="grid max-w-md grid-cols-3 gap-6 border-t border-hairline pt-7">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Programmes</dt>
-                  <dd className="mt-1 text-3xl font-extrabold text-ink">
-                    <CountUp value={stats.directorates} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Modules</dt>
-                  <dd className="mt-1 text-3xl font-extrabold text-ink">
-                    <CountUp value={stats.spaces} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Materials</dt>
-                  <dd className="mt-1 text-3xl font-extrabold text-ink">
-                    <CountUp value={stats.materials} />
-                  </dd>
-                </div>
-              </dl>
-            </Reveal>
-            )}
+          <Reveal delay={0.12}>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/programmes" className={buttonClass({ className: "min-h-11 px-5" })}>
+                Explore Programme Areas
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link href="/login" className={buttonClass({ variant: "secondary", className: "min-h-11 px-5" })}>
+                Sign in to the Library
+              </Link>
+            </div>
+          </Reveal>
           </div>
 
-          <div className="relative lg:col-span-6">
-            <Reveal delay={0.1}>
-              <div className="relative mx-auto max-w-[34rem]">
-                <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-primary/15 blur-3xl" aria-hidden />
-                <div className="relative aspect-[4/4.4] overflow-hidden rounded-hero border border-hairline shadow-lift sm:aspect-[5/4.2]">
-                  <Image
-                    src="/images/stock/health-workers.jpg"
-                    alt="Health workers in scrubs standing together in a hospital corridor"
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 540px, 100vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-canvas/70 via-transparent to-transparent" aria-hidden />
-                </div>
-
-                {/* Product cards: illustrative, decorative, and never the only source of information. */}
-                <div aria-hidden className="glass drift absolute -left-4 top-10 hidden w-56 rounded-card border border-hairline p-4 shadow-lift sm:block">
-                  <div className="flex items-center gap-3">
-                    <CertificateSeal className="h-11 w-11 shrink-0" />
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Version history</p>
-                      <p className="text-sm font-bold text-ink">Every revision kept</p>
-                    </div>
-                  </div>
-                </div>
-                <div aria-hidden className="glass absolute -bottom-6 right-4 w-64 rounded-card border border-hairline p-4 shadow-lift sm:right-0" style={{ animation: "drift 8s ease-in-out -2s infinite" }}>
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-ink">
-                      <BadgeCheck className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-ink">Reviewed before publishing</p>
-                      <p className="text-xs leading-relaxed text-ink-muted">A second person approves it. Their name is on the record.</p>
-                    </div>
-                  </div>
-                </div>
-                <div aria-hidden className="glass absolute -top-5 right-6 hidden items-center gap-2 rounded-[var(--radius-pill)] border border-hairline px-3.5 py-2 shadow-panel sm:flex">
-                  <span className="h-2 w-2 rounded-full bg-warn" />
-                  <span className="text-xs font-semibold text-ink">New version published</span>
-                </div>
-              </div>
-            </Reveal>
-          </div>
+          <Reveal delay={0.1} className="order-first lg:order-none">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-hero border border-hairline shadow-lift">
+              <Image
+                src="/images/stock/health-workers.jpg"
+                alt="Four Ghanaian health workers — a nurse, a midwife, a doctor and a laboratory scientist — standing together in a hospital corridor"
+                fill
+                priority
+                sizes="(min-width: 1024px) 480px, 100vw"
+                className="object-cover"
+              />
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* ── Directorate strip (live taxonomy) ────────────────────────────── */}
-      {previewDirectorates.length > 0 && (
-        <section aria-label="Directorates on the platform" className="border-y border-hairline bg-surface/60">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-6 sm:px-8 lg:px-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">Programmes include</p>
-            <ul className="flex flex-wrap gap-2">
-              {previewDirectorates.map((item) => (
-                <li key={item.id} className="rounded-[var(--radius-pill)] border border-hairline bg-canvas px-3 py-1 text-xs font-semibold text-ink">
-                  {item.name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+      {/* Statistics (7.3) */}
+      {statCards.length > 0 && (
+      <section aria-labelledby="stats-title" className="border-y border-hairline bg-surface/70">
+        <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
+          <Reveal>
+            <SectionHeading
+              title={<span id="stats-title">The library at a glance.</span> as unknown as string}
+              description="Counts are drawn from publicly visible taxonomy, the files attached to published Training Sessions, and those sessions themselves, recorded for the Upper West Region."
+            />
+          </Reveal>
+          <dl className={`mt-12 grid gap-5 ${statCards.length === 1 ? "grid-cols-1" : "grid-cols-2"} ${statColumns}`}>
+              {statCards.map((stat, index) => {
+                const Icon = stat.icon;
+                return (
+                  <Reveal key={stat.label} delay={index * 0.06}>
+                    <div className="h-full rounded-card border border-hairline bg-mint/70 p-6">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-control bg-surface text-primary shadow-panel">
+                        <Icon className="h-5 w-5" aria-hidden />
+                      </span>
+                      <dd className="mt-5 text-4xl font-extrabold tracking-tight text-ink">
+                        <CountUp value={stat.value} />
+                      </dd>
+                      <dt className="mt-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">{stat.label}</dt>
+                    </div>
+                  </Reveal>
+                );
+              })}
+          </dl>
+        </div>
+      </section>
       )}
 
-      {/* ── Features ─────────────────────────────────────────────────────── */}
-      <section aria-labelledby="features-title" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
+      {/* Problem and solution (7.4) */}
+      <section aria-labelledby="problem-title" className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
-          <SectionHeading
-            eyebrow={`Why ${SITE.code}`}
-            title={<span id="features-title">Built to keep training material findable, not to lose it gracefully.</span> as unknown as string}
-            description="A catalogue with a memory: what was uploaded, for which programme, by whom, and which version was in force on the day you needed it."
-          />
+          <div className="space-y-6">
+            <SectionHeading
+              title={<span id="problem-title">Training knowledge should never get lost.</span> as unknown as string}
+              description="Training resources are essential to continuous professional development and effective healthcare delivery. However, materials shared through messaging platforms and informal channels can become difficult to retrieve, organise and maintain. Important documents may get buried in conversations, and outdated copies can continue circulating long after newer versions have been introduced."
+            />
+            <p className="text-base leading-relaxed text-ink-muted">
+              The {SITE.name} provides a structured digital environment where training resources are organised under their
+              respective Programme Areas and Programme Fields. Every resource can be associated with its version history,
+              upload details and review information, making institutional learning materials easier to locate, maintain and
+              reference.
+            </p>
+            <Link href="/programmes" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline underline-offset-4">
+              Explore the library
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </div>
         </Reveal>
-        <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <Reveal key={feature.title} delay={(index % 3) * 0.06}>
-                <article className="group h-full rounded-card border border-hairline bg-surface p-7 shadow-panel transition-[transform,box-shadow,border-color] duration-base ease-out-quint hover:-translate-y-1 hover:border-primary/40 hover:shadow-lift">
-                  <span className={`inline-flex h-12 w-12 items-center justify-center rounded-[1rem] ${feature.tone}`}>
-                    <Icon className="h-6 w-6" aria-hidden />
-                  </span>
-                  <h3 className="mt-6 text-lg font-bold text-ink">{feature.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{feature.body}</p>
-                </article>
-              </Reveal>
-            );
-          })}
-        </div>
+
+        <Reveal delay={0.08}>
+          {/* A restrained comparison: scattered copies on one side, the hierarchy on the other. */}
+          <div aria-hidden className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-card border border-dashed border-hairline bg-surface/60 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">Scattered copies</p>
+              <div className="mt-4 space-y-2.5">
+                {["Unversioned files", "Hard to find later", "Which copy is current?"].map((line) => (
+                  <p key={line} className="rounded-control border border-hairline bg-canvas px-3 py-2.5 text-xs font-semibold text-ink-muted opacity-80">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-card border border-primary/30 bg-mint/70 p-5 shadow-panel">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Organised library</p>
+              <div className="mt-4 space-y-2">
+                <p className="flex items-center gap-2 rounded-control bg-surface px-3 py-2.5 text-xs font-bold text-ink shadow-panel">
+                  <LayoutGrid className="h-3.5 w-3.5 text-primary" /> Programme Area
+                </p>
+                <p className="ml-4 flex items-center gap-2 rounded-control bg-surface px-3 py-2.5 text-xs font-bold text-ink shadow-panel">
+                  <FolderTree className="h-3.5 w-3.5 text-primary" /> Programme Field
+                </p>
+                <p className="ml-8 flex items-center gap-2 rounded-control bg-surface px-3 py-2.5 text-xs font-bold text-ink shadow-panel">
+                  <FileText className="h-3.5 w-3.5 text-primary" /> Training Material
+                </p>
+                <p className="ml-8 flex items-center gap-2 text-[11px] font-semibold text-primary">
+                  <BadgeCheck className="h-3.5 w-3.5" /> Version control · review · audit history
+                </p>
+              </div>
+            </div>
+          </div>
+        </Reveal>
       </section>
 
-      {/* ── How it works ─────────────────────────────────────────────────── */}
-      <section aria-labelledby="how-title" className="bg-surface/60 py-24 lg:py-32">
+      {/* Platform capabilities (7.5) */}
+      <section aria-labelledby="features-title" className="bg-surface/60 py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <Reveal>
-            <SectionHeading eyebrow="How it works" title={<span id="how-title">From sign-in to the right version, in four steps.</span> as unknown as string} />
+            <SectionHeading
+              title={<span id="features-title">Everything organised in one place.</span> as unknown as string}
+              description="A structured approach to managing training resources, from initial submission to approved publication and future reference."
+            />
           </Reveal>
-          <ol className="relative mt-16 grid gap-10 md:grid-cols-4 md:gap-6">
-            <div aria-hidden className="absolute left-7 top-7 hidden h-px w-[calc(100%-3.5rem)] bg-gradient-to-r from-primary via-primary/40 to-accent md:block" />
-            {STEPS.map((step, index) => {
-              const Icon = step.icon;
+          <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((feature, index) => {
+              const Icon = feature.icon;
               return (
-                <Reveal key={step.title} delay={index * 0.08}>
-                  <li className="relative list-none space-y-5">
-                    <span className="relative flex h-14 w-14 items-center justify-center rounded-full border border-hairline bg-canvas shadow-panel">
-                      <Icon className="h-6 w-6 text-primary" aria-hidden />
-                      <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs font-extrabold text-accent-ink">
-                        {index + 1}
-                      </span>
+                <Reveal key={feature.title} delay={(index % 3) * 0.06}>
+                  <article className="group h-full rounded-card border border-hairline bg-surface p-7 shadow-panel transition-[transform,box-shadow,border-color] duration-base ease-out-quint hover:-translate-y-1 hover:border-primary/40 hover:shadow-lift">
+                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-[1rem] bg-mint text-primary">
+                      <Icon className="h-6 w-6" aria-hidden />
                     </span>
-                    <div>
-                      <h3 className="text-lg font-bold text-ink">{step.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-ink-muted">{step.body}</p>
-                    </div>
-                  </li>
+                    <h3 className="mt-6 text-lg font-bold text-ink">{feature.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{feature.body}</p>
+                  </article>
                 </Reveal>
               );
             })}
-          </ol>
+          </div>
         </div>
       </section>
 
-      {/* ── Regions ──────────────────────────────────────────────────────── */}
-      <section aria-labelledby="regions-title" className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10 lg:py-32">
+      {/* How the platform works (7.6) */}
+      <section aria-labelledby="how-title" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
         <Reveal>
-          <div className="relative overflow-hidden rounded-hero border border-hairline bg-surface p-8 shadow-panel sm:p-10">
-            <div className="grid-texture absolute inset-0 opacity-70" aria-hidden />
-            <RegionMap className="relative mx-auto h-auto w-full max-w-[21rem]" />
-          </div>
+          <SectionHeading
+            title={<span id="how-title">From resource submission to easy access.</span> as unknown as string}
+            description="The library provides a structured approach to managing institutional training materials throughout their lifecycle."
+          />
         </Reveal>
-        <Reveal delay={0.08}>
-          <div className="space-y-6">
-            <SectionHeading
-              eyebrow="Across Ghana"
-              title={<span id="regions-title">Present in all {SITE.regionCount} regions.</span> as unknown as string}
-              description="A district hospital in the north opens the same document, at the same version, as a teaching hospital in Accra. Nobody works from a stale copy because of where they serve."
-            />
-            <ul className="flex flex-wrap gap-2">
-              {GHS_REGIONS.map((region) => (
-                <li key={region} className="rounded-[var(--radius-pill)] border border-hairline bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted">
-                  {region}
+        <ol className="relative mt-16 grid gap-10 md:grid-cols-4 md:gap-6">
+          <div aria-hidden className="absolute left-6 top-7 bottom-7 w-px bg-gradient-to-b from-primary via-primary/40 to-accent md:left-7 md:right-7 md:top-7 md:bottom-auto md:h-px md:w-auto md:bg-gradient-to-r" />
+          {STEPS.map((step, index) => {
+            const Icon = step.icon;
+            return (
+              <Reveal key={step.title} delay={index * 0.08}>
+                <li className="relative list-none pl-10 md:pl-0">
+                  <span className="absolute left-0 top-0 flex h-12 w-12 items-center justify-center rounded-full border border-hairline bg-canvas shadow-panel md:relative md:left-auto">
+                    <Icon className="h-5 w-5 text-primary" aria-hidden />
+                    <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[10px] font-extrabold text-accent-ink">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </span>
+                  <div className="mt-0 md:mt-6">
+                    <h3 className="text-lg font-bold text-ink">{step.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{step.body}</p>
+                  </div>
                 </li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
+              </Reveal>
+            );
+          })}
+        </ol>
       </section>
 
-      {/* ── Directorates ─────────────────────────────────────────────────── */}
-      <section aria-labelledby="programmes-title" className="bg-surface/60 py-24 lg:py-32">
+      {/* Programme Areas showcase (7.7) */}
+      {previewAreas !== null && (
+      <section aria-labelledby="areas-title" className="bg-surface/60 py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <Reveal>
-              <SectionHeading eyebrow="Programmes" title={<span id="programmes-title">Filed by the directorates that run the training.</span> as unknown as string} />
+              <SectionHeading
+                title={<span id="areas-title">Explore our Programme Areas.</span> as unknown as string}
+                description="Browse the Programme Areas configured for the Upper West Regional Health Directorate. Open a Programme Area to view its Programme Fields; listings for published Training Materials appear under the relevant Programme Field when available."
+              />
             </Reveal>
             <Reveal delay={0.1}>
               <Link href="/programmes" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline underline-offset-4">
-                All programmes
+                All Programme Areas
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </Reveal>
           </div>
 
-          {previewDirectorates.length === 0 ? (
-            <div className="mt-14 flex flex-col items-center gap-4 rounded-card border border-dashed border-hairline bg-canvas p-12 text-center">
-              <EmptyArt variant="folder" className="h-28 w-auto text-ink-muted" />
-              <p className="text-sm text-ink-muted">Programmes will appear here as directorates publish them.</p>
+          {previewAreas.length === 0 ? (
+            <div className="mt-14 rounded-card border border-dashed border-hairline bg-canvas p-12 text-center">
+              <p className="text-sm font-semibold text-ink">No Programme Areas are available yet.</p>
+              <p className="mt-1.5 text-sm text-ink-muted">Programme Areas appear here once they have been configured for public browsing.</p>
             </div>
           ) : (
             <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {previewDirectorates.map((item, index) => (
-                <Reveal key={item.id} delay={(index % 3) * 0.06}>
-                  <li className="list-none">
-                    <Link
-                      href="/programmes"
-                      className="group flex h-full flex-col gap-4 rounded-card border border-hairline bg-canvas p-6 transition-[transform,border-color] duration-base ease-out-quint hover:-translate-y-1 hover:border-primary/40"
-                    >
-                      <span className="w-fit rounded-md bg-surface-2 px-2 py-1 font-mono text-[11px] font-semibold tracking-wide text-ink-muted">{item.code}</span>
-                      <h3 className="text-lg font-bold leading-snug text-ink">{item.name}</h3>
-                      {item.description && <p className="line-clamp-2 text-sm leading-relaxed text-ink-muted">{item.description}</p>}
-                      <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-primary">
-                        {item.spaceCount} {item.spaceCount === 1 ? "space" : "spaces"}
-                        <ArrowRight className="h-4 w-4 transition-transform duration-base group-hover:translate-x-1" aria-hidden />
-                      </span>
-                    </Link>
+              {previewAreas.map((area, index) => (
+                <Reveal key={area.id} delay={(index % 3) * 0.06}>
+                  <li className="h-full list-none">
+                    <ProgrammeFieldTile field={area} href={`/programmes/${area.code}`} />
                   </li>
                 </Reveal>
               ))}
@@ -408,67 +424,148 @@ export default async function LandingPage() {
           )}
         </div>
       </section>
+      )}
 
-      {/* ── Cadres ───────────────────────────────────────────────────────── */}
-      <section aria-labelledby="cadres-title" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
+      {/* Resource management and version history (7.8) */}
+      <section aria-labelledby="history-title" className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
-          <SectionHeading eyebrow="For every cadre" title={<span id="cadres-title">Who the material is for.</span> as unknown as string} />
+          <div className="space-y-6">
+            <SectionHeading
+              title={<span id="history-title">Version history for published materials.</span> as unknown as string}
+              description="Knowing which version is current and how a document changed helps authorised staff manage published training materials."
+            />
+            <p className="text-base leading-relaxed text-ink-muted">
+              When a material is published, its version and review details are recorded. The library keeps previous versions
+              available to authorised users according to the material&apos;s access rules.
+            </p>
+            <p className="rounded-card border border-primary/25 bg-mint px-5 py-4 text-sm font-semibold leading-relaxed text-ink">
+              Know what changed. Know who reviewed it. Know which version you are using.
+            </p>
+          </div>
         </Reveal>
-        <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {CADRES.map((cadre, index) => {
-            const Icon = cadre.icon;
-            return (
-              <Reveal key={cadre.title} delay={index * 0.05}>
-                <li className="h-full list-none rounded-card border border-hairline bg-surface p-6 transition-colors duration-base hover:border-primary/40">
-                  <Icon className="h-7 w-7 text-primary" aria-hidden />
-                  <h3 className="mt-5 text-base font-bold text-ink">{cadre.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{cadre.body}</p>
-                </li>
-              </Reveal>
-            );
-          })}
-        </ul>
+        <Reveal delay={0.08}>
+          <div className="rounded-card border border-hairline bg-surface p-6 shadow-panel sm:p-8">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">Illustrative resource timeline</p>
+            <ol className="mt-6 space-y-0">
+              {[
+                { icon: Upload, label: "Resource submitted", note: "Upload details recorded" },
+                { icon: ClipboardCheck, label: "Review completed", note: "Reviewer identified" },
+                { icon: BadgeCheck, label: "Resource approved", note: "Approved for publication" },
+                { icon: History, label: "New version published", note: "Version number increased" },
+                { icon: FileText, label: "Previous version retained", note: "Remains readable and marked" },
+              ].map((event, index, list) => {
+                const Icon = event.icon;
+                const last = index === list.length - 1;
+                return (
+                  <li key={event.label} className="relative flex gap-4 pb-6 last:pb-0">
+                    {!last && <span aria-hidden className="absolute left-[19px] top-10 bottom-0 w-px bg-hairline" />}
+                    <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas text-primary">
+                      <Icon className="h-4.5 w-4.5" aria-hidden />
+                    </span>
+                    <div className="pt-1.5">
+                      <p className="text-sm font-bold text-ink">{event.label}</p>
+                      <p className="text-xs text-ink-muted">{event.note}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </Reveal>
       </section>
 
-      {/* ── Photo band ───────────────────────────────────────────────────── */}
-      <section aria-labelledby="band-title" className="px-5 sm:px-8 lg:px-10">
-        <Reveal>
-          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-hero border border-hairline shadow-lift">
-            <Image
-              src="/images/stock/nurses-clipboard.jpg"
-              alt="Two nurses in blue scrubs reviewing a clinical document together"
-              width={1200}
-              height={627}
-              sizes="(min-width: 1280px) 1200px, 100vw"
-              className="h-[24rem] w-full object-cover sm:h-[28rem]"
+      {/* Who the platform serves (7.9) */}
+      <section aria-labelledby="audience-title" className="bg-surface/60 py-24 lg:py-32">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+          <Reveal>
+            <SectionHeading
+              title={<span id="audience-title">Supporting the healthcare workforce.</span> as unknown as string}
+              description="A shared resource environment for professionals involved in healthcare delivery, programme work and institutional training."
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-canvas/95 via-canvas/70 to-canvas/10" aria-hidden />
-            <div className="absolute inset-0 flex items-center p-8 sm:p-14">
-              <div className="max-w-lg space-y-5">
-                <h2 id="band-title" className="text-3xl font-extrabold leading-tight text-ink sm:text-4xl">
-                  The slides from your last training should still be findable.
-                </h2>
-                <p className="text-base leading-relaxed text-ink-muted">
-                  Every session&apos;s material is filed under its programme, with the version and the date it changed. Ask for
-                  the current copy and you get the current copy.
+          </Reveal>
+          <Reveal delay={0.05}>
+            <div className="relative mt-12 aspect-[16/9] overflow-hidden rounded-hero border border-hairline shadow-panel sm:aspect-[21/9]">
+              <Image
+                src="/images/stock/health-workers-meeting.jpg"
+                alt="Health workers from a district directorate at a training review meeting, with a facilitator presenting at a flip chart"
+                fill
+                sizes="(min-width: 1280px) 1200px, 100vw"
+                className="object-cover"
+              />
+            </div>
+          </Reveal>
+          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {AUDIENCE.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <Reveal key={item.title} delay={(index % 4) * 0.05}>
+                  <li className="h-full list-none rounded-card border border-hairline bg-surface p-6 transition-[transform,border-color] duration-base ease-out-quint hover:-translate-y-1 hover:border-primary/40">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-[1rem] bg-mint text-primary">
+                      <Icon className="h-5.5 w-5.5" aria-hidden />
+                    </span>
+                    <h3 className="mt-5 text-base font-bold text-ink">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{item.body}</p>
+                  </li>
+                </Reveal>
+              );
+            })}
+          </ul>
+          <Reveal>
+            <p className="mt-8 text-sm text-ink-muted">
+              This list is illustrative, not exhaustive. Access depends on the staff directory and assigned role; material
+              availability depends on what has been published.
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Regional identity (7.10) */}
+      <section aria-labelledby="region-title" className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10 lg:py-32">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-hero border border-hairline bg-surface p-8 shadow-panel sm:p-10">
+            <MapArt />
+            <div className="relative mx-auto flex max-w-[22rem] flex-col items-center gap-5">
+              <UpperWestMap className="h-auto w-full max-w-[17rem]" />
+              <div className="rounded-card border border-hairline bg-canvas/90 px-5 py-4 text-center shadow-panel">
+                <p className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-primary">
+                  <MapPinned className="h-4 w-4" aria-hidden />
+                  {SITE.authority}
                 </p>
-                <Link href="/login" className={buttonClass({ className: "h-12 rounded-[var(--radius-pill)] px-6" })}>
-                  Open your programmes
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
+                <p className="mt-1.5 text-sm font-semibold text-ink">{SITE.regionName} · Ghana</p>
               </div>
+            </div>
+          </div>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <div className="space-y-6">
+            <SectionHeading
+              title={<span id="region-title">Serving the {SITE.regionName}.</span> as unknown as string}
+              description={`The ${SITE.fullName} provides a centralised environment for organising and accessing training resources associated with programmes delivered within the region.`}
+            />
+            <p className="text-base leading-relaxed text-ink-muted">
+              The platform supports the management of institutional learning materials, helping healthcare personnel access
+              relevant training documents through a structured and reliable digital library.
+            </p>
+            <div className="rounded-card border border-hairline bg-mint/70 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">Institutional scope</p>
+              <p className="mt-2 text-sm font-semibold leading-relaxed text-ink">
+                {SITE.institution} · {SITE.authority} · {SITE.tagline}
+              </p>
             </div>
           </div>
         </Reveal>
       </section>
 
-      {/* ── FAQ ──────────────────────────────────────────────────────────── */}
+      {/* FAQ */}
       <section aria-labelledby="faq-title" className="mx-auto grid max-w-7xl gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20 lg:px-10 lg:py-32">
         <Reveal>
           <div className="space-y-5">
-            <SectionHeading eyebrow="Questions" title={<span id="faq-title">Answers before you sign in.</span> as unknown as string} />
+            <SectionHeading title={<span id="faq-title">Answers before you sign in.</span> as unknown as string} />
             <p className="text-sm text-ink-muted">
-              Still stuck? Read the <Link href="/contact" className="font-semibold text-primary underline-offset-4 hover:underline">contact page</Link>{" "}
+              Still stuck? Read the{" "}
+              <Link href="/contact" className="font-semibold text-primary underline-offset-4 hover:underline">
+                contact page
+              </Link>{" "}
               for who to ask.
             </p>
           </div>
@@ -478,28 +575,34 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* ── Closing call to action ───────────────────────────────────────── */}
+      {/* Final call to action (7.11) */}
       <section aria-labelledby="cta-title" className="px-5 pb-24 sm:px-8 lg:px-10">
         <Reveal>
           <div className="relative mx-auto max-w-7xl overflow-hidden rounded-hero bg-primary px-8 py-14 text-primary-ink sm:px-14 sm:py-20">
-            <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/30 blur-3xl" aria-hidden />
-            <div className="absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-[#cf2027]/30 blur-3xl" aria-hidden />
             <div className="relative grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-center">
               <div className="space-y-4">
                 <h2 id="cta-title" className="text-3xl font-extrabold leading-tight sm:text-4xl">
-                  Find the material for your programme.
+                  Your training resources, organised and accessible.
                 </h2>
                 <p className="max-w-xl text-base leading-relaxed text-primary-ink/85">
-                  Sign in with your GHS staff account. If you do not have one yet, your facility administrator can add you in minutes.
+                  Browse the Programme Areas and Programme Fields configured for the Upper West Regional Health
+                  Directorate. Open a Programme Field to see the trainings held for it, or sign in — access is for
+                  authorised Ghana Health Service personnel — to read what came with them.
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                <Link href="/login" className="inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-accent px-6 text-[15px] font-bold text-accent-ink transition-transform duration-fast hover:-translate-y-0.5">
-                  Sign in
+                <Link
+                  href="/programmes"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 bg-accent px-6 text-[15px] font-bold text-accent-ink transition-colors duration-fast hover:bg-accent/90"
+                >
+                  Explore Programme Areas
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
-                <Link href="/contact" className="inline-flex h-12 items-center justify-center rounded-[var(--radius-pill)] border border-primary-ink/30 px-6 text-[15px] font-semibold text-primary-ink transition-colors hover:bg-primary-ink/10">
-                  Need an account?
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-11 items-center justify-center border border-primary-ink/30 px-6 text-[15px] font-semibold text-primary-ink transition-colors hover:bg-primary-ink/10"
+                >
+                  Sign in to the Library
                 </Link>
               </div>
             </div>

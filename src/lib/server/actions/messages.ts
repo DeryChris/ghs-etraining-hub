@@ -6,8 +6,10 @@ import { z } from "zod";
 import { db } from "@/db/index";
 import { directMessages, users } from "@/db/schema";
 import { logAudit } from "@/lib/server/audit";
+import { notifyDirectMessage } from "@/lib/server/notify";
 import { log } from "@/lib/server/logger";
 import { consumeRateLimit, rateLimitKey, retryAfterText } from "@/lib/server/rate-limit";
+import { RATE_LIMIT_RULES } from "@/lib/server/operating-limits";
 import { checkCapability } from "@/lib/server/rbac";
 import { getSession } from "@/lib/server/session";
 
@@ -43,7 +45,7 @@ export async function sendMessageAction(
 
   if (recipientId === session.sub) return { ok: false, message: "You cannot send a message to yourself." };
 
-  const limit = await consumeRateLimit(rateLimitKey("message", session.sub), 30, 5 * 60);
+  const limit = await consumeRateLimit(rateLimitKey(RATE_LIMIT_RULES.message.scope, session.sub), RATE_LIMIT_RULES.message.limit, RATE_LIMIT_RULES.message.windowSeconds);
   if (!limit.allowed) {
     return { ok: false, message: `You are sending messages very quickly. Try again in ${retryAfterText(limit.retryAfterSeconds)}.` };
   }
@@ -75,6 +77,13 @@ export async function sendMessageAction(
       },
       tx,
     );
+  });
+
+  await notifyDirectMessage({
+    recipientId,
+    senderName: session.name,
+    messageId: recipientId,
+    actorId: session.sub,
   });
 
   log.info({ event: "message.sent", userId: session.sub, role: session.role, recipientId });

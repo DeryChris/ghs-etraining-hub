@@ -1,6 +1,6 @@
-# Conventions — GHS-TL
+# Conventions — GHS-UWRHD-TL
 
-Everything not covered by `AGENTS.md` §4 (placement) and §5 (data). When two rules could apply,
+Everything not covered by `agents.md` §4 (placement) and §5 (data). When two rules could apply,
 the stricter one wins.
 
 ## 1. Naming

@@ -4,7 +4,7 @@
 
 ## Context
 
-The content lifecycle in `AGENTS.md` (draft → in review → published → superseded/archived) was
+The content lifecycle in `agents.md` (draft → in review → published → superseded/archived) was
 described in the docs and modelled in `src/db/schema.ts`, but nothing implemented it: there was no
 authoring surface, no review queue, and no code path that could create a `material_versions` row,
 so the library could only ever be populated by the seed script. Two constraints shaped the fix:

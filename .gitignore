@@ -57,3 +57,23 @@ drizzle/**/*.tmp
 
 # Local generator output
 outputs/
+
+# Dev server logs
+dev-server.log
+
+# Temporary test scripts
+scripts/test-*.ts
+scripts/reset-*.ts
+scripts/create-missing-tables.ts
+scripts/create-programme-tables.ts
+
+# Staffing sheets: real people's data, imported by script and never committed.
+Staff Data.csv
+staff-data*.csv
+/data/staff*/
+
+# `npm run staff:sql` output: a bcrypt hash per person.
+staff-accounts*.sql
+
+# Commands
+commands.md

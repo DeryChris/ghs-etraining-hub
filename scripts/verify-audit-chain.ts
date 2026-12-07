@@ -7,23 +7,23 @@
  * re-ordered. Run it after a restore (docs/qa.md §9) and on a schedule; a silent
  * break is the one failure mode an audit trail cannot tolerate.
  */
-import "dotenv/config";
+import "@/lib/load-env";
 import { client } from "../src/db/client";
 import { verifyAuditChain } from "../src/lib/server/audit";
 
 async function main(): Promise<void> {
   const result = await verifyAuditChain();
   if (result.valid) {
-    console.log(`✔ Audit chain intact — ${result.checked} entries verified.`);
+    console.log(`ok: Audit chain intact — ${result.checked} entries verified.`);
     return;
   }
-  console.error(`✖ Audit chain broken — ${result.breaks} of ${result.checked} entries failed verification.`);
+  console.error(`error: Audit chain broken — ${result.breaks} of ${result.checked} entries failed verification.`);
   process.exitCode = 1;
 }
 
 main()
   .catch((error: unknown) => {
-    console.error("✖ Verification failed:", error instanceof Error ? error.message : error);
+    console.error("error: Verification failed:", error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
   .finally(async () => {
