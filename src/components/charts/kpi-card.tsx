@@ -71,11 +71,16 @@ export function KpiCard({ icon: Icon, label, value, hint, delta, deltaLabel, spa
       <div className="relative z-10 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.11em] text-ink-muted">{label}</p>
-          <p className="mt-3 text-4xl font-extrabold leading-none tracking-tight text-ink tabular-nums">
+          {/*
+            * Four digits at 36px fill a phone's card on their own. The figure is the
+            * point of the card, so it stays large where there is room and steps down
+            * where there is not, rather than overflowing the card or being clipped.
+            */}
+          <p className="mt-3 break-words text-3xl font-extrabold leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
             {typeof value === "number" ? value.toLocaleString("en-GB") : value}
           </p>
         </div>
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-hairline bg-surface-2 text-primary">
+        <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-control border border-hairline bg-surface-2 text-primary min-[380px]:inline-flex">
           <Icon className="h-5 w-5" aria-hidden />
         </span>
       </div>

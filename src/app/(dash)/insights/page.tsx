@@ -21,6 +21,7 @@ import {
   getUploadSeries,
 } from "@/lib/server/insights-queries";
 
+import { LiveRefresh } from "@/components/layout/live-refresh";
 import { DataUnavailable } from "@/components/ui/data-unavailable";
 import { countReviewQueue } from "@/lib/server/authoring-queries";
 import { mapLimit, withDeadline } from "@/lib/server/page-data";
@@ -125,6 +126,8 @@ export default async function InsightsPage() {
           </>
         }
       />
+
+      <LiveRefresh label="service insights" seconds={30} status />
 
       <KpiGrid>
         <KpiCard
