@@ -1,6 +1,22 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, FileSpreadsheet, Gauge, Info, MapPin, TrendingUp } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  Eye,
+  FileSpreadsheet,
+  Gauge,
+  Info,
+  Layers,
+  Library,
+  MapPin,
+  TrendingUp,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import { ActivityHeatmap } from "@/components/charts/activity-heatmap";
+import { StatTile, StatTileGrid } from "@/components/charts/stat-tile";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { ActivityChart } from "@/components/charts/recharts/activity-chart";
 import { EngagementDonut } from "@/components/charts/recharts/engagement-donut";
@@ -53,6 +69,19 @@ function number(value: number | null | undefined): string {
 function change(current: number, previous: number | null | undefined) {
   if (previous === null || previous === undefined) return { delta: null, deltaLabel: null };
   return { delta: periodDelta(current, previous), deltaLabel: periodDeltaLabel(current, previous) };
+}
+
+/**
+ * A ratio, only when it is really a subset.
+ *
+ * Two of these figures can exceed their denominator in edge cases (a deactivated
+ * account that read something, a grant that lets a training be visible while its
+ * Field is not countable). "14 of 12" is not a rounding problem, it is a wrong
+ * statement — so in that case no bar is drawn and the context line stands on its
+ * own.
+ */
+function shareOf(value: number, total: number | null | undefined): { value: number; total: number } | undefined {
+  return typeof total === "number" && total > 0 && value <= total ? { value, total } : undefined;
 }
 
 function rangeChip(range: { from: string; to: string }): string {
@@ -200,7 +229,9 @@ export default async function InsightsPage({
         </p>
       )}
 
-      {data.data.kind === "overview" && <OverviewSection data={data.data.overview} range={range} />}
+      {data.data.kind === "overview" && (
+        <OverviewSection data={data.data.overview} range={range} admin={admin} />
+      )}
       {data.data.kind === "training" && (
         <TrainingSection data={data.data} range={range} section={section} filters={filters} />
       )}
@@ -292,9 +323,11 @@ function InsightPanel({ findings, nextHref }: { findings: Finding[]; nextHref: s
 function OverviewSection({
   data,
   range,
+  admin,
 }: {
   data: Awaited<ReturnType<typeof getOverviewAnalytics>>;
   range: AnalyticsRange;
+  admin: boolean;
 }) {
   const { current, previous } = data;
   const comparedWith = range.compare === "previous-year" ? "the same period last year" : "the previous period";
@@ -325,6 +358,7 @@ function OverviewSection({
         <KpiTrendCard
           icon="records"
           label="Training records"
+          definition="Training records organised in the period, whatever their status. Counted by the date the training happened, not the date it was filed."
           value={current.records}
           hint={`${number(current.held)} held · ${number(current.planned)} planned · ${number(current.cancelled)} cancelled`}
           {...change(current.records, previous?.records)}
@@ -335,6 +369,7 @@ function OverviewSection({
         <KpiTrendCard
           icon="held"
           label="Trainings held"
+          definition="Records marked Held whose organised date falls in the period. Planned and cancelled records are counted separately."
           value={current.held}
           hint="Dated inside the period, marked held"
           {...change(current.held, previous?.held)}
@@ -345,6 +380,7 @@ function OverviewSection({
         <KpiTrendCard
           icon="attendees"
           label="Reported attendees"
+          definition="The sum of the optional attendee counts entered on held records. A total of reports, not of people: the same person attending twice counts twice."
           value={current.attendees}
           hint="Sum of counts — not unique people"
           {...change(current.attendees, previous?.attendees)}
@@ -355,6 +391,7 @@ function OverviewSection({
         <KpiTrendCard
           icon="opens"
           label="Material opens"
+          definition="A Training Material being displayed to a signed-in person, recorded once per person per day. An open is not reading, completion or learning."
           value={current.opens}
           hint={`${number(current.uniqueReaders)} staff opened something`}
           {...change(current.opens, previous?.opens)}
@@ -365,6 +402,7 @@ function OverviewSection({
         <KpiTrendCard
           icon="downloads"
           label="Downloads"
+          definition="Files issued from the library, counted from the audit trail. It says a file left, not that anybody studied it."
           value={current.downloads}
           hint="Files issued, from the audit trail"
           {...change(current.downloads, previous?.downloads)}
@@ -373,6 +411,82 @@ function OverviewSection({
           color={SERIES.downloads}
         />
       </KpiRow>
+
+      {/*
+        * The second rank of figures: each one a ratio with its denominator, not a
+        * bare count that invites a wrong conclusion. Workforce tiles appear only
+        * for an administrator — a facilitator cannot count the service's staff,
+        * and showing them a partial number would be worse than showing none.
+        */}
+      <StatTileGrid>
+        <StatTile
+          icon={Library}
+          label="Published materials"
+          value={data.published}
+          context={`${number(data.publishedThisPeriod)} published this period · ${number(data.inReview)} in review`}
+          color={SERIES.library}
+          definition="Training Materials marked published and visible to you right now — stock, not period flow. The period figure beside it counts versions published inside the window."
+        />
+        <StatTile
+          icon={Eye}
+          label="Staff who opened something"
+          value={current.uniqueReaders}
+          context={
+            admin && data.activeStaff
+              ? `of ${data.activeStaff.toLocaleString("en-GB")} active accounts`
+              : "identified staff in your scope"
+          }
+          color={SERIES.opens}
+          ratio={admin ? shareOf(current.uniqueReaders, data.activeStaff) : undefined}
+          definition="Distinct signed-in people with at least one recorded open in the period. Anonymous visits are not counted, and an open is not a completion."
+        />
+        {admin && data.activeStaff !== null && (
+          <StatTile
+            icon={UserCheck}
+            label="Active staff accounts"
+            value={data.activeStaff}
+            context={`${number(data.staffSignedIn)} last signed in during this period`}
+            color={SERIES.planned}
+            ratio={shareOf(data.staffSignedIn ?? 0, data.activeStaff)}
+            definition="Accounts not deactivated. A sign-in is the most recent one recorded for that account, so it undercounts people who have also signed in since the period ended."
+          />
+        )}
+        <StatTile
+          icon={Layers}
+          label="Programme Fields with activity"
+          value={data.fieldsWithActivity}
+          context={`of ${data.totalFields.toLocaleString("en-GB")} active Fields in scope`}
+          color={SERIES.held}
+          ratio={shareOf(data.fieldsWithActivity, data.totalFields)}
+          definition="Programme Fields with at least one training record in the period, against every active Field in your scope."
+        />
+        <StatTile
+          icon={ClipboardCheck}
+          label="Attendance captured"
+          value={current.heldWithCount}
+          context={
+            current.held > 0
+              ? `${Math.round((current.heldWithCount / current.held) * 100)}% of ${number(current.held)} held records carry a count`
+              : "No held records in this period"
+          }
+          color={SERIES.attendees}
+          ratio={shareOf(current.heldWithCount, current.held)}
+          definition="Held records with an attendee count entered. Counts are optional, so this says how complete the register is, not how many people attended."
+        />
+        <StatTile
+          icon={Users}
+          label="Named rosters"
+          value={data.heldWithRoster}
+          context={
+            current.held > 0
+              ? `${Math.round((data.heldWithRoster / current.held) * 100)}% of held records carry names`
+              : "No held records in this period"
+          }
+          color={SERIES.records}
+          ratio={shareOf(data.heldWithRoster, current.held)}
+          definition="Held trainings with at least one named person on the roster. Rosters are recorded by a person and never generated from an attendee count."
+        />
+      </StatTileGrid>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <ChartFrame
@@ -914,6 +1028,38 @@ function LibrarySection({
           color={SERIES.library}
         />
       </KpiRow>
+
+      <StatTileGrid>
+        <StatTile
+          icon={TrendingUp}
+          label="Published this period"
+          value={overview.publishedThisPeriod}
+          context="Material versions published inside the window"
+          color={SERIES.library}
+          definition="Distinct materials whose current version was published inside the period. Throughput, not stock — the published total beside it is what exists now."
+        />
+        <StatTile
+          icon={Eye}
+          label="Published but not opened"
+          value={overview.publishedWithoutOpens}
+          context={
+            overview.published > 0
+              ? `of ${overview.published.toLocaleString("en-GB")} published materials`
+              : "Nothing is published in your scope"
+          }
+          color={SERIES.downloads}
+          ratio={shareOf(overview.publishedWithoutOpens, overview.published)}
+          definition="Published materials with no recorded open inside the period. A material published yesterday has had no chance, so this is a prompt to look, not a verdict."
+        />
+        <StatTile
+          icon={Gauge}
+          label="In the review queue"
+          value={insights.library.inReview}
+          context="Materials waiting for a reviewer, as things stand now"
+          color={SERIES.planned}
+          definition="Materials in review right now. A stock figure: it does not belong to the chosen period."
+        />
+      </StatTileGrid>
 
       <ChartFrame
         title="Opens and downloads over time"

@@ -326,6 +326,12 @@ months" is a different four hundred days depending on which morning you open it.
   would download charts nobody is looking at.
 * **Every section ends with its definitions**, folded away, saying what each
   measure counts and — more importantly — what it does not.
+* **Two ranks of figures.** A primary row of five KPI cards — big number,
+  sparkline, comparison chip, and a definition on the label — then a row of
+  smaller tiles that each carry the denominator their figure belongs to
+  ("12 of 34 active Fields", "78% of held records carry a count"). A tile draws
+  its share bar only when the figure really is a subset of the denominator;
+  otherwise the context line stands alone.
 
 The rule the section headings exist to enforce: **opens, downloads, reported
 attendee counts and named rosters are four different things.** They are never

@@ -37,6 +37,34 @@ same calendar dates a year earlier, or none.
 
 Granularity follows the window: weeks up to a quarter, months beyond it.
 
+## The KPI cards
+
+Two ranks, on purpose. The **primary row** is the five figures that describe the
+period in one line: training records, trainings held, reported attendees, material
+opens, downloads — each with a sparkline, a comparison against the matching
+window, and a definition on the label.
+
+The **secondary tiles** answer "out of what". A bare count invites the wrong
+conclusion, so each tile carries its denominator and, where both numbers are real
+subsets, a share bar:
+
+| Tile | Figure | Denominator | Notes |
+|---|---|---|---|
+| Published materials | Published now | — | Context: versions published *in* the period, and how many are in review. Stock, not flow. |
+| Staff who opened something | Distinct readers | Active accounts | Administrators only; a facilitator cannot count the workforce. |
+| Active staff accounts | Not deactivated | — | Context: how many last signed in during the period. A last sign-in undercounts anyone who has signed in since. |
+| Programme Fields with activity | Fields with ≥1 record | Active Fields in scope | The denominator respects the viewer's grants and the Programme Area filter. |
+| Attendance captured | Held records with a count | Held records | Completeness, not attendance. |
+| Named rosters | Held records with ≥1 name | Held records | Rosters are recorded, never generated. |
+
+The Library section adds its own three tiles: published this period, published but
+not opened in the period, and the current review queue.
+
+A ratio is drawn **only when it is really a subset**. If a figure can exceed its
+denominator — a deactivated reader, a grant that makes a training visible without
+making its Field countable — no bar is drawn and the context line stands alone,
+because "14 of 12" is not a rounding problem, it is a false statement.
+
 ## Definitions
 
 | Measure | Counted from | Is not |

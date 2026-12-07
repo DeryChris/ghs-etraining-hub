@@ -4,12 +4,14 @@ import { db } from "@/db/index";
 import {
   auditLogs,
   districts,
+  materialVersions,
   materialViews,
   materials,
   programmeAreas,
   programmeFields,
   trainingParticipants,
   trainingSessions,
+  users,
 } from "@/db/schema";
 import type { AnalyticsRange } from "@/lib/analytics-range";
 import type { ProgrammeGrants } from "@/lib/server/programme-scope";
@@ -102,7 +104,18 @@ export interface OverviewAnalytics {
   fields: { id: string; label: string; parent: string; value: number }[];
   published: number;
   publishedWithoutOpens: number;
+  /** Materials in the review queue right now, in scope. */
+  inReview: number;
+  /** Material versions published inside the period — throughput, not stock. */
+  publishedThisPeriod: number;
   fieldsWithActivity: number;
+  /** Active Programme Fields in scope, so "12 with activity" has a denominator. */
+  totalFields: number;
+  /** Held trainings in the period that carry a named roster. */
+  heldWithRoster: number;
+  /** Workforce figures. `null` for a facilitator: they cannot count the service. */
+  activeStaff: number | null;
+  staffSignedIn: number | null;
   districtsWithoutTraining: number | null;
   fieldsWithoutAnything: number | null;
 }
@@ -333,7 +346,7 @@ export async function getOverviewAnalytics(
     })),
   };
 
-  const [libraryRows, unopenedRows, activityRows] = await Promise.all([
+  const [libraryRows, unopenedRows, activityRows, fieldTotalRows, rosterRows] = await Promise.all([
     db
       .select({
         published: sql<number>`count(*) filter (where ${materials.isPublished} and ${materials.state} = 'PUBLISHED')::int`,
@@ -369,11 +382,68 @@ export async function getOverviewAnalytics(
       .select({ fieldsWithActivity: sql<number>`count(distinct ${trainingSessions.programmeAreaId})::int` })
       .from(trainingSessions)
       .where(trainingWhere(viewer, currentRange, filters)),
+    /*
+     * The denominator for "Fields with activity", and the roster count, are read
+     * here rather than derived in the page: a ratio the server cannot stand behind
+     * is a ratio that should not be drawn.
+     */
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(programmeAreas)
+      .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
+      .where(
+        and(
+          scopeFor(viewer),
+          eq(programmeAreas.isArchived, false),
+          eq(programmeFields.isArchived, false),
+          filters.areaId ? eq(programmeAreas.fieldId, filters.areaId) : undefined,
+        ),
+      ),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(trainingSessions)
+      .where(
+        and(
+          trainingWhere(viewer, currentRange, filters),
+          eq(trainingSessions.status, "COMPLETED"),
+          sql`exists (select 1 from training_participants p where p.training_id = ${trainingSessions.id})`,
+        ),
+      ),
   ]);
 
   const [libraryRow] = libraryRows;
   const [unopened] = unopenedRows;
   const [activity] = activityRows;
+  const [fieldTotalRow] = fieldTotalRows;
+  const [rosterRow] = rosterRows;
+
+  const [[reviewRow], [publishedRow]] = await Promise.all([
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(materials)
+      .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+      .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
+      .where(and(materialScope(viewer, filters), eq(materials.state, "IN_REVIEW"))),
+    /*
+     * Versions published inside the window. Joined through the material to reach
+     * the Programme Area, and counted by `published_at` — the only timestamp the
+     * workflow actually records for publication.
+     */
+    db
+      .select({ n: sql<number>`count(distinct ${materialVersions.materialId})::int` })
+      .from(materialVersions)
+      .innerJoin(materials, eq(materials.id, materialVersions.materialId))
+      .innerJoin(programmeAreas, eq(programmeAreas.id, materials.programmeAreaId))
+      .innerJoin(programmeFields, eq(programmeFields.id, programmeAreas.fieldId))
+      .where(
+        and(
+          materialScope(viewer, filters),
+          eq(materials.isPublished, true),
+          gte(materialVersions.publishedAt, new Date(`${range.from}T00:00:00Z`)),
+          lte(materialVersions.publishedAt, new Date(`${range.to}T23:59:59Z`)),
+        ),
+      ),
+  ]);
 
   /*
    * Coverage gaps are only meaningful for somebody who can see the whole service:
@@ -382,9 +452,11 @@ export async function getOverviewAnalytics(
    */
   let districtsWithoutTraining: number | null = null;
   let fieldsWithoutAnything: number | null = null;
+  let activeStaff: number | null = null;
+  let staffSignedIn: number | null = null;
 
   if (viewer.role === "SYSTEM_ADMIN") {
-    const [[districtTotal], [districtCovered], fieldCoverage] = await Promise.all([
+    const [[districtTotal], [districtCovered], [staff], [signedIn], fieldCoverage] = await Promise.all([
       db.select({ n: sql<number>`count(*)::int` }).from(districts),
       /*
        * Counted separately from the ranked table, which is deliberately limited to
@@ -395,6 +467,21 @@ export async function getOverviewAnalytics(
         .select({ n: sql<number>`count(distinct ${trainingSessions.districtId})::int` })
         .from(trainingSessions)
         .where(and(trainingWhere(viewer, currentRange, filters), sql`${trainingSessions.districtId} is not null`)),
+      /*
+       * Accounts, not people at their desks. "Active" is the account state the
+       * directory already uses; it says nothing about whether anybody signs in.
+       */
+      db.select({ n: sql<number>`count(*)::int` }).from(users).where(eq(users.isActive, true)),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(users)
+        .where(
+          and(
+            eq(users.isActive, true),
+            gte(users.lastLoginAt, new Date(`${range.from}T00:00:00Z`)),
+            lte(users.lastLoginAt, new Date(`${range.to}T23:59:59Z`)),
+          ),
+        ),
       db
         .select({
           id: programmeAreas.id,
@@ -418,6 +505,8 @@ export async function getOverviewAnalytics(
 
     districtsWithoutTraining = Math.max(0, (districtTotal?.n ?? 0) - (districtCovered?.n ?? 0));
     fieldsWithoutAnything = fieldCoverage.filter((row) => !row.hasTraining && !row.hasMaterial).length;
+    activeStaff = staff?.n ?? 0;
+    staffSignedIn = signedIn?.n ?? 0;
   }
 
   return {
@@ -433,7 +522,13 @@ export async function getOverviewAnalytics(
     fields: fieldRows,
     published: libraryRow?.published ?? 0,
     publishedWithoutOpens: unopened?.n ?? 0,
+    inReview: reviewRow?.n ?? 0,
+    publishedThisPeriod: publishedRow?.n ?? 0,
     fieldsWithActivity: activity?.fieldsWithActivity ?? 0,
+    totalFields: fieldTotalRow?.n ?? 0,
+    heldWithRoster: rosterRow?.n ?? 0,
+    activeStaff,
+    staffSignedIn,
     districtsWithoutTraining,
     fieldsWithoutAnything,
   };
