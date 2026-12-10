@@ -112,7 +112,7 @@ export function StaffShell({
             })}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-2">
             <form
               action="/trainings"
               method="get"
@@ -148,6 +148,9 @@ export function StaffShell({
 
             <ThemeToggle className="hidden sm:inline-flex" />
             <NotificationBell items={notifications} unread={counts.notifications} />
+            {/* Tools end, the person begins. Without the rule the bell, the
+                avatar and the name read as one crowded control. */}
+            <span aria-hidden className="mx-0.5 hidden h-6 w-px shrink-0 self-center bg-hairline sm:block" />
             <AccountMenu user={user} />
           </div>
         </div>

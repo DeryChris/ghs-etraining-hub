@@ -50,6 +50,7 @@ export const MIGRATIONS: readonly MigrationEntry[] = [
   { tag: "0029_settings_and_preferences", when: 1797000000004 },
   { tag: "0030_maintenance_banner", when: 1797000000005 },
   { tag: "0031_training_page_indexes", when: 1797000000006 },
+  { tag: "0032_maintenance_notice_link", when: 1797000000007 },
 ];
 
 export const EXPECTED_MIGRATIONS = MIGRATIONS.length;

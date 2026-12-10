@@ -9,7 +9,7 @@ import { firstNameOf } from "@/lib/names";
 import { fieldHref, safeAppLink } from "@/lib/links";
 import { withinOr } from "@/lib/server/deadline";
 import { listFields } from "@/lib/server/learning-queries";
-import { listNotifications } from "@/lib/server/notification-queries";
+import { listUnreadNotifications } from "@/lib/server/notification-queries";
 import { staffRoleOf } from "@/lib/rbac/capabilities";
 import type { Session } from "@/lib/server/session";
 
@@ -43,8 +43,10 @@ export async function StaffHome({ session }: { session: Session }) {
    * None of these is the page. A slow reading record must not take the greeting
    * down with it, so each has a deadline and an honest empty result.
    */
+  /* Unread only: Announcements is the panel that asks for something, and a notice
+   * already read has been answered. The full history is one link down. */
   const [announcements, fields] = await Promise.all([
-    withinOr("dashboard.notices", listNotifications(session, 4), []),
+    withinOr("dashboard.notices", listUnreadNotifications(session, 4), []),
     withinOr("dashboard.fields", listFields(session), []),
   ]);
 
@@ -106,8 +108,8 @@ export async function StaffHome({ session }: { session: Session }) {
           </div>
           {announcements.length === 0 ? (
             <ListEmptyState
-              title="No announcements"
-              description="Notices sent to your staff account appear here."
+              title="You are up to date"
+              description="No unread notices. Everything sent to your staff account has been read — the full history is under All notifications."
             />
           ) : (
             <ul className="space-y-3">
@@ -126,8 +128,8 @@ export async function StaffHome({ session }: { session: Session }) {
                       />
                     )}
                     <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                      {!notice.isRead && <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />}
-                      {!notice.isRead && <span className="sr-only">Unread:</span>}
+                      <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />
+                      <span className="sr-only">Unread:</span>
                       {notificationTypeLabel(notice.type)}
                     </p>
                     <p className="mt-1.5 font-semibold leading-snug text-ink">{notice.title}</p>

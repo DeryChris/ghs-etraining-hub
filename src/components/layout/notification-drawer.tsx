@@ -90,10 +90,19 @@ export function NotificationBell({ items, unread }: { items: DrawerNotice[]; unr
           className="relative inline-flex h-11 w-11 items-center justify-center rounded-control border border-hairline bg-surface text-ink-muted transition-colors hover:border-primary/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {unread > 0 ? <BellRing className="h-4 w-4" aria-hidden /> : <Bell className="h-4 w-4" aria-hidden />}
+          {/*
+            A dot, inside the button. The count itself is on the nav item and on
+            the compact tab bar, so printing it a third time only crowded the
+            corner: the numbered bubble hung off the button (negative offset plus
+            a ring) and butted against the account pill beside it. The dot says
+            "something is waiting" in the width the button already has, and the
+            accessible name still carries the number.
+          */}
           {unread > 0 && (
-            <span className="absolute -right-1 -top-1 min-w-5 rounded-[var(--radius-pill)] bg-primary px-1 text-center text-[10px] font-bold leading-5 text-primary-ink ring-2 ring-canvas">
-              {unread > 9 ? "9+" : unread}
-            </span>
+            <span
+              aria-hidden
+              className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-surface"
+            />
           )}
         </button>
       )}
