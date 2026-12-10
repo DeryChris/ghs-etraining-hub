@@ -93,6 +93,12 @@ export interface MaintenanceBannerRow {
   startsAt: Date;
   endsAt: Date | null;
   isActive: boolean;
+  /**
+   * The notice this banner put in everybody's feed. `clearMaintenanceBannerAction`
+   * withdraws it by this id — a banner taken down must not leave its service
+   * warning behind in Announcements or Official notices.
+   */
+  notificationId: string | null;
   updatedAt: Date;
 }
 
@@ -103,6 +109,7 @@ interface BannerRecord {
   startsAt: Date;
   endsAt: Date | null;
   isActive: boolean;
+  notificationId: string | null;
   updatedAt: Date;
 }
 
@@ -130,6 +137,7 @@ async function readActiveBanner(): Promise<BannerRecord | null> {
         startsAt: maintenanceBanner.startsAt,
         endsAt: maintenanceBanner.endsAt,
         isActive: maintenanceBanner.isActive,
+        notificationId: maintenanceBanner.notificationId,
         updatedAt: maintenanceBanner.updatedAt,
       })
       .from(maintenanceBanner)

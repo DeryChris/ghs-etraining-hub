@@ -24,7 +24,16 @@ async function mutedClause(viewer: Viewer) {
   return sql`${notifications.type}::text not in (${values})`;
 }
 
-export async function listNotifications(viewer: Viewer, limit = 50) {
+/**
+ * The feed itself, newest first.
+ *
+ * `unreadOnly` is not a filter applied in the page: the two home screens are
+ * reading lists ("what still needs me"), and a notice that has been read has
+ * already been delivered — it belongs to the history on `/notifications`, not to
+ * a panel that only has room for four. Deciding it in SQL keeps the empty state
+ * honest too: four read notices do not look like four things left to do.
+ */
+async function notificationFeed(viewer: Viewer, limit: number, unreadOnly: boolean) {
   const broadcastAudit = alias(auditLogs, "notification_broadcast_audit");
   const auditSender = alias(users, "notification_audit_sender");
   return db
@@ -50,9 +59,25 @@ export async function listNotifications(viewer: Viewer, limit = 50) {
       ),
     )
     .leftJoin(auditSender, eq(auditSender.id, broadcastAudit.userId))
-    .where(and(visibleNotifications(viewer), await mutedClause(viewer)))
+    .where(
+      and(
+        visibleNotifications(viewer),
+        unreadOnly ? sql`not exists (${readByUser(viewer.id)})` : undefined,
+        await mutedClause(viewer),
+      ),
+    )
     .orderBy(desc(notifications.publishedAt))
     .limit(limit);
+}
+
+/** The whole feed, read and unread: the history `/notifications` lists. */
+export async function listNotifications(viewer: Viewer, limit = 50) {
+  return notificationFeed(viewer, limit, false);
+}
+
+/** Only what still needs reading. The two home screens use this and nothing else. */
+export async function listUnreadNotifications(viewer: Viewer, limit = 50) {
+  return notificationFeed(viewer, limit, true);
 }
 
 export async function countUnreadNotifications(viewer: Viewer): Promise<number> {

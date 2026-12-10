@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/index";
-import { maintenanceBanner, systemSettings, userPreferences } from "@/db/schema";
+import { maintenanceBanner, notifications, systemSettings, userPreferences } from "@/db/schema";
 import { log } from "@/lib/server/logger";
 import { logAudit } from "@/lib/server/audit";
 import { notifyMaintenanceBanner } from "@/lib/server/notify";
@@ -25,6 +25,27 @@ import {
 export interface SettingsState {
   error: string | null;
   done?: boolean;
+}
+
+/**
+ * Withdraw the notice a banner raised, inside the caller's transaction.
+ *
+ * A service warning that has been taken down must stop being listed: leaving it
+ * in the feed asks people to plan around a window that is no longer happening.
+ * The row is withdrawn, never deleted — the same rule as every other notice, so
+ * the audit trail still shows what people were told. Already-withdrawn (or
+ * missing) ids are a no-op rather than an error.
+ */
+async function withdrawBannerNotice(
+  tx: Pick<typeof db, "update">,
+  notificationId: string | null,
+  actorId: string,
+) {
+  if (!notificationId) return;
+  await tx
+    .update(notifications)
+    .set({ withdrawnAt: new Date(), withdrawnById: actorId })
+    .where(and(eq(notifications.id, notificationId), isNull(notifications.withdrawnAt)));
 }
 
 function auditActor(session: { sub: string; role: string; name: string; staffId: string }) {
@@ -195,9 +216,13 @@ export async function saveMaintenanceBannerAction(
   if (problem) return { error: problem };
 
   const before = await getMaintenanceBanner();
+  let bannerId: string | null = null;
   try {
     await db.transaction(async (tx) => {
       await tx.update(maintenanceBanner).set({ isActive: false, updatedAt: new Date() }).where(eq(maintenanceBanner.isActive, true));
+      /* The banner being replaced stops being true the moment it is replaced, so
+       * its notice goes with it. Otherwise the feed keeps yesterday's window. */
+      await withdrawBannerNotice(tx, before?.notificationId ?? null, session.sub);
       const [row] = await tx
         .insert(maintenanceBanner)
         .values({
@@ -209,6 +234,7 @@ export async function saveMaintenanceBannerAction(
           updatedBy: session.sub,
         })
         .returning({ id: maintenanceBanner.id });
+      bannerId = row?.id ?? null;
 
       await logAudit(
         {
@@ -222,6 +248,7 @@ export async function saveMaintenanceBannerAction(
             startsAt: startsAt.toISOString(),
             endsAt: endsAt ? endsAt.toISOString() : null,
             replaced: before?.message ?? null,
+            replacedNotificationId: before?.notificationId ?? null,
           },
         },
         tx,
@@ -234,7 +261,26 @@ export async function saveMaintenanceBannerAction(
 
   /* Best-effort and outside the transaction: a banner that saved must not be
    * rolled back because the bell could not be rung. */
-  await notifyMaintenanceBanner({ message: parsed.data.message, level: parsed.data.level, actorId: session.sub });
+  const notificationId = await notifyMaintenanceBanner({
+    message: parsed.data.message,
+    level: parsed.data.level,
+    actorId: session.sub,
+    endsAt,
+  });
+
+  /* Remember which notice this banner raised, so taking the banner down can take
+   * the notice down with it. A failed link is not a failed banner: the notice is
+   * still expiring with the window (see `expiresAt` above). */
+  if (notificationId && bannerId) {
+    try {
+      await db
+        .update(maintenanceBanner)
+        .set({ notificationId })
+        .where(eq(maintenanceBanner.id, bannerId));
+    } catch (error) {
+      log.warn({ event: "settings.maintenance_banner_link_failed", error: String(error) });
+    }
+  }
 
   revalidatePath("/settings");
   revalidatePath("/", "layout");
@@ -253,13 +299,17 @@ export async function clearMaintenanceBannerAction(previous: SettingsState): Pro
         .update(maintenanceBanner)
         .set({ isActive: false, updatedAt: new Date() })
         .where(eq(maintenanceBanner.id, before.id));
+      /* Taking the banner down takes its notice down: the window it announced is
+       * no longer happening, so it must stop appearing in Announcements, Official
+       * notices and the bell. Withdrawn, not deleted — the record stays. */
+      await withdrawBannerNotice(tx, before.notificationId, session.sub);
       await logAudit(
         {
           actor: auditActor(session),
           action: "MAINTENANCE_BANNER_CLEARED",
           entity: "maintenance_banner",
           entityId: before.id,
-          metadata: { message: before.message, level: before.level },
+          metadata: { message: before.message, level: before.level, notificationId: before.notificationId },
         },
         tx,
       );
