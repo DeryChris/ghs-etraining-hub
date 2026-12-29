@@ -4,20 +4,14 @@ import { cn } from "@/lib/utils";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
-/*
- * One control shape for the whole product: 6px corners, 44px tall at `md`, a
- * 2px focus ring at 2px offset, and no shadow. Buttons used to be capsules with
- * a drop shadow; a capsule is a consumer-app shape, and the shadow made every
- * action look like it was floating above the page rather than belonging to it.
- */
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-[background-color,border-color,color] duration-fast ease-out-quint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-[background-color,border-color,color,transform,box-shadow] duration-fast ease-out-quint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px";
 
 // Hover states darken or tint the brand colour. They never swap to a colour that fails
 // contrast in the other theme.
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-ink hover:bg-[var(--primary-hover)]",
-  secondary: "border border-hairline bg-surface text-ink hover:border-primary hover:text-primary",
+  primary: "bg-primary text-primary-ink shadow-panel hover:bg-primary/90",
+  secondary: "border border-hairline bg-surface text-ink hover:border-primary/50 hover:bg-surface-2",
   ghost: "text-ink-muted hover:bg-surface-2 hover:text-ink",
   danger: "border border-danger/40 bg-danger/10 text-danger hover:bg-danger/20",
 };

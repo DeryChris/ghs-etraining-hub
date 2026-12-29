@@ -46,7 +46,7 @@ export function Wordmark({ size = 36, className, tagline = true }: { size?: numb
     <span className={cn("inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap", className)}>
       <BrandMark size={size} />
       <span className="flex flex-col leading-none">
-        <span className="text-[15px] font-semibold tracking-tight text-ink">{SITE.code}</span>
+        <span className="text-[15px] font-extrabold tracking-tight text-ink">{SITE.code}</span>
         {tagline && (
           <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-ink-muted">{SITE.tagline}</span>
         )}
@@ -56,17 +56,15 @@ export function Wordmark({ size = 36, className, tagline = true }: { size?: numb
 }
 
 /**
- * The full institutional lockup: the emblem beside a two-tier name, the way a
- * ministry letterhead is set —
+ * The full institutional lockup: emblem beside the three-line brand block the
+ * identity spec calls for —
  *
- *   GHANA HEALTH SERVICE                                    (the parent body)
- *   Upper West Regional Health Directorate · Training Library (this service)
+ *   GHANA HEALTH SERVICE
+ *   UPPER WEST REGIONAL HEALTH DIRECTORATE
+ *   TRAINING LIBRARY
  *
- * Two lines, not three: three stacked 8.5px lines read as a decorative pattern
- * rather than a name. The parent body is small caps; the service line is the one
- * people actually say out loud, so it is the larger of the two.
- *
- * `compact` collapses it to the system code for narrow chrome (mobile header).
+ * `compact` collapses it to two lines for narrow chrome (mobile header, sidebar)
+ * where the full authority line would not fit without shrinking below legibility.
  */
 export function BrandLockup({
   size = 40,
@@ -88,8 +86,8 @@ export function BrandLockup({
       <span className={cn("inline-flex items-center gap-2.5", className)}>
         <BrandMark size={size} />
         <span className="flex min-w-0 flex-col leading-none">
-          <span className={cn("truncate text-[13px] font-semibold tracking-tight", primary)}>{SITE.code}</span>
-          <span className={cn("mt-1 text-[9px] font-semibold uppercase tracking-[0.18em]", muted)}>{SITE.tagline}</span>
+          <span className={cn("truncate text-[13px] font-extrabold tracking-tight", primary)}>{SITE.code}</span>
+          <span className={cn("mt-1 text-[9px] font-semibold uppercase tracking-[0.2em]", muted)}>{SITE.tagline}</span>
         </span>
       </span>
     );
@@ -98,11 +96,10 @@ export function BrandLockup({
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
       <BrandMark size={size} />
-      <span className="flex min-w-0 flex-col gap-1 leading-none">
-        <span className={cn("text-[9px] font-semibold uppercase tracking-[0.18em]", muted)}>{SITE.institution}</span>
-        <span className={cn("truncate text-[13px] font-semibold leading-tight tracking-[-0.005em]", primary)}>
-          {SITE.authority} <span className={muted}>·</span> {SITE.tagline}
-        </span>
+      <span className="flex min-w-0 flex-col gap-[3px] leading-none">
+        <span className={cn("text-[8.5px] font-bold uppercase tracking-[0.16em]", muted)}>{SITE.institution}</span>
+        <span className={cn("text-[8.5px] font-bold uppercase tracking-[0.13em]", muted)}>{SITE.authority}</span>
+        <span className={cn("text-[13.5px] font-extrabold uppercase tracking-[0.08em]", primary)}>{SITE.tagline}</span>
       </span>
     </span>
   );

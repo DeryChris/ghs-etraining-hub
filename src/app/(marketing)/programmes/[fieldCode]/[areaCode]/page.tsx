@@ -138,7 +138,7 @@ export default async function ProgrammeFieldPage({ params }: Props) {
 
   return (
     <>
-      <section className="relative overflow-hidden">
+      <section className="hero-glow relative overflow-hidden">
         <div className="mx-auto max-w-7xl px-5 pb-10 pt-10 sm:px-8 sm:pt-16 lg:px-10">
           <Breadcrumb
             items={[

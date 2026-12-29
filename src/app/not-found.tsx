@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-5 py-16 text-center">
+    <main className="hero-glow grid-texture flex min-h-screen flex-col items-center justify-center px-5 py-16 text-center">
       <BrandMark size={52} />
       <EmptyArt variant="search" className="mt-10 h-36 w-auto text-ink-muted" />
       <p className="mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Error 404</p>

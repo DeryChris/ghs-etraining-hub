@@ -57,7 +57,7 @@ export default async function ProgrammeAreaPage({ params }: Props) {
 
   return (
     <>
-      <section className="relative overflow-hidden">
+      <section className="hero-glow relative overflow-hidden">
         <div className="mx-auto max-w-7xl px-5 pb-12 pt-10 sm:px-8 sm:pt-16 lg:px-10">
           <Breadcrumb
             items={[{ label: "Home", href: "/" }, { label: "Programme Areas", href: "/programmes" }, { label: area.name }]}

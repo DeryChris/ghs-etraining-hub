@@ -7,44 +7,28 @@ night; the palette must never shout, and data density must never overwhelm a sma
 
 ## 1. Design tokens (Tailwind v4 `@theme` in `src/app/globals.css`)
 
-The 2026 institutional overhaul replaced the dark-first slate/teal system with a **civic archive**
-palette anchored on one green. Contrast ratios below are measured, not estimated.
+| Token | Value | Use |
+| --- | --- | --- |
+| `--color-canvas` | `slate-950` (`#020617`) | app background |
+| `--color-surface` | `slate-900` / `slate-900/60` | cards, panels |
+| `--color-surface-2` | `slate-800` | hover, table headers |
+| `--color-ink` | `slate-50` | primary text |
+| `--color-ink-muted` | `slate-400` | secondary text (≥ 4.5:1 on `surface`) |
+| `--color-hairline` | `slate-800` | 1px borders |
+| `--color-primary` | `teal-400` / `teal-500` | actions, active nav, links |
+| `--color-primary-ink` | `teal-950` | text on primary buttons |
+| `--color-accent` | `emerald-400` | success and emphasis |
+| `--color-warn` | `amber-400` | attention, due soon |
+| `--color-danger` | `rose-400` | critical, errors |
+| `--color-ghs-red` / `--color-ghs-gold` / `--color-ghs-green` | `#cf2027` / `#fcd116` / `#006b3f` | **brand only** (official emblem details) — never for state |
+| `--radius-card` | `14px` | cards |
+| `--radius-control` | `10px` | buttons, inputs |
+| `--shadow-panel` | `0 1px 0 rgba(255,255,255,.04), 0 8px 24px rgba(2,6,23,.45)` | elevation |
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `--color-canvas` | `#f4f6f5` | `#0b1110` | page ground |
-| `--color-surface` | `#ffffff` | `#111817` | documents, tables, cards, header |
-| `--color-surface-2` | `#edf1ef` | `#161f1d` | table heads, chips, recessed rows |
-| `--color-ink` | `#0f172a` (16.5:1) | `#ecf1ef` (16.7:1) | headings, body |
-| `--color-ink-muted` | `#475569` (7.0:1) | `#a3b4af` (8.8:1) | secondary copy |
-| `--color-ink-subtle` | `#556477` (5.6:1) | `#8c9c98` (6.9:1) | captions, meta, mono labels |
-| `--color-hairline` | `#cbd5e1` | `#1e292b` | structural rules, card borders |
-| `--color-hairline-soft` | `#e2e8f0` | `#182120` | row separators inside tables |
-| `--color-primary` | `#0b4f32` (8.9:1) | `#7fb89c` (8.4:1) | actions, links, active rules |
-| `--color-primary-ink` | `#ffffff` | `#08120d` | text on primary |
-| `--color-primary-hover` | `#0a452c` | `#8ec3a8` | primary hover only |
-| `--color-accent` | `#b45309` (5.0:1 on white) | `#d8a24e` (8.4:1) | ochre: version tags, active indicator, numerals |
-| `--color-accent-strong` | `#8f4307` | `#d8a24e` | the same ochre on a tinted surface (6.2:1) |
-| `--color-warn` / `--color-danger` | `#92400e` / `#b42318` | `#e0b062` / `#ef8b82` | attention / errors |
-| `--band-*` | forest `#0b4f32` + white ink | `#16261f` + `#ecf1ef` | the closing panel, in both themes |
-| `--color-ghs-red` / `--color-ghs-gold` / `--color-ghs-green` | `#cf2027` / `#fcd116` / `#0b4f32` | — | **brand only** (emblem and flag context) — never for state |
-
-**Radii:** `--radius-chip 4px` (codes, tags) · `--radius-control 6px` (buttons, inputs) ·
-`--radius-card 12px` (cards, tables, FAQ) · `--radius-plate 2px` (photographs, plates).
-No capsule on a public surface; `--radius-pill` survives for app-internal chips only.
-
-**Elevation:** `--elevation-lift` is the only shadow and only overlays (menus, dialogs, auth panel)
-may use it. `--shadow-panel` resolves to `none`; panels are delimited by a 1px hairline.
-
-**Type:** `Source Serif 4` (h1–h2 and `.t-display`/`.t-h2`), `Plus Jakarta Sans` (UI, body, h3–h6),
-`JetBrains Mono` (taxonomy codes, counts, version numbers, `.t-mono`). All three are vendored through
-`@fontsource-variable/*` so the build stays hermetic. Scale lives in `@layer components` as
-`.t-display`, `.t-h2`, `.t-h3`, `.t-lead`, `.t-small`, `.t-caption`, `.t-mono` — a heading size is
-decided once, not per page.
+Motion: `--duration-fast 120ms`, `--duration-base 200ms`, `--ease-out-quint cubic-bezier(.22,1,.36,1)`.
 
 **Never** hardcode a hex value in a component; if a token is missing, add it once in `globals.css`
-and use the utility it generates. **Never** reintroduce a gradient, a glow, a dot texture, gradient
-text or a decorative shadow: those were removed in that overhaul and are listed in `DESIGN.md`.
+and use the utility it generates.
 
 ## 2. Layout
 

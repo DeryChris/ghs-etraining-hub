@@ -20,7 +20,7 @@ export function LegalPage({
 }) {
   return (
     <>
-      <section className="relative overflow-hidden">
+      <section className="hero-glow relative overflow-hidden">
         <div className="mx-auto max-w-4xl px-5 pb-10 pt-16 sm:px-8 sm:pt-24">
           <Reveal className="space-y-6">
             <h1 className="text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-ink sm:text-5xl">{title}</h1>

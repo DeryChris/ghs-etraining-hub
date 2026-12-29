@@ -19,12 +19,20 @@ export function AuthSplit({ aside, children }: { aside: ReactNode; children: Rea
       initial={reduce ? false : { opacity: 0, y: 14, scale: 0.99 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full overflow-hidden rounded-card border border-hairline bg-surface shadow-lift"
+      className="w-full overflow-hidden rounded-[28px] border border-white/45 bg-surface shadow-[0_28px_70px_-30px_rgba(0,32,18,0.65),0_2px_0_rgba(255,255,255,0.6)_inset]"
     >
       <div className="grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        {/* Flat forest, not a gradient with two blurred discs behind the copy. */}
-        <div className="bg-[var(--band)] px-6 py-7 text-[var(--band-ink)] sm:px-8 lg:py-10">
-          <div>{aside}</div>
+        <div className="relative overflow-hidden bg-[linear-gradient(155deg,#00834b_0%,#006b3f_55%,#004426_100%)] px-6 py-7 text-white sm:px-8 lg:py-10">
+          {/* Soft highlights keep the brighter GHS green clean and calm. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/[0.07]"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-black/[0.12]"
+          />
+          <div className="relative">{aside}</div>
         </div>
 
         <div className="px-6 py-7 sm:px-9 sm:py-9">{children}</div>

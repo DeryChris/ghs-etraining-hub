@@ -1,73 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight } from "lucide-react";
-import { AreaTileIcon, FieldTileIcon } from "@/components/ui/field-tile-icon";
+import { ArrowUpRight, FolderOpen } from "lucide-react";
+import { AreaTileIcon, FieldTileIcon, fieldTint } from "@/components/ui/field-tile-icon";
 
 /**
- * How a Programme Area or a Programme Field is drawn.
+ * One tile family for programme areas and the fields inside them.
  *
- * Three shapes, one hierarchy:
+ * The programme area cards in Trainings set the house style: a
+ * coloured glyph sitting on the card (no badge behind it), a wash of the same hue
+ * at low strength, a hairline of that hue, and a lift on hover. The signed-out
+ * landing page, /programmes and the library were drawing the same objects as
+ * plain bordered boxes, so the same page could show a field three ways. These two
+ * components are now the only way a field or an area is drawn as a card.
  *
- *  · `ProgrammeIndexRow` — the catalogue row. A mono code, the name, the counts
- *    as figures, a rule between rows. This is what the landing page and any
- *    index surface uses, because ten areas are a list, not a gallery.
- *  · `ProgrammeFieldTile` — a card for the grid surfaces that still need one
- *    (`/programmes`, the reading library, a staff dashboard).
- *  · `ProgrammeAreaTile` — the same card, one level down.
- *
- * They share a rule that matters more than any of them: the code is the identity
- * and it is set in mono, the counts are figures and they are set in mono, and the
- * only colour in the card is the ink of the glyph. The previous version hashed
- * each code to one of ten vivid gradients and washed the card in it, which made a
- * directory of ten programmes look like a mood board and told the reader nothing.
+ * Colour comes from the code, never from position, so a field keeps its hue on
+ * every screen and an area keeps the hue of its own code inside any field.
  */
-
-interface IndexRowProps {
-  code: string;
-  name: string;
-  description?: string | null;
-  href: string;
-  /** `N fields · N files · N sessions`, already pluralised by the caller. */
-  figures: string;
-  /** What the row does, printed at the far right on wide screens. */
-  cta: string;
-  icon: React.ReactNode;
-}
-
-export function ProgrammeIndexRow({ code, name, description, href, figures, cta, icon }: IndexRowProps) {
-  return (
-    <div className="group relative flex items-start gap-5 border-b border-hairline-soft px-2 py-5 transition-colors duration-fast hover:bg-surface-2 focus-within:bg-surface-2">
-      {/* One link, painted over the row: the whole row is the target. */}
-      <Link href={href} aria-label={`Open ${name}`} className="absolute inset-0 z-10 rounded-chip focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary" />
-
-      <span className="mt-0.5 hidden shrink-0 sm:block">{icon}</span>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-          <span className="t-mono rounded-chip border border-hairline bg-surface px-1.5 py-0.5 text-[11.5px] font-semibold text-[var(--accent-strong)]">
-            {code}
-          </span>
-          <h3 className="text-[16.5px] font-semibold leading-snug text-ink transition-colors duration-fast group-hover:text-primary">
-            {name}
-          </h3>
-        </div>
-        {description && (
-          <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-ink-muted">{description}</p>
-        )}
-        <span className="t-mono mt-2 block text-[11.5px] text-ink-subtle sm:hidden">{figures}</span>
-      </div>
-
-      <div className="hidden shrink-0 flex-col items-end gap-1 pt-1 text-right sm:flex">
-        <span className="t-mono text-[12px] text-ink-subtle">{figures}</span>
-        <span className="hidden items-center gap-1 text-[12.5px] font-semibold text-primary sm:inline-flex">
-          {cta}
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        </span>
-      </div>
-    </div>
-  );
-}
 
 interface TileChromeProps {
   code: string;
@@ -87,9 +36,15 @@ interface TileChromeProps {
 }
 
 function Tile({ code, name, description, href, icon, meta, cta, className = "" }: TileChromeProps) {
+  const tint = fieldTint(code);
+
   return (
     <div
-      className={`group relative flex h-full flex-col rounded-card border border-hairline bg-surface p-5 transition-colors duration-fast hover:border-primary focus-within:border-primary ${className}`}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-card border p-5 shadow-panel transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${className}`}
+      style={{
+        borderColor: `${tint.light}38`,
+        backgroundImage: `linear-gradient(158deg, ${tint.light}1f 0%, rgba(255,255,255,0) 56%), linear-gradient(0deg, ${tint.light}0a 0%, rgba(255,255,255,0) 40%)`,
+      }}
     >
       {/*
        * The whole card is the link, not just the words in it. A tile that only
@@ -98,7 +53,10 @@ function Tile({ code, name, description, href, icon, meta, cta, className = "" }
        *
        * The overlay sits *above* the content (z-10), which is the only way to be
        * sure: painted underneath, every static paragraph and heading in the card
-       * swallows the click and only the padding around them worked.
+       * swallows the click and only the padding around them worked — which is
+       * exactly what "only some of the tile is active" looks like. Nothing inside
+       * a tile is interactive, so there is nothing to lift above it; the "Open"
+       * affordance below is marked aria-hidden and pointer-events-none.
        */}
       <Link
         href={href}
@@ -107,21 +65,24 @@ function Tile({ code, name, description, href, icon, meta, cta, className = "" }
       />
 
       <div className="flex items-start justify-between gap-3">
-        {icon}
-        <span className="t-mono rounded-chip border border-hairline bg-surface-2 px-1.5 py-0.5 text-[11.5px] font-semibold text-[var(--accent-strong)]">
+        <span className="transition-transform duration-200 group-hover:-translate-y-0.5">{icon}</span>
+        <span
+          className="rounded-full px-2.5 py-1 font-mono text-[11px] font-bold tracking-wide"
+          style={{ backgroundColor: `${tint.light}1c`, color: tint.deep }}
+        >
           {code}
         </span>
       </div>
 
-      <h3 className="mt-4 text-[16px] font-semibold leading-snug text-ink transition-colors duration-fast group-hover:text-primary">
+      <h3 className="mt-3 text-base font-semibold leading-snug text-ink transition-colors group-hover:text-primary">
         {name}
       </h3>
 
-      {description && <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-ink-muted">{description}</p>}
+      {description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-muted">{description}</p>}
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-hairline-soft pt-4">
-        <span className="t-mono text-[12px] text-ink-subtle">{meta}</span>
-        <span aria-hidden className="pointer-events-none inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-4">
+        <span className="text-xs font-semibold text-ink-muted">{meta}</span>
+        <span aria-hidden className="pointer-events-none inline-flex items-center gap-1 text-xs font-bold text-primary">
           {cta}
         </span>
       </div>
@@ -151,7 +112,7 @@ export function ProgrammeFieldTile({
       name={field.name}
       description={field.description}
       href={href}
-      icon={<FieldTileIcon code={field.code} size={40} />}
+      icon={<FieldTileIcon code={field.code} size={46} />}
       meta={
         <>
           {field.areaCount} {field.areaCount === 1 ? "Programme Field" : "Programme Fields"} ·{" "}
@@ -191,9 +152,14 @@ export function ProgrammeAreaTile({
       name={area.name}
       description={area.description}
       href={href}
-      icon={<AreaTileIcon code={area.code} name={area.name} size={40} />}
+      icon={<AreaTileIcon code={area.code} name={area.name} size={44} />}
       meta={meta}
-      cta="Open Programme Field"
+      cta={
+        <>
+          <FolderOpen className="h-3.5 w-3.5" aria-hidden />
+          Open Programme Field
+        </>
+      }
     />
   );
 }

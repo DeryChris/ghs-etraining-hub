@@ -22,11 +22,18 @@ export function UpperWestMap({ className }: { className?: string }) {
       role="img"
       aria-label="Outline map of the Upper West Region of Ghana"
     >
-      {/* Flat fill, no gradient: the shape is the information. */}
-      <path d={upperWest.d} fill="var(--primary)" fillOpacity="0.14" stroke="var(--primary)" strokeWidth="1.6" strokeLinejoin="round" />
-      {/* A single static marker at the region's centroid — a pulsing dot on a
-          public-sector map is decoration pretending to be live data. */}
-      <circle cx="78.6" cy="59.25" r="4.5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
+      <defs>
+        <linearGradient id="uw-fill" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <path d={upperWest.d} fill="url(#uw-fill)" stroke="var(--primary)" strokeWidth="1.6" strokeLinejoin="round" />
+      {/* Location marker at the region's centroid. */}
+      <g transform="translate(78.6 59.25)">
+        <circle r="10" fill="var(--accent)" fillOpacity="0.35" className="region-pulse" />
+        <circle r="5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
+      </g>
     </svg>
   );
 }

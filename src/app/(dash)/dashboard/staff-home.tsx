@@ -53,7 +53,7 @@ export async function StaffHome({ session }: { session: Session }) {
   return (
     <div className="space-y-10">
       {/* Hero */}
-      <section aria-labelledby="home-title" className="surface-card relative overflow-hidden p-6 sm:p-9">
+      <section aria-labelledby="home-title" className="surface-card hero-glow relative overflow-hidden p-6 sm:p-9">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-4">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
