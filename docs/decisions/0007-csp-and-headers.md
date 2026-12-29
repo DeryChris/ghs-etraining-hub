@@ -40,6 +40,16 @@ the hosts that `images.remotePatterns` already allows.
 Fonts are self-hosted (`src/assets/fonts`, SIL OFL) so `font-src` needs no third party and builds
 do not depend on `fonts.googleapis.com`.
 
+### Framing, and the one exception
+
+`frame-ancestors 'none'` plus `X-Frame-Options: DENY` is the shipped posture. A hosted preview pane
+embeds the app in an iframe, and a browser refuses to paint a document whose ancestors are denied —
+the pane shows *"This page could not load"* while the server is answering 200 and logging nothing,
+which reads like a broken page rather than a refused frame. `PREVIEW_EMBED_ORIGINS`
+(comma-separated, read by `headers()` at build time) opens exactly those origins; `X-Frame-Options`
+is dropped in that case because it cannot name an allowed origin. Unset — the default, and every
+production build — changes nothing.
+
 ## Consequences
 
 * Markup injection cannot load plugins, rewrite the base URL, submit forms off-origin, or be framed.

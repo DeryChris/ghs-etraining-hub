@@ -39,11 +39,29 @@ function storageOrigin(): { origin: string | null; hostname: string | null } {
 const storage = storageOrigin();
 const storageSrc = storage.origin ? ` ${storage.origin}` : "";
 
+/**
+ * Framing is closed by default: `frame-ancestors 'none'` plus
+ * `X-Frame-Options: DENY`, so the portal cannot be clickjacked.
+ *
+ * A hosted preview pane embeds the app in an iframe, and a browser will refuse
+ * to paint a document whose ancestors are denied — the pane shows "This page
+ * could not load" with no error anywhere in the app. `PREVIEW_EMBED_ORIGINS`
+ * (comma-separated origins) opens exactly those origins and nothing else. It is
+ * read at build time by `headers()`; unset — the default, and production —
+ * leaves the closed policy untouched.
+ */
+const embedOrigins = (process.env.PREVIEW_EMBED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter((origin) => /^https?:\/\/(\*\.)?[A-Za-z0-9.-]+(:\d+)?$/.test(origin));
+
+const frameAncestors = embedOrigins.length > 0 ? embedOrigins.join(" ") : "'none'";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'none'",
   "object-src 'none'",
-  "frame-ancestors 'none'",
+  `frame-ancestors ${frameAncestors}`,
   "form-action 'self'",
   `img-src 'self' data: blob: https://images.unsplash.com${storageSrc}`,
   "script-src 'self' 'unsafe-inline'",
@@ -99,7 +117,9 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-DNS-Prefetch-Control", value: "on" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-          { key: "X-Frame-Options", value: "DENY" },
+          // X-Frame-Options cannot name an allowed origin, so when embedding is
+          // explicitly opened the CSP `frame-ancestors` list is the only gate.
+          ...(embedOrigins.length > 0 ? [] : [{ key: "X-Frame-Options", value: "DENY" }]),
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "origin-when-cross-origin" },
           { key: "Content-Security-Policy", value: contentSecurityPolicy },

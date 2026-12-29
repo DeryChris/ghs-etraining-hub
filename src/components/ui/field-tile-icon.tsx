@@ -52,6 +52,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { fieldTint, hashCode } from "@/lib/fields";
 
 /**
  * Programme-field identity.
@@ -91,21 +92,9 @@ const FALLBACK_GLYPHS: LucideIcon[] = [
   Pill,
 ];
 
-export type FieldTint = { hue: string; tint: string; index: number };
-
-/** Stable per code: same code, same hue, on every screen. */
-export function fieldTint(code: string): FieldTint {
-  let hash = 0;
-  for (let index = 0; index < code.length; index += 1) hash = (hash * 31 + code.charCodeAt(index)) % 9973;
-  const slot = (hash % 10) + 1;
-  return { hue: `var(--hue-${slot})`, tint: `var(--hue-${slot}-tint)`, index: slot };
-}
-
 /** The fallback glyph for a code that has no named one yet. */
 function fallbackGlyphIndex(code: string): number {
-  let hash = 0;
-  for (let index = 0; index < code.length; index += 1) hash = (hash * 31 + code.charCodeAt(index)) % 9973;
-  return hash % FALLBACK_GLYPHS.length;
+  return hashCode(code) % FALLBACK_GLYPHS.length;
 }
 
 /**

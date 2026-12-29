@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { AreaTileIcon, FieldTileIcon, fieldTint } from "@/components/ui/field-tile-icon";
+import { AreaTileIcon, FieldTileIcon } from "@/components/ui/field-tile-icon";
+import { fieldTint } from "@/lib/fields";
 
 /**
  * How a Programme Area or a Programme Field is drawn.
