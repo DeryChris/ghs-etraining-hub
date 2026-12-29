@@ -225,6 +225,13 @@
       "when": 1797000000006,
       "tag": "0031_training_page_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797000000007,
+      "tag": "0032_maintenance_notice_link",
+      "breakpoints": true
     }
   ]
 }

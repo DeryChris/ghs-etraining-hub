@@ -740,6 +740,12 @@ export const maintenanceBanner = pgTable("maintenance_banner", {
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull().defaultNow(),
   endsAt: timestamp("ends_at", { withTimezone: true }),
   isActive: boolean("is_active").notNull().default(true),
+  /**
+   * The notice this banner raised, so taking the banner down takes the notice
+   * with it. Null for banners set before this link existed and for banners whose
+   * delivery failed — both are "no notice to withdraw", never an error.
+   */
+  notificationId: uuid("notification_id").references(() => notifications.id, { onDelete: "set null" }),
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

@@ -129,7 +129,20 @@ Retention 2 years, then purge job. No group messaging in v2.
 `expiresAt`.
 Recipients rows are created **only** for `USER_IDS` audiences; everything else is matched at read
 time against `notification_read_cursors (userId, notificationId, readAt)` — the broadcast‑fan‑out
-rule from PRD §5.7.
+rule from PRD §5.7. `withdrawnAt`/`withdrawnById` retire a notice without deleting it, and the feed
+hides withdrawn and expired rows everywhere (`visibleNotifications`).
+
+Two shapes of "already dealt with", and the difference matters:
+
+* **Read** notices stay in the history on `/notifications`, but the two home panels — the staff
+  Dashboard's *Announcements* and the admin Dashboard's *Official notices* — ask only for the unread
+  feed (`listUnreadNotifications`). A panel that is a to‑do list must not spend its four rows on
+  things that are done.
+* **Withdrawn** notices disappear from every list, including the history. `maintenance_banner`
+  points at the `SYSTEM_MAINTENANCE` notice it raised (`notification_id`, migration `0032`), so
+  taking the banner down — clearing it or replacing it — withdraws that notice in the same
+  transaction. Its notice also carries the banner's `endsAt` as its own `expiresAt`, so a window
+  that simply runs out stops being announced without anybody visiting Settings.
 
 ### programme_fields, programme_areas, area_facilitators
 The vocabulary a training plan is written in: `programme_fields` (`code` unique, `name` unique,

@@ -44,7 +44,7 @@ import { withinOr } from "@/lib/server/deadline";
 import { countReviewQueue } from "@/lib/server/authoring-queries";
 import { listRecentOpens } from "@/lib/server/learning-queries";
 import { listReturnedTrainings } from "@/lib/server/training-queries";
-import { listNotifications } from "@/lib/server/notification-queries";
+import { listUnreadNotifications } from "@/lib/server/notification-queries";
 import { firstNameOf } from "@/lib/names";
 import { StaffHome, greetingFor } from "./staff-home";
 import { requireSession } from "@/lib/server/rbac";
@@ -90,7 +90,9 @@ export default async function DashboardPage({
    */
   const [notifications, recent, returned, insights, traffic, trainingCounts, reviewCount, typeMix, programmeTraffic] =
     await Promise.all([
-      withinOr("dashboard.notifications", listNotifications(session, 4), null),
+      /* Unread only. "Official notices" is a to-do list on a dashboard; a notice
+       * that has been read is history, and history lives on /notifications. */
+      withinOr("dashboard.notifications", listUnreadNotifications(session, 4), null),
       withinOr("dashboard.recent", listRecentOpens(session.sub, 12), null),
       session.role === "FACILITATOR"
         ? withinOr("dashboard.returned", listReturnedTrainings(session.sub), null)
@@ -505,7 +507,9 @@ export default async function DashboardPage({
                 Notifications &amp; updates
                 <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
               </h2>
-              <p className="mt-1 text-sm text-ink-muted">Notices, material updates and messages addressed to you.</p>
+              <p className="mt-1 text-sm text-ink-muted">
+                Unread notices, material updates and messages addressed to you.
+              </p>
             </div>
             <Link href="/notifications" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
               View all <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -516,7 +520,10 @@ export default async function DashboardPage({
             <div className="mt-5"><EmptyChart message="Notifications could not be loaded. Open the full list or refresh to try again." /></div>
           ) : notifications.length === 0 ? (
             <div className="mt-5">
-              <ListEmptyState title="No notifications yet" description="Official notices and updates addressed to you will appear here." />
+              <ListEmptyState
+                title="You are up to date"
+                description="No unread notices. Everything addressed to you has been read; the full history is on Notifications."
+              />
             </div>
           ) : (
             <ul className="mt-4 divide-y divide-hairline/70">
@@ -526,11 +533,9 @@ export default async function DashboardPage({
                   <li key={item.id} className="py-3 first:pt-1 last:pb-1">
                     <Link href={link ?? "/notifications"} className="group block rounded-control px-2 py-2 transition-colors hover:bg-surface-2">
                       <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                        <span className={`h-2 w-2 rounded-full ${item.isRead ? "bg-hairline" : "bg-accent"}`} aria-hidden="true" />
+                        <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+                        <span className="sr-only">Unread:</span>
                         {notificationTypeLabel(item.type)}
-                        {!item.isRead && (
-                          <span className="rounded-full bg-accent/30 px-2 py-0.5 text-[9px] font-bold text-accent-ink">New</span>
-                        )}
                       </span>
                       <span className="mt-1 block text-sm font-semibold text-ink group-hover:text-primary">{item.title}</span>
                       <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-muted">{item.body}</span>

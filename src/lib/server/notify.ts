@@ -44,9 +44,15 @@ interface NoticeInput {
   /** Direct recipients instead of a broadcast. */
   userIds?: string[];
   priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  /**
+   * When the thing being announced stops being true. The feed already hides
+   * expired notices, so a banner's notice ends with the banner's window even if
+   * nobody is at a keyboard to take it down.
+   */
+  expiresAt?: Date | null;
 }
 
-async function deliver(input: NoticeInput): Promise<void> {
+async function deliver(input: NoticeInput): Promise<string | null> {
   try {
     const audience = input.userIds?.length ? "DIRECT" : "ALL";
 
@@ -60,9 +66,10 @@ async function deliver(input: NoticeInput): Promise<void> {
         linkUrl: input.linkUrl,
         audience,
         audienceFilter: input.audienceFilter ?? null,
+        expiresAt: input.expiresAt ?? null,
       })
       .returning({ id: notifications.id });
-    if (!row) return;
+    if (!row) return null;
 
     if (input.userIds?.length) {
       // Only active accounts, and never the actor: a deactivated row cannot sign
@@ -77,15 +84,17 @@ async function deliver(input: NoticeInput): Promise<void> {
       if (rows.length === 0) {
         // Nothing was addressed. Leave no orphan notice behind to inflate counts.
         await db.delete(notifications).where(eq(notifications.id, row.id));
-        return;
+        return null;
       }
       await db.insert(notificationRecipients).values(rows).onConflictDoNothing();
     }
 
     log.info({ event: "notification.delivered", type: input.type, audience, recipients: input.userIds?.length ?? null });
+    return row.id;
   } catch (error) {
     // Notification is best-effort by design; the action that triggered it stands.
     log.warn({ event: "notification.failed", type: input.type, error: String(error) });
+    return null;
   }
 }
 
@@ -252,7 +261,9 @@ export async function notifyMaintenanceBanner(input: {
   message: string;
   level: "INFO" | "WARNING" | "CRITICAL";
   actorId: string;
-}): Promise<void> {
+  /** The banner's `endsAt`, so the notice expires with it. */
+  endsAt?: Date | null;
+}): Promise<string | null> {
   const title =
     input.level === "CRITICAL"
       ? "Service interruption"
@@ -260,12 +271,13 @@ export async function notifyMaintenanceBanner(input: {
         ? "Service warning"
         : "Service notice";
 
-  await deliver({
+  return deliver({
     title,
     body: input.message,
     type: "SYSTEM_MAINTENANCE",
     linkUrl: "/notifications",
     actorId: input.actorId,
     priority: input.level === "CRITICAL" ? "CRITICAL" : input.level === "WARNING" ? "HIGH" : "MEDIUM",
+    expiresAt: input.endsAt ?? null,
   });
 }
