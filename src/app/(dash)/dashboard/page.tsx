@@ -151,7 +151,7 @@ export default async function DashboardPage({
       )}
 
       {/* Welcome and role-aware actions */}
-      <section aria-labelledby="dash-title" className="surface-card hero-glow relative overflow-hidden p-6 sm:p-8 xl:p-10">
+      <section aria-labelledby="dash-title" className="surface-card relative overflow-hidden p-6 sm:p-8 xl:p-10">
         <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-end">
           <div className="max-w-3xl">
             {/* Who you are, in the order a person would say it: the grade you

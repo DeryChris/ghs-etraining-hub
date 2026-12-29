@@ -74,7 +74,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <section className="hero-glow relative overflow-hidden">
+      <section className="relative overflow-hidden">
         <div className="mx-auto max-w-7xl px-5 pb-12 pt-10 sm:px-8 sm:pt-16 lg:px-10">
           <Reveal className="max-w-3xl space-y-6">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">

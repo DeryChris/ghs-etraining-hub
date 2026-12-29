@@ -39,7 +39,7 @@ export default async function ProgrammesPage({
 
   return (
     <>
-      <section className="hero-glow relative overflow-hidden">
+      <section className="relative overflow-hidden">
         <div className="mx-auto max-w-7xl px-5 pb-10 pt-10 sm:px-8 sm:pt-16 lg:px-10">
           <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Programme Areas" }]} />
           <Reveal className="mt-6 max-w-3xl space-y-6">

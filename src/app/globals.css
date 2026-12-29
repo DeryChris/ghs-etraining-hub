@@ -14,11 +14,14 @@
   --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
   --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
   --color-primary: var(--primary);
   --color-primary-ink: var(--primary-ink);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-mint: var(--mint);
@@ -32,126 +35,156 @@
      institutional stripe and the emblem context only — never as UI chrome. */
   --color-ghs-red: #cf2027;
   --color-ghs-gold: #fcd116;
-  --color-ghs-green: #006b3f;
+  --color-ghs-green: #0b4f32;
 
-  --radius-card: 1.125rem;
-  --radius-control: 0.75rem;
+  /* Radii: chips are square-ish, controls barely rounded, cards ruled sheets.
+     Nothing on a public surface is a capsule. */
+  --radius-chip: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-card: 0.75rem;
+  --radius-hero: 0.75rem;
+  --radius-plate: 0.125rem;
   --radius-pill: 999px;
-  --radius-hero: 1.5rem;
 
+  /* One shadow, for overlays only. Panels use a hairline instead of depth. */
   --shadow-panel: var(--elevation);
   --shadow-lift: var(--elevation-lift);
 
   --duration-fast: 150ms;
-  --duration-base: 260ms;
+  --duration-base: 220ms;
   --duration-slow: 640ms;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-heading: "Manrope Variable", var(--font-sans);
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Source Serif 4 Variable", ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Light theme: warm ivory, clean white and vivid Ghana Health Service green. */
+/* Light theme: warm archival paper, white documents, deep civic forest. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --canvas: #fafbf8;
+  --canvas: #f4f6f5;
   --surface: #ffffff;
-  --surface-2: #f1f6f2;
-  --ink: #202923;
-  --ink-muted: #5d7064;
-  --hairline: #dce7df;
-  --primary: #006b3f;
+  --surface-2: #edf1ef;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --ink-subtle: #556477;
+  --hairline: #cbd5e1;
+  --hairline-soft: #e2e8f0;
+  --primary: #0b4f32;
   --primary-ink: #ffffff;
-  --accent: #fcd116;
-  --accent-ink: #262000;
-  --mint: #eaf4ee;
-  --warn: #8f6200;
+  --primary-hover: #0a452c;
+  --accent: #b45309;
+  --accent-strong: #8f4307;
+  --accent-ink: #ffffff;
+  --accent-soft: #f7ebd9;
+  --mint: #edf2ef;
+  --warn: #92400e;
   --danger: #b42318;
-  --info-soft: #eaf1fa;
-  --warn-soft: #f5e9ce;
+  --info-soft: #eaf0f4;
+  --warn-soft: #f7ecd9;
   --danger-soft: #f9e8e6;
-  --elevation: 0 1px 2px rgb(32 41 35 / 0.05), 0 12px 32px -14px rgb(32 41 35 / 0.18);
-  --elevation-lift: 0 2px 6px rgb(32 41 35 / 0.07), 0 28px 56px -18px rgb(32 41 35 / 0.28);
-  --glow-a: rgb(0 107 63 / 0.1);
-  --glow-b: rgb(252 209 22 / 0.13);
-  --grid-line: rgb(32 41 35 / 0.05);
-  --grid-line-strong: rgb(32 41 35 / 0.16);
+  /* Flat: a printed page casts no shadow. `--elevation-lift` is the only
+     shadow in the system and only overlays (menus, dialogs) may use it. */
+  --elevation: none;
+  --elevation-lift: 0 24px 48px -24px rgb(15 23 42 / 0.35);
+  /* The closing panel: a printed forest band with its own ink, so the block reads
+     the same in both themes instead of turning pale in dark mode. */
+  --band: #0b4f32;
+  --band-ink: #ffffff;
+  --band-ink-muted: #d7e4dc;
+  --band-hairline: rgb(255 255 255 / 0.35);
 }
 
-/* Dark theme: deep green-charcoal surfaces with brighter, controlled accents. */
+/* Dark theme: charcoal-slate ground, desaturated sage — never neon. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #0b1310;
-  --surface: #121c18;
-  --surface-2: #17231e;
-  --ink: #ecf3ee;
-  --ink-muted: #a8bab0;
-  --hairline: #293b32;
-  --primary: #35b981;
-  --primary-ink: #05170f;
-  --accent: #fcd116;
-  --accent-ink: #262000;
-  --mint: #16261f;
-  --warn: #e1b657;
+  --canvas: #0b1110;
+  --surface: #111817;
+  --surface-2: #161f1d;
+  --ink: #ecf1ef;
+  --ink-muted: #a3b4af;
+  --ink-subtle: #8c9c98;
+  --hairline: #1e292b;
+  --hairline-soft: #182120;
+  --primary: #7fb89c;
+  --primary-ink: #08120d;
+  --primary-hover: #8ec3a8;
+  --accent: #d8a24e;
+  --accent-strong: #d8a24e;
+  --accent-ink: #100b04;
+  --accent-soft: #2a2016;
+  --mint: #16211d;
+  --warn: #e0b062;
   --danger: #ef8b82;
   --info-soft: #16222e;
-  --warn-soft: #2e2618;
+  --warn-soft: #2a2115;
   --danger-soft: #2e1b19;
-  --elevation: 0 0 0 1px rgb(255 255 255 / 0.03), 0 16px 40px -16px rgb(0 0 0 / 0.75);
-  --elevation-lift: 0 0 0 1px rgb(53 185 129 / 0.24), 0 28px 64px -20px rgb(0 0 0 / 0.85);
-  --glow-a: rgb(53 185 129 / 0.14);
-  --glow-b: rgb(252 209 22 / 0.08);
-  --grid-line: rgb(159 177 168 / 0.06);
-  --grid-line-strong: rgb(159 177 168 / 0.2);
+  --elevation: none;
+  --elevation-lift: 0 24px 48px -24px rgb(0 0 0 / 0.75);
+  --band: #16261f;
+  --band-ink: #ecf1ef;
+  --band-ink-muted: #a3b4af;
+  --band-hairline: rgb(236 241 239 / 0.3);
+  --nav-surface: #0e1a16;
+  --nav-active: #d8a24e;
+  --nav-active-ink: #100b04;
 }
 
 /* System preference, used only when the visitor has not chosen a theme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --canvas: #0b1310;
-    --surface: #121c18;
-    --surface-2: #17231e;
-    --ink: #ecf3ee;
-    --ink-muted: #a8bab0;
-    --hairline: #293b32;
-    --primary: #35b981;
-    --primary-ink: #05170f;
-    --accent: #fcd116;
-    --accent-ink: #262000;
-    --mint: #16261f;
-    --warn: #e1b657;
+    --canvas: #0b1110;
+    --surface: #111817;
+    --surface-2: #161f1d;
+    --ink: #ecf1ef;
+    --ink-muted: #a3b4af;
+    --ink-subtle: #8c9c98;
+    --hairline: #1e292b;
+    --hairline-soft: #182120;
+    --primary: #7fb89c;
+    --primary-ink: #08120d;
+    --primary-hover: #8ec3a8;
+    --accent: #d8a24e;
+    --accent-strong: #d8a24e;
+    --accent-ink: #100b04;
+    --accent-soft: #2a2016;
+    --mint: #16211d;
+    --warn: #e0b062;
     --danger: #ef8b82;
     --info-soft: #16222e;
-    --warn-soft: #2e2618;
+    --warn-soft: #2a2115;
     --danger-soft: #2e1b19;
-    --elevation: 0 0 0 1px rgb(255 255 255 / 0.03), 0 16px 40px -16px rgb(0 0 0 / 0.75);
-    --elevation-lift: 0 0 0 1px rgb(53 185 129 / 0.24), 0 28px 64px -20px rgb(0 0 0 / 0.85);
-    --glow-a: rgb(53 185 129 / 0.14);
-    --glow-b: rgb(252 209 22 / 0.08);
-    --grid-line: rgb(159 177 168 / 0.06);
-    --grid-line-strong: rgb(159 177 168 / 0.2);
+    --elevation: none;
+    --elevation-lift: 0 24px 48px -24px rgb(0 0 0 / 0.75);
+    --band: #16261f;
+    --band-ink: #ecf1ef;
+    --band-ink-muted: #a3b4af;
+    --band-hairline: rgb(236 241 239 / 0.3);
+    --nav-surface: #0e1a16;
+    --nav-active: #d8a24e;
+    --nav-active-ink: #100b04;
   }
 }
 
 /* ── Signed-in navigation ─────────────────────────────────────────────────────
-   The sidebar keeps a saturated GHS-green identity in both themes. White copy
-   stays legible on the evergreen gradient; the selected destination uses the
-   bright flag gold with deep-green ink, matching the supplied visual reference. */
+   Flat civic forest, not an evergreen gradient: a state institution's navigation
+   is a coloured rule, not a product chunk. The selected destination keeps the
+   muted ochre, which is legible on forest in both themes. */
 :root {
-  --nav-from: #006b3f;
-  --nav-to: #063d2b;
+  --nav-surface: #0b4f32;
   --nav-ink: #ffffff;
-  --nav-muted: #d7ebdd;
-  --nav-active: #fcd116;
-  --nav-active-ink: #211a00;
-  --nav-hairline: rgb(255 255 255 / 0.2);
-  --nav-wash: rgb(255 255 255 / 0.1);
+  --nav-muted: #d3e3da;
+  --nav-active: #d8a24e;
+  --nav-active-ink: #100b04;
+  --nav-hairline: rgb(255 255 255 / 0.18);
+  --nav-wash: rgb(255 255 255 / 0.08);
 }
 
 .nav-surface {
-  background-image: linear-gradient(168deg, var(--nav-from) 0%, var(--nav-to) 100%);
+  background-color: var(--nav-surface);
   color: var(--nav-ink);
 }
 
@@ -193,45 +226,46 @@
 }
 
 /* ── Chart palette ─────────────────────────────────────────────────────────
- * Stable analytics meanings across every chart: opens are emerald, downloads
- * cobalt, training violet, published resources teal, review amber and engagement
- * coral. Dark mode brightens each hue without changing what it represents.
+ * Stable analytics meanings across every chart: opens are forest, downloads
+ * ochre, training slate-blue, published resources teal, review clay, engagement
+ * moss. The hues come from the institutional palette, so a chart belongs to the
+ * same page as the rule above it. Dark mode lifts each hue for the dark ground.
  */
 :root {
-  --chart-1: #22a879;
-  --chart-2: #4f86e8;
-  --chart-3: #9875d5;
-  --chart-4: #25a9a1;
-  --chart-5: #d9a441;
-  --chart-6: #e68170;
-  --chart-7: #7894b8;
-  --chart-8: #428b68;
-  --chart-grid: #dce7df;
+  --chart-1: #0b4f32;
+  --chart-2: #b45309;
+  --chart-3: #3f5b74;
+  --chart-4: #2f6e63;
+  --chart-5: #8a5a44;
+  --chart-6: #5c6f4a;
+  --chart-7: #7a8ca3;
+  --chart-8: #8e6e3a;
+  --chart-grid: #dce3e8;
 }
 
 [data-theme="dark"] {
-  --chart-1: #3acb91;
-  --chart-2: #78a6ff;
-  --chart-3: #b39aee;
-  --chart-4: #48c7be;
-  --chart-5: #f2c35b;
-  --chart-6: #f49b8d;
-  --chart-7: #a8c1e8;
-  --chart-8: #70c195;
-  --chart-grid: #2b4036;
+  --chart-1: #7fb89c;
+  --chart-2: #d8a24e;
+  --chart-3: #8fa9c4;
+  --chart-4: #6fb3a4;
+  --chart-5: #c08f74;
+  --chart-6: #9db383;
+  --chart-7: #a9bacd;
+  --chart-8: #c9a878;
+  --chart-grid: #1e292b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --chart-1: #3acb91;
-    --chart-2: #78a6ff;
-    --chart-3: #b39aee;
-    --chart-4: #48c7be;
-    --chart-5: #f2c35b;
-    --chart-6: #f49b8d;
-    --chart-7: #a8c1e8;
-    --chart-8: #70c195;
-    --chart-grid: #2b4036;
+    --chart-1: #7fb89c;
+    --chart-2: #d8a24e;
+    --chart-3: #8fa9c4;
+    --chart-4: #6fb3a4;
+    --chart-5: #c08f74;
+    --chart-6: #9db383;
+    --chart-7: #a9bacd;
+    --chart-8: #c9a878;
+    --chart-grid: #1e292b;
   }
 }
 
@@ -246,24 +280,24 @@
   body {
     background: var(--canvas);
     color: var(--ink);
-    font-feature-settings: "ss01" 1, "cv11" 1;
     text-rendering: optimizeLegibility;
   }
-  /* Manrope for headings, Inter for everything else — the pairing the design
-     system specifies. Numerals keep tabular figures wherever they line up. */
+  /* An editorial pairing: Source Serif 4 carries the institutional headings,
+     Plus Jakarta Sans carries the interface. Figures line up everywhere they are
+     read as figures — counts, codes, versions — via the mono face. */
   h1,
-  h2,
+  h2 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.011em;
+    text-wrap: balance;
+  }
   h3,
   h4,
   h5,
   h6 {
-    font-family: var(--font-heading);
-    font-variant-numeric: tabular-nums;
-  }
-  h1,
-  h2,
-  h3 {
-    text-wrap: balance;
+    font-family: var(--font-sans);
+    letter-spacing: -0.005em;
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 28%, transparent);
@@ -413,58 +447,67 @@
 }
 
 @layer components {
-  /* A wash, not a lamp. The old version put a 22% gold radial at 96% 12% — close
-     enough to the hero photo and the header that it read as a stain over the
-     content it was supposed to sit behind. Two softer stops, both under 12%, and
-     the whole layer lives on a ::before at z-index -1 so it can never cover text.
-     `isolation` keeps that negative index inside the section. */
-  .hero-glow {
-    position: relative;
-    isolation: isolate;
-  }
-  .hero-glow::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(52% 48% at 4% -8%, var(--glow-a), transparent 72%),
-      radial-gradient(38% 34% at 100% 0%, var(--glow-b), transparent 76%);
-  }
-
-  /* Fine dot field instead of a 44px boxed grid. The grid read as graph paper and
-     squared off every section it touched; dots fade out before they reach an edge. */
-  .grid-texture {
-    background-image: radial-gradient(circle, var(--grid-line-strong) 1px, transparent 1.5px);
-    background-size: 22px 22px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black 10%, transparent 78%);
-    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black 10%, transparent 78%);
-  }
+  /* The masthead, menus and sticky bars are solid surfaces now. The class name
+     survives because a dozen components reference it; the blur does not, because
+     text over a blurred photograph is the least institutional thing on the site. */
   .glass {
-    /* Keep floating surfaces mostly opaque so text stays legible over busy content. */
-    background: color-mix(in oklab, var(--surface) 86%, transparent);
-    backdrop-filter: saturate(140%) blur(14px);
-    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    background: var(--surface);
   }
   .surface-card {
     background: var(--surface);
     border: 1px solid var(--hairline);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-panel);
-  }
-  /* Gold is a decorative accent only: it fails contrast as text on white. The gradient
-     ends on the theme's danger red, which passes contrast in both themes. */
-  .text-gradient-brand {
-    background: linear-gradient(100deg, var(--primary) 0%, var(--primary) 45%, var(--danger) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
   }
   .skeleton {
     background: linear-gradient(90deg, var(--surface-2) 0%, var(--hairline) 50%, var(--surface-2) 100%);
     background-size: 200% 100%;
     animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  /* Type scale. One definition each, so a heading size is decided once and the
+     same page cannot show three different "section title" sizes. */
+  .t-display {
+    font-family: var(--font-heading);
+    font-size: clamp(2.125rem, 3.4vw, 3.3125rem);
+    line-height: 1.06;
+    letter-spacing: -0.012em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .t-h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.625rem, 2.2vw, 2.0625rem);
+    line-height: 1.15;
+    letter-spacing: -0.009em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .t-h3 {
+    font-size: 1.3125rem;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    font-weight: 600;
+  }
+  .t-lead {
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+  .t-small {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .t-caption {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .t-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
   }
 }
 
@@ -503,34 +546,6 @@
     animation: none;
     stroke-dashoffset: 0;
     opacity: 1;
-  }
-}
-
-@keyframes region-pulse {
-  0% {
-    transform: scale(0.7);
-    opacity: 0.65;
-  }
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-
-.region-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: region-pulse 2.6s var(--ease-out-quint) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-    scroll-behavior: auto !important;
   }
 }
 

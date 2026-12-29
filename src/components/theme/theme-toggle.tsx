@@ -64,7 +64,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       onClick={() => applyTheme(dark ? "light" : "dark")}
       aria-label={label}
       title={label}
-      className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-control border border-hairline bg-surface text-ink-muted transition-colors duration-fast hover:border-primary/40 hover:text-ink ${className ?? ""}`}
+      className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-hairline bg-surface text-ink-muted transition-colors duration-fast hover:border-primary hover:text-ink ${className ?? ""}`}
     >
       <AnimatePresence initial={false} mode="wait">
         <motion.span
