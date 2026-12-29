@@ -14,144 +14,260 @@
   --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
   --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
   --color-primary: var(--primary);
   --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-mint: var(--mint);
 
   /* Soft state surfaces — tints for badges, notices and callouts. */
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-warn-soft: var(--warn-soft);
   --color-danger-soft: var(--danger-soft);
 
-  /* Brand constants (never change between themes). The Ghana flag, for the
-     institutional stripe and the emblem context only — never as UI chrome. */
-  --color-ghs-red: #cf2027;
-  --color-ghs-gold: #fcd116;
-  --color-ghs-green: #006b3f;
+  /* Brand constants (never change between themes): the Ghana flag. Used for the
+     four-pixel institutional stripe under the masthead, and nowhere else. */
+  /* Gold is the same value in both themes, so the ink that sits on it is a
+     constant too: near-black, never white (white on gold is 1.9:1). */
+  --gold-ink: #241c05;
+  --color-ghs-red: #c8102e;
+  --color-ghs-gold: #e6b12e;
+  --color-ghs-green: #0b6b43;
 
-  --radius-card: 1.125rem;
-  --radius-control: 0.75rem;
+  /* Ten programme hues. Every Programme Area keeps the same one on every page —
+     the colour is an identifier, not a mood. Each has a tint for surfaces. */
+  --color-hue-1: var(--hue-1);
+  --color-hue-2: var(--hue-2);
+  --color-hue-3: var(--hue-3);
+  --color-hue-4: var(--hue-4);
+  --color-hue-5: var(--hue-5);
+  --color-hue-6: var(--hue-6);
+  --color-hue-7: var(--hue-7);
+  --color-hue-8: var(--hue-8);
+  --color-hue-9: var(--hue-9);
+  --color-hue-10: var(--hue-10);
+
+  /* Rounded, tactile, modern: cards are soft, controls are crisp, nothing is a
+     capsule except a count chip. */
+  --radius-chip: 0.375rem;
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-hero: 1.25rem;
+  --radius-plate: 0.75rem;
   --radius-pill: 999px;
-  --radius-hero: 1.5rem;
 
   --shadow-panel: var(--elevation);
   --shadow-lift: var(--elevation-lift);
 
   --duration-fast: 150ms;
-  --duration-base: 260ms;
+  --duration-base: 240ms;
   --duration-slow: 640ms;
+  /* Registered under Tailwind's own namespace so `duration-fast` and friends
+     generate real utilities rather than silently falling back. */
+  --transition-duration-fast: 150ms;
+  --transition-duration-base: 240ms;
+  --transition-duration-slow: 640ms;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-heading: "Manrope Variable", var(--font-sans);
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Source Serif 4 Variable", ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Light theme: warm ivory, clean white and vivid Ghana Health Service green. */
+/* Light theme: bright paper, white cards, vivid civic green, Ghana gold. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --canvas: #fafbf8;
+  --canvas: #f8faf7;
   --surface: #ffffff;
-  --surface-2: #f1f6f2;
-  --ink: #202923;
-  --ink-muted: #5d7064;
-  --hairline: #dce7df;
-  --primary: #006b3f;
+  --surface-2: #eff5f1;
+  --ink: #0c1f17;
+  --ink-muted: #47594f;
+  --ink-subtle: #5a6e64;
+  --hairline: #d3e2d9;
+  --hairline-soft: #e6eee9;
+  --primary: #0b6b43;
   --primary-ink: #ffffff;
-  --accent: #fcd116;
-  --accent-ink: #262000;
-  --mint: #eaf4ee;
-  --warn: #8f6200;
+  --primary-hover: #095536;
+  --primary-soft: #e3f3ea;
+  --accent: #8a5a00;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbf1dc;
+  --gold: #e6b12e;
+  --mint: #eaf5ef;
+  --warn: #92400e;
   --danger: #b42318;
-  --info-soft: #eaf1fa;
-  --warn-soft: #f5e9ce;
-  --danger-soft: #f9e8e6;
-  --elevation: 0 1px 2px rgb(32 41 35 / 0.05), 0 12px 32px -14px rgb(32 41 35 / 0.18);
-  --elevation-lift: 0 2px 6px rgb(32 41 35 / 0.07), 0 28px 56px -18px rgb(32 41 35 / 0.28);
-  --glow-a: rgb(0 107 63 / 0.1);
-  --glow-b: rgb(252 209 22 / 0.13);
-  --grid-line: rgb(32 41 35 / 0.05);
-  --grid-line-strong: rgb(32 41 35 / 0.16);
+  --success: #0b6b43;
+  --success-soft: #e4f3ea;
+  --info: #0e6699;
+  --info-soft: #e6f1f8;
+  --warn-soft: #fbf1dc;
+  --danger-soft: #fbe9e7;
+
+  --hue-1: #0b6b43;  --hue-1-tint: #e4f3ea;
+  --hue-2: #0e6f68;  --hue-2-tint: #def2ef;
+  --hue-3: #0e6699;  --hue-3-tint: #e2f1f9;
+  --hue-4: #4a4fa8;  --hue-4-tint: #e8eaf9;
+  --hue-5: #a2316e;  --hue-5-tint: #f9e7f1;
+  --hue-6: #a2461f;  --hue-6-tint: #fbede6;
+  --hue-7: #8a5a00;  --hue-7-tint: #fbf1dc;
+  --hue-8: #4f6b08;  --hue-8-tint: #eef5dc;
+  --hue-9: #415a6b;  --hue-9-tint: #e9f0f3;
+  --hue-10: #a82a3f; --hue-10-tint: #fbe7ea;
+
+  --elevation: 0 1px 2px rgb(12 31 23 / 0.04), 0 20px 44px -30px rgb(12 31 23 / 0.35);
+  --elevation-lift: 0 2px 6px rgb(12 31 23 / 0.06), 0 30px 60px -28px rgb(12 31 23 / 0.4);
+
+  /* The deep panels: closing band, footer, auth aside. */
+  --band: #062e1f;
+  --band-ink: #ffffff;
+  --band-ink-muted: #c9ded3;
+  --band-hairline: rgb(255 255 255 / 0.22);
+
+  /* Decorative light: two very low-opacity washes behind a section, and the
+     dot field. Kept under 14% so nothing sits on top of the text. */
+  --glow-a: rgb(11 107 67 / 0.1);
+  --glow-b: rgb(230 177 46 / 0.16);
+  --grid-line-strong: rgb(12 31 23 / 0.14);
 }
 
-/* Dark theme: deep green-charcoal surfaces with brighter, controlled accents. */
+/* Dark theme: deep green-black with luminous mint and gold. Vivid, never neon. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #0b1310;
-  --surface: #121c18;
-  --surface-2: #17231e;
-  --ink: #ecf3ee;
-  --ink-muted: #a8bab0;
-  --hairline: #293b32;
-  --primary: #35b981;
-  --primary-ink: #05170f;
-  --accent: #fcd116;
-  --accent-ink: #262000;
-  --mint: #16261f;
-  --warn: #e1b657;
-  --danger: #ef8b82;
-  --info-soft: #16222e;
-  --warn-soft: #2e2618;
-  --danger-soft: #2e1b19;
-  --elevation: 0 0 0 1px rgb(255 255 255 / 0.03), 0 16px 40px -16px rgb(0 0 0 / 0.75);
-  --elevation-lift: 0 0 0 1px rgb(53 185 129 / 0.24), 0 28px 64px -20px rgb(0 0 0 / 0.85);
-  --glow-a: rgb(53 185 129 / 0.14);
-  --glow-b: rgb(252 209 22 / 0.08);
-  --grid-line: rgb(159 177 168 / 0.06);
-  --grid-line-strong: rgb(159 177 168 / 0.2);
+  --canvas: #08120e;
+  --surface: #0f1e19;
+  --surface-2: #16281f;
+  --ink: #eaf3ee;
+  --ink-muted: #a9bcb2;
+  --ink-subtle: #8fa79b;
+  --hairline: #233a30;
+  --hairline-soft: #1a2c25;
+  --primary: #5fd6a2;
+  --primary-ink: #04231a;
+  --primary-hover: #74e0b0;
+  --primary-soft: #12291f;
+  --accent: #e3c069;
+  --accent-ink: #241c05;
+  --accent-soft: #2a2416;
+  --gold: #e6b12e;
+  --mint: #12291f;
+  --warn: #e3c069;
+  --danger: #f08a92;
+  --success: #5fd6a2;
+  --success-soft: #12291f;
+  --info: #7fbbe3;
+  --info-soft: #10232d;
+  --warn-soft: #2a2416;
+  --danger-soft: #2a161b;
+
+  --hue-1: #5fd6a2;  --hue-1-tint: #12291f;
+  --hue-2: #5ac9bf;  --hue-2-tint: #0f2624;
+  --hue-3: #7fbbe3;  --hue-3-tint: #10232d;
+  --hue-4: #9ba1f0;  --hue-4-tint: #191c33;
+  --hue-5: #e78fc0;  --hue-5-tint: #2a1622;
+  --hue-6: #e8a183;  --hue-6-tint: #2a1b14;
+  --hue-7: #e3c069;  --hue-7-tint: #2a2416;
+  --hue-8: #bcd97c;  --hue-8-tint: #1e2913;
+  --hue-9: #9fb8c6;  --hue-9-tint: #18252b;
+  --hue-10: #f18d9d; --hue-10-tint: #2a161b;
+
+  --elevation: 0 1px 0 rgb(255 255 255 / 0.03), 0 20px 44px -30px rgb(0 0 0 / 0.8);
+  --elevation-lift: 0 2px 8px rgb(0 0 0 / 0.5), 0 30px 60px -26px rgb(0 0 0 / 0.9);
+
+  --band: #05100b;
+  --band-ink: #eaf3ee;
+  --band-ink-muted: #a9bcb2;
+  --band-hairline: rgb(234 243 238 / 0.2);
+  --nav-surface: #0f1e19;
+  --nav-active: #e3c069;
+  --nav-active-ink: #241c05;
+  --glow-a: rgb(95 214 162 / 0.12);
+  --glow-b: rgb(230 177 46 / 0.08);
+  --grid-line-strong: rgb(234 243 238 / 0.16);
 }
 
 /* System preference, used only when the visitor has not chosen a theme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --canvas: #0b1310;
-    --surface: #121c18;
-    --surface-2: #17231e;
-    --ink: #ecf3ee;
-    --ink-muted: #a8bab0;
-    --hairline: #293b32;
-    --primary: #35b981;
-    --primary-ink: #05170f;
-    --accent: #fcd116;
-    --accent-ink: #262000;
-    --mint: #16261f;
-    --warn: #e1b657;
-    --danger: #ef8b82;
-    --info-soft: #16222e;
-    --warn-soft: #2e2618;
-    --danger-soft: #2e1b19;
-    --elevation: 0 0 0 1px rgb(255 255 255 / 0.03), 0 16px 40px -16px rgb(0 0 0 / 0.75);
-    --elevation-lift: 0 0 0 1px rgb(53 185 129 / 0.24), 0 28px 64px -20px rgb(0 0 0 / 0.85);
-    --glow-a: rgb(53 185 129 / 0.14);
-    --glow-b: rgb(252 209 22 / 0.08);
-    --grid-line: rgb(159 177 168 / 0.06);
-    --grid-line-strong: rgb(159 177 168 / 0.2);
+    --canvas: #08120e;
+    --surface: #0f1e19;
+    --surface-2: #16281f;
+    --ink: #eaf3ee;
+    --ink-muted: #a9bcb2;
+    --ink-subtle: #8fa79b;
+    --hairline: #233a30;
+    --hairline-soft: #1a2c25;
+    --primary: #5fd6a2;
+    --primary-ink: #04231a;
+    --primary-hover: #74e0b0;
+    --primary-soft: #12291f;
+    --accent: #e3c069;
+    --accent-ink: #241c05;
+    --accent-soft: #2a2416;
+    --gold: #e6b12e;
+    --mint: #12291f;
+    --warn: #e3c069;
+    --danger: #f08a92;
+    --success: #5fd6a2;
+    --success-soft: #12291f;
+    --info: #7fbbe3;
+    --info-soft: #10232d;
+    --warn-soft: #2a2416;
+    --danger-soft: #2a161b;
+    --hue-1: #5fd6a2;  --hue-1-tint: #12291f;
+    --hue-2: #5ac9bf;  --hue-2-tint: #0f2624;
+    --hue-3: #7fbbe3;  --hue-3-tint: #10232d;
+    --hue-4: #9ba1f0;  --hue-4-tint: #191c33;
+    --hue-5: #e78fc0;  --hue-5-tint: #2a1622;
+    --hue-6: #e8a183;  --hue-6-tint: #2a1b14;
+    --hue-7: #e3c069;  --hue-7-tint: #2a2416;
+    --hue-8: #bcd97c;  --hue-8-tint: #1e2913;
+    --hue-9: #9fb8c6;  --hue-9-tint: #18252b;
+    --hue-10: #f18d9d; --hue-10-tint: #2a161b;
+    --elevation: 0 1px 0 rgb(255 255 255 / 0.03), 0 20px 44px -30px rgb(0 0 0 / 0.8);
+    --elevation-lift: 0 2px 8px rgb(0 0 0 / 0.5), 0 30px 60px -26px rgb(0 0 0 / 0.9);
+    --band: #05100b;
+    --band-ink: #eaf3ee;
+    --band-ink-muted: #a9bcb2;
+    --band-hairline: rgb(234 243 238 / 0.2);
+    --nav-surface: #0f1e19;
+    --nav-active: #e3c069;
+    --nav-active-ink: #241c05;
+    --glow-a: rgb(95 214 162 / 0.12);
+    --glow-b: rgb(230 177 46 / 0.08);
+    --grid-line-strong: rgb(234 243 238 / 0.16);
   }
 }
 
 /* ── Signed-in navigation ─────────────────────────────────────────────────────
-   The sidebar keeps a saturated GHS-green identity in both themes. White copy
-   stays legible on the evergreen gradient; the selected destination uses the
-   bright flag gold with deep-green ink, matching the supplied visual reference. */
+   Vivid forest at full strength: the rail is the one saturated surface in the
+   product, and everything else is paper. The selected destination takes the flag
+   gold, which is legible on forest in both themes. */
 :root {
-  --nav-from: #006b3f;
-  --nav-to: #063d2b;
+  --nav-surface: #0b6b43;
   --nav-ink: #ffffff;
-  --nav-muted: #d7ebdd;
-  --nav-active: #fcd116;
-  --nav-active-ink: #211a00;
-  --nav-hairline: rgb(255 255 255 / 0.2);
+  --nav-muted: #d5e9de;
+  --nav-active: #e6b12e;
+  --nav-active-ink: #241c05;
+  --nav-hairline: rgb(255 255 255 / 0.18);
   --nav-wash: rgb(255 255 255 / 0.1);
 }
 
 .nav-surface {
-  background-image: linear-gradient(168deg, var(--nav-from) 0%, var(--nav-to) 100%);
+  background-color: var(--nav-surface);
   color: var(--nav-ink);
 }
 
@@ -193,46 +309,19 @@
 }
 
 /* ── Chart palette ─────────────────────────────────────────────────────────
- * Stable analytics meanings across every chart: opens are emerald, downloads
- * cobalt, training violet, published resources teal, review amber and engagement
- * coral. Dark mode brightens each hue without changing what it represents.
+ * The ten programme hues, in the same fixed order everywhere. A series keeps its
+ * colour across every chart and every page, so a legend learned once holds.
  */
 :root {
-  --chart-1: #22a879;
-  --chart-2: #4f86e8;
-  --chart-3: #9875d5;
-  --chart-4: #25a9a1;
-  --chart-5: #d9a441;
-  --chart-6: #e68170;
-  --chart-7: #7894b8;
-  --chart-8: #428b68;
-  --chart-grid: #dce7df;
-}
-
-[data-theme="dark"] {
-  --chart-1: #3acb91;
-  --chart-2: #78a6ff;
-  --chart-3: #b39aee;
-  --chart-4: #48c7be;
-  --chart-5: #f2c35b;
-  --chart-6: #f49b8d;
-  --chart-7: #a8c1e8;
-  --chart-8: #70c195;
-  --chart-grid: #2b4036;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --chart-1: #3acb91;
-    --chart-2: #78a6ff;
-    --chart-3: #b39aee;
-    --chart-4: #48c7be;
-    --chart-5: #f2c35b;
-    --chart-6: #f49b8d;
-    --chart-7: #a8c1e8;
-    --chart-8: #70c195;
-    --chart-grid: #2b4036;
-  }
+  --chart-1: var(--hue-1);
+  --chart-2: var(--hue-3);
+  --chart-3: var(--hue-7);
+  --chart-4: var(--hue-2);
+  --chart-5: var(--hue-6);
+  --chart-6: var(--hue-8);
+  --chart-7: var(--hue-4);
+  --chart-8: var(--hue-10);
+  --chart-grid: var(--hairline-soft);
 }
 
 @layer base {
@@ -246,24 +335,23 @@
   body {
     background: var(--canvas);
     color: var(--ink);
-    font-feature-settings: "ss01" 1, "cv11" 1;
     text-rendering: optimizeLegibility;
   }
-  /* Manrope for headings, Inter for everything else — the pairing the design
-     system specifies. Numerals keep tabular figures wherever they line up. */
+  /* An editorial pairing with a modern interface: Source Serif 4 carries the
+     display lines, Plus Jakarta Sans carries everything that is used. */
   h1,
-  h2,
+  h2 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
   h3,
   h4,
   h5,
   h6 {
-    font-family: var(--font-heading);
-    font-variant-numeric: tabular-nums;
-  }
-  h1,
-  h2,
-  h3 {
-    text-wrap: balance;
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 28%, transparent);
@@ -413,11 +501,8 @@
 }
 
 @layer components {
-  /* A wash, not a lamp. The old version put a 22% gold radial at 96% 12% — close
-     enough to the hero photo and the header that it read as a stain over the
-     content it was supposed to sit behind. Two softer stops, both under 12%, and
-     the whole layer lives on a ::before at z-index -1 so it can never cover text.
-     `isolation` keeps that negative index inside the section. */
+  /* A wash, not a lamp: two soft stops on a ::before at z-index -1, so the
+     layer can brighten a section without ever covering its text. */
   .hero-glow {
     position: relative;
     isolation: isolate;
@@ -433,19 +518,19 @@
       radial-gradient(38% 34% at 100% 0%, var(--glow-b), transparent 76%);
   }
 
-  /* Fine dot field instead of a 44px boxed grid. The grid read as graph paper and
-     squared off every section it touched; dots fade out before they reach an edge. */
+  /* A fine dot field rather than a boxed grid: dots fade out before they reach
+     an edge, so it never squares off the section it decorates. */
   .grid-texture {
     background-image: radial-gradient(circle, var(--grid-line-strong) 1px, transparent 1.5px);
     background-size: 22px 22px;
     mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black 10%, transparent 78%);
     -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black 10%, transparent 78%);
   }
+
   .glass {
-    /* Keep floating surfaces mostly opaque so text stays legible over busy content. */
-    background: color-mix(in oklab, var(--surface) 86%, transparent);
-    backdrop-filter: saturate(140%) blur(14px);
-    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    background: color-mix(in oklab, var(--surface) 88%, transparent);
+    backdrop-filter: saturate(150%) blur(12px);
+    -webkit-backdrop-filter: saturate(150%) blur(12px);
   }
   .surface-card {
     background: var(--surface);
@@ -453,18 +538,66 @@
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-panel);
   }
-  /* Gold is a decorative accent only: it fails contrast as text on white. The gradient
-     ends on the theme's danger red, which passes contrast in both themes. */
-  .text-gradient-brand {
-    background: linear-gradient(100deg, var(--primary) 0%, var(--primary) 45%, var(--danger) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
   .skeleton {
     background: linear-gradient(90deg, var(--surface-2) 0%, var(--hairline) 50%, var(--surface-2) 100%);
     background-size: 200% 100%;
     animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  /* The institutional stripe: three pixels of the Ghana flag under the masthead.
+     One authentic band of colour instead of a gradient. */
+  .flag-stripe {
+    background: linear-gradient(
+      to right,
+      var(--color-ghs-red) 0 33.33%,
+      var(--color-ghs-gold) 33.33% 66.66%,
+      var(--color-ghs-green) 66.66% 100%
+    );
+  }
+
+  /* Type scale — one definition each. */
+  .t-display {
+    font-family: var(--font-heading);
+    font-size: clamp(2.375rem, 4.1vw, 3.875rem);
+    line-height: 1.03;
+    letter-spacing: -0.022em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .t-h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.75rem, 2.6vw, 2.375rem);
+    line-height: 1.12;
+    letter-spacing: -0.018em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .t-h3 {
+    font-size: 1.25rem;
+    line-height: 1.32;
+    letter-spacing: -0.012em;
+    font-weight: 700;
+  }
+  .t-lead {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+  .t-small {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .t-caption {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .t-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
   }
 }
 

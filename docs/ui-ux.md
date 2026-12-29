@@ -1,34 +1,59 @@
 # UI/UX — GHS-UWRHD-TL
 
-> **Historical note.** The design notes below predate the 2026 institutional overhaul. Their earlier palette, typography, navigation and map descriptions are not current; use `src/app/globals.css`, `src/lib/site.ts` and the implemented app pages/components as the source of truth for the updated design.
+Bright paper, saturated civic green, and ten programme hues under three pixels of the Ghana flag. The
+public site is meant to look like a contemporary institutional service rather than a filing cabinet:
+colour is *systematic* — a hue belongs to a programme area and follows it everywhere — not sprinkled
+on top of a grey page. The signed-in product keeps its own deeper chrome (`--nav-*`) so a member of
+staff can tell at a glance which side of the gate they are on.
 
-Dark‑first, clinical, calm. The platform is read under fluorescent ward lighting and on a phone at
-night; the palette must never shout, and data density must never overwhelm a small screen.
+Everything below is enforced by `src/app/globals.css`; the values in this table are the light theme,
+with the dark theme carrying the same names.
 
 ## 1. Design tokens (Tailwind v4 `@theme` in `src/app/globals.css`)
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--color-canvas` | `slate-950` (`#020617`) | app background |
-| `--color-surface` | `slate-900` / `slate-900/60` | cards, panels |
-| `--color-surface-2` | `slate-800` | hover, table headers |
-| `--color-ink` | `slate-50` | primary text |
-| `--color-ink-muted` | `slate-400` | secondary text (≥ 4.5:1 on `surface`) |
-| `--color-hairline` | `slate-800` | 1px borders |
-| `--color-primary` | `teal-400` / `teal-500` | actions, active nav, links |
-| `--color-primary-ink` | `teal-950` | text on primary buttons |
-| `--color-accent` | `emerald-400` | success and emphasis |
-| `--color-warn` | `amber-400` | attention, due soon |
-| `--color-danger` | `rose-400` | critical, errors |
-| `--color-ghs-red` / `--color-ghs-gold` / `--color-ghs-green` | `#cf2027` / `#fcd116` / `#006b3f` | **brand only** (official emblem details) — never for state |
-| `--radius-card` | `14px` | cards |
-| `--radius-control` | `10px` | buttons, inputs |
-| `--shadow-panel` | `0 1px 0 rgba(255,255,255,.04), 0 8px 24px rgba(2,6,23,.45)` | elevation |
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--canvas` | `#f8faf7` | `#08120e` | page background |
+| `--surface` | `#ffffff` | `#0f1e19` | cards, panels, header |
+| `--surface-2` | `#eff5f1` | `#16281f` | alternating bands, hover |
+| `--ink` | `#0c1f17` | `#eaf3ee` | primary text (16.3:1 / 16.8:1) |
+| `--ink-muted` | `#47594f` | `#a9bcb2` | secondary text (7.1:1 / 9.5:1) |
+| `--ink-subtle` | `#5a6e64` | `#8fa79b` | captions, meta (5.2:1) |
+| `--hairline` / `--hairline-soft` | `#d3e2d9` / `#e6eee9` | `#233a30` / `#1a2c25` | 1px borders |
+| `--primary` | `#0b6b43` | `#5fd6a2` | actions, links, active nav |
+| `--primary-ink` | `#ffffff` | `#04231a` | text on primary (6.6:1 both ways) |
+| `--primary-soft` | `#e3f3ea` | `#12291f` | tinted panels, hero card |
+| `--accent` | `#8a5a00` | `#e3c069` | eyebrow text, gold *text* (5.9:1) |
+| `--gold` | `#e6b12e` | `#e6b12e` | decoration only: dots, rules, flag |
+| `--band*` | `#062e1f` | `#05100b` | closing band, footer, auth aside |
+| `--hue-1 … --hue-10` | 10 hues | 10 luminances | programme identity, see below |
+| `--radius-chip / control / card / hero / plate / pill` | 6 / 10 / 16 / 20 / 12 / 999 px | same | corners |
+| `--shadow-panel` / `--shadow-lift` | two elevations | two elevations | rest / hover |
+| `--transition-duration-fast / base / slow` | 150 / 240 / 640 ms | same | motion |
 
-Motion: `--duration-fast 120ms`, `--duration-base 200ms`, `--ease-out-quint cubic-bezier(.22,1,.36,1)`.
+**The ten hues.** Swept around the spectrum — forest, teal, ocean, indigo, magenta, terracotta,
+amber, olive, slate, crimson — each as a `--hue-N` (text, icon and rule colour) with a matching
+`--hue-N-tint` (its chip background). A programme area's hue is derived from its code, never from its
+position in a list, so the same area is the same colour on the landing page, in the catalogue and in
+the sidebar. Every hue-on-its-own-tint pair was measured at ≥ 5.1:1 in the light theme and ≥ 6.9:1 in
+the dark theme; that is why the hues are muted rather than neon. When a tenth-plus hue is needed the
+index wraps (`(index % 10) + 1`).
+
+**Type.** `--font-sans` Plus Jakarta Sans Variable, `--font-heading` Source Serif 4 Variable,
+`--font-mono` JetBrains Mono Variable — all three vendored through `@fontsource-variable/*` and
+imported in `src/app/layout.tsx`, so the build never fetches a font. The scales are classes, not
+repeated utilities: `.t-display`, `.t-h2`, `.t-h3`, `.t-lead`, `.t-small`, `.t-caption`, `.t-mono`
+(the last sets tabular figures).
+
+**Component classes.** `.surface-card`, `.flag-stripe` (the 3px Ghana flag rule under the masthead),
+`.hero-glow` (a two-stop wash on a `::before` at `z-index: -1` inside `isolation: isolate`),
+`.grid-texture` (a dot field masked so it fades before any edge), `.glass` (signed-in chrome only),
+`.skeleton`.
 
 **Never** hardcode a hex value in a component; if a token is missing, add it once in `globals.css`
-and use the utility it generates.
+and use the utility it generates. Every custom utility name in the app was checked against the
+compiled CSS: a class whose token does not exist fails silently, which is how `text-success` was
+dead for several rounds before `--success` was defined.
 
 ## 2. Layout
 
@@ -37,10 +62,12 @@ and use the utility it generates.
   * **Staff — the rail.** Facilitators and administrators get the fixed 264 px sidebar (collapsible to
     72 px icons, persisted in a cookie, `<main>` shifts with a CSS grid template so there is no layout
     thrash), the sticky 60 px header with global search, the notification bell and the avatar menu.
-    Both shells' headers are the public site's floating bar: 12 px of page above them at rest, a
-    rounded panel that appears once content scrolls underneath (`.glass`, hairline, `shadow-panel`)
-    and disappears again at the top. A header that is a full-bleed strip reads as part of the page
-    and lets scrolled text touch its edge; a bar that lifts says where the page ends.
+    The public header (`src/components/marketing/site-header.tsx`) is a solid paper band under a 3px
+    `flag-stripe`, with the destinations as pill chips — the current one on `primary-soft` — and the
+    primary action as a solid button. It is deliberately opaque: a translucent masthead over a
+    coloured hero turns the navigation into a smear, and a full-bleed strip reads as part of the page
+    instead of floating over it. The signed-in shells keep the lighter `.glass` bar that lifts once
+    content scrolls underneath.
     Sections are *Learn*, *Community*, *My record* (Insights), *Author* and *Administration*. A
     section with nothing in it for a role does not render, and a badge (unread messages, unread
     notifications, versions awaiting review) shows only when it is above zero.
@@ -56,15 +83,24 @@ and use the utility it generates.
 * Content column max width 1200 px for staff, 1280 px for the learner shell; long‑form reading width 72 ch.
 * Grid: 12‑column desktop, 4‑column tablet, 1‑column mobile, 24 px gutters.
 
-### Public pages: art and photography
+### Public pages: colour as structure
 
-The landing page carries no background grid. A 44 px boxed grid reads as graph paper and squares
-off every section it touches, so the hero instead uses layered vector art
-(`src/components/marketing/landing-art.tsx`): woven kente bands on a gradient mask, contour rings
-drawn from the choropleth map, the black star, and a soft dot field. Colour transitions are
-gradients — never `filter: blur()` — and each layer is `aria-hidden`, `pointer-events-none`, and
-masked so it stops before the text column. `hero-glow` is a `::before` at `z-index: -1` inside an
-`isolation: isolate`, which is what keeps the wash behind the copy on the other public pages.
+The landing page opens on a mint card (`bg-primary-soft`) holding the statement, the two ways in and
+the live counts, with documentary photography as a plate beside it. Below that the page alternates
+paper and `surface-2/60` bands: capabilities as six cards each with a 3px hue rule across the top and
+a tinted glyph square, the lifecycle as four numbered stops in four hues, the catalogue as hue tiles,
+the audience as eight cards with a hue rule, the region with the map card, the FAQ, and a deep forest
+band to close. Section openings use `SectionHeading` (gold dot, mono eyebrow, serif title).
+
+Programme areas and fields are drawn by `src/components/programme/programme-tile.tsx`: a hue hairline
+across the top edge, the code in a chip of its own tint, the glyph square in the same hue, then the
+name, the counts in mono, and a hue-coloured call-to-action. The whole card is one link — the overlay
+`<Link>` sits at `z-10` so a click anywhere works — and the CTA is decorative, because two links to
+one destination are two tab stops for one place.
+
+`src/components/marketing/landing-art.tsx` holds the only vector art left: `MapArt`, the contour
+backdrop behind the map card. It is `aria-hidden`, `pointer-events-none`, painted from theme tokens,
+and carries no `filter: blur()`.
 
 Photography lives in `public/images/stock/` and is referenced by path, so `next/image` optimises it
 and the build stays hermetic (no remote fetch at render time). Three images: a hero team in a

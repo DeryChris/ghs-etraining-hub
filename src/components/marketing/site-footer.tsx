@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { BrandLockup } from "@/components/brand/brand-mark";
 import { SITE } from "@/lib/site";
 
@@ -29,27 +30,40 @@ const COLUMNS = [
   },
 ];
 
+/**
+ * The footer is the page's one saturated block: deep forest, white copy, gold
+ * column heads, the flag stripe closing it off. It is the visual full stop under
+ * a light page, and it makes the crest read as an emblem rather than a logo.
+ */
 export function SiteFooter() {
   return (
-    <footer className="relative mt-24 border-t border-hairline bg-surface">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:px-10">
-        <div className="space-y-5">
-          <BrandLockup size={44} />
-          <p className="max-w-sm text-sm leading-relaxed text-ink-muted">{SITE.purpose}</p>
+    <footer className="mt-24 bg-[var(--band)] text-[var(--band-ink)]">
+      <div aria-hidden className="flag-stripe h-[3px] w-full" />
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-14 sm:px-6 lg:grid-cols-[1.6fr_repeat(3,1fr)] lg:py-16">
+        <div>
+          <div className="inline-flex rounded-control bg-white/95 px-3 py-2 shadow-panel">
+            <BrandLockup size={40} className="[--nav-muted:#47594f]" />
+          </div>
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-[var(--band-ink-muted)]">{SITE.purpose}</p>
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-primary/40 px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-ink"
+            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] bg-gold px-5 text-sm font-bold text-gold-ink transition-transform duration-fast hover:-translate-y-0.5"
           >
-            Sign in to {SITE.name}
+            Sign in to the Library
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
+
         {COLUMNS.map((column) => (
           <nav key={column.title} aria-label={column.title}>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{column.title}</p>
+            <p className="t-caption text-gold">{column.title}</p>
             <ul className="mt-4 space-y-3">
               {column.links.map((link, index) => (
                 <li key={`${link.href}-${index}`}>
-                  <Link href={link.href} className="text-sm font-medium text-ink transition-colors hover:text-primary">
+                  <Link
+                    href={link.href}
+                    className="text-sm font-medium text-[var(--band-ink-muted)] underline-offset-4 transition-colors duration-fast hover:text-[var(--band-ink)] hover:underline"
+                  >
                     {link.label}
                   </Link>
                 </li>
@@ -58,9 +72,13 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="border-t border-hairline">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <p>© {new Date().getFullYear()} Ghana Health Service – Upper West Regional Health Directorate. All rights reserved.</p>
+
+      <div className="border-t border-[var(--band-hairline)]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-[var(--band-ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>
+            © <span className="t-mono">{new Date().getFullYear()}</span> {SITE.institution} – {SITE.authority}. All rights
+            reserved.
+          </p>
           <p>An institutional digital platform for authorised personnel.</p>
         </div>
       </div>

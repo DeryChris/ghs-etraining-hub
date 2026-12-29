@@ -66,20 +66,47 @@ import type { LucideIcon } from "lucide-react";
  * the bottom-right, with a coloured glow beneath that sells the depth.
  */
 
-type Skin = { light: string; deep: string; glow: string; glyph: LucideIcon };
-
-const SKINS: Skin[] = [
-  { light: "#34c98a", deep: "#0b7a4f", glow: "rgba(11,122,79,0.28)", glyph: Stethoscope },
-  { light: "#63b3ff", deep: "#1b5fc4", glow: "rgba(27,95,196,0.28)", glyph: Activity },
-  { light: "#ffa94d", deep: "#cf5a12", glow: "rgba(207,90,18,0.28)", glyph: HeartPulse },
-  { light: "#b39bfb", deep: "#6437c9", glow: "rgba(100,55,201,0.28)", glyph: Brain },
-  { light: "#4fd9c0", deep: "#0b8d84", glow: "rgba(11,141,132,0.28)", glyph: Microscope },
-  { light: "#f78fb9", deep: "#b41c58", glow: "rgba(180,28,88,0.26)", glyph: Baby },
-  { light: "#5cc7ff", deep: "#03679c", glow: "rgba(3,103,156,0.28)", glyph: Droplets },
-  { light: "#fbc94a", deep: "#a85f06", glow: "rgba(168,95,6,0.28)", glyph: ShieldPlus },
-  { light: "#9aa6ff", deep: "#3b30bd", glow: "rgba(59,48,189,0.28)", glyph: Syringe },
-  { light: "#48d3b6", deep: "#0c6d66", glow: "rgba(12,109,102,0.28)", glyph: Pill },
+/*
+ * Ten programme hues, one per area, stable for life.
+ *
+ * The colour is an identifier: the same Programme Area wears the same hue on the
+ * library grid, the catalogue, a dashboard and the public index, so a reader
+ * learns "administration is the green one" and keeps it. Hues live in
+ * `globals.css` as `--hue-1…10` with matching tints, so both themes are correct
+ * without a second definition here.
+ *
+ * The glyph sits on a tinted rounded square — the shape a modern product uses for
+ * a category — instead of a gradient-filled object with a blurred copy beneath.
+ */
+const FALLBACK_GLYPHS: LucideIcon[] = [
+  Stethoscope,
+  Activity,
+  HeartPulse,
+  Brain,
+  Microscope,
+  Baby,
+  Droplets,
+  ShieldPlus,
+  Syringe,
+  Pill,
 ];
+
+export type FieldTint = { hue: string; tint: string; index: number };
+
+/** Stable per code: same code, same hue, on every screen. */
+export function fieldTint(code: string): FieldTint {
+  let hash = 0;
+  for (let index = 0; index < code.length; index += 1) hash = (hash * 31 + code.charCodeAt(index)) % 9973;
+  const slot = (hash % 10) + 1;
+  return { hue: `var(--hue-${slot})`, tint: `var(--hue-${slot}-tint)`, index: slot };
+}
+
+/** The fallback glyph for a code that has no named one yet. */
+function fallbackGlyphIndex(code: string): number {
+  let hash = 0;
+  for (let index = 0; index < code.length; index += 1) hash = (hash * 31 + code.charCodeAt(index)) % 9973;
+  return hash % FALLBACK_GLYPHS.length;
+}
 
 /**
  * One glyph per Programme Area, chosen from what it is about — Administration a
@@ -102,19 +129,6 @@ const FIELD_GLYPHS: Record<string, LucideIcon> = {
 /** The codes that have a named glyph — one per programme area GHS supplied. */
 export const FIELD_GLYPH_KEYS: readonly string[] = Object.keys(FIELD_GLYPHS);
 
-/** Stable per field: the same code gets the same colour on every screen. */
-function skinFor(code: string): Skin {
-  let hash = 0;
-  for (let index = 0; index < code.length; index += 1) hash = (hash * 31 + code.charCodeAt(index)) % 9973;
-  return SKINS[hash % SKINS.length];
-}
-
-/** The wash a card uses so the tile and the page agree on one hue. */
-export function fieldTint(code: string): { light: string; deep: string; glow: string } {
-  const skin = skinFor(code);
-  return { light: skin.light, deep: skin.deep, glow: skin.glow };
-}
-
 export function FieldTileIcon({
   code,
   size = 52,
@@ -124,45 +138,23 @@ export function FieldTileIcon({
   size?: number;
   className?: string;
 }) {
-  const skin = skinFor(code);
   // A record lookup, not a call: the lint rule refuses a component that is
-  // *created* during render, and a custom code an administrator adds falls back
-  // to the glyph its colour already has.
-  const Glyph = FIELD_GLYPHS[code.toUpperCase()] ?? skin.glyph;
-  const id = `field-${code.replace(/[^a-zA-Z0-9]/g, "")}`;
+  // *created* during render.
+  const Glyph = FIELD_GLYPHS[code.toUpperCase()] ?? FALLBACK_GLYPHS[fallbackGlyphIndex(code)];
+  const tint = fieldTint(code);
 
   return (
     <span
       aria-hidden
-      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
-      style={{ width: size, height: size }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-control ${className}`}
+      style={{ width: size, height: size, backgroundColor: tint.tint, color: tint.hue }}
     >
-      {/* The gradient lives in the document, so the icon's own <svg> can stroke
-          with it — one paint, no extra element behind the glyph. */}
-      <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
-        <defs>
-          <linearGradient id={id} x1="0.15" y1="0" x2="0.85" y2="1">
-            <stop offset="0%" stopColor={skin.light} />
-            <stop offset="100%" stopColor={skin.deep} />
-          </linearGradient>
-        </defs>
-      </svg>
-
-      {/* A blurred, offset copy underneath: the shadow that makes it an object. */}
       <Glyph
-        size={Math.round(size * 0.94)}
-        strokeWidth={2.4}
-        color={skin.deep}
-        className="absolute translate-y-[6%] opacity-25 blur-[3px]"
-        aria-hidden
-      />
-      <Glyph
-        size={Math.round(size * 0.94)}
-        strokeWidth={2.2}
-        color={`url(#${id})`}
+        size={Math.round(size * 0.52)}
+        strokeWidth={1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="relative drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]"
+        color="currentColor"
         aria-hidden
       />
     </span>
@@ -371,38 +363,21 @@ export function AreaTileIcon({
   size?: number;
   className?: string;
 }) {
-  const skin = skinFor(code);
   const Glyph = AREA_GLYPH_ICONS[areaGlyphKey(name)];
-  const id = `area-${code.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const tint = fieldTint(code);
 
   return (
     <span
       aria-hidden
-      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
-      style={{ width: size, height: size }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-control ${className}`}
+      style={{ width: size, height: size, backgroundColor: tint.tint, color: tint.hue }}
     >
-      <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
-        <defs>
-          <linearGradient id={id} x1="0.15" y1="0" x2="0.85" y2="1">
-            <stop offset="0%" stopColor={skin.light} />
-            <stop offset="100%" stopColor={skin.deep} />
-          </linearGradient>
-        </defs>
-      </svg>
       <Glyph
-        size={Math.round(size * 0.92)}
-        strokeWidth={2.4}
-        color={skin.deep}
-        className="absolute translate-y-[6%] opacity-25 blur-[3px]"
-        aria-hidden
-      />
-      <Glyph
-        size={Math.round(size * 0.92)}
-        strokeWidth={2.1}
-        color={`url(#${id})`}
+        size={Math.round(size * 0.52)}
+        strokeWidth={1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="relative drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]"
+        color="currentColor"
         aria-hidden
       />
     </span>
