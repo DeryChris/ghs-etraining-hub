@@ -86,11 +86,22 @@ dead for several rounds before `--success` was defined.
 ### Public pages: colour as structure
 
 The landing page opens on a mint card (`bg-primary-soft`) holding the statement, the two ways in and
-the live counts, with documentary photography as a plate beside it. Below that the page alternates
-paper and `surface-2/60` bands: capabilities as six cards each with a 3px hue rule across the top and
-a tinted glyph square, the lifecycle as four numbered stops in four hues, the catalogue as hue tiles,
-the audience as eight cards with a hue rule, the region with the map card, the FAQ, and a deep forest
-band to close. Section openings use `SectionHeading` (gold dot, mono eyebrow, serif title).
+documentary photography framed as a print (1px hairline, paper reveal), with the live counts as a
+single summary strip along its foot — one bar, 1px dividers, mono numerals, zeros dropped. Below it
+the page alternates paper and `surface-2/60` bands, and **each band has its own layout family** so the
+page never reads as six identical card grids:
+
+* capabilities — sticky heading beside six hairline-separated rows with hue glyph squares;
+* the lifecycle — four hue nodes sitting on a connected 1px rail (vertical on phones);
+* the programme-area directory — a two-column **index ledger**: hue spine on hover, mono code chip,
+  name, counts in mono, arrow that shifts 2px, the whole row being the one link;
+* version history — an audit ledger under a forest header strip, hue step markers on a vertical rail;
+* workforce roles — a two-column divided index, mono `01–08`, hue tick per row;
+* the region, the FAQ and the closing forest band.
+
+Vertical rhythm comes from one class, `.section-y` (`clamp(4rem, 7vw, 6.75rem)`), rather than
+per-section padding. Section openings use `SectionHeading` (gold dot, mono eyebrow, serif title).
+Prose is capped at `max-w-[62ch]`. The full rationale is in `DESIGN.md`.
 
 Programme areas and fields are drawn by `src/components/programme/programme-tile.tsx`: a hue hairline
 across the top edge, the code in a chip of its own tint, the glyph square in the same hue, then the

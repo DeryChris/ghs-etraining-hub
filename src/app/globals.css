@@ -501,6 +501,12 @@
 }
 
 @layer components {
+  /* One vertical rhythm for every band on the public pages, so sections do not
+     each invent their own padding. */
+  .section-y {
+    padding-block: clamp(4rem, 7vw, 6.75rem);
+  }
+
   /* A wash, not a lamp: two soft stops on a ::before at z-index -1, so the
      layer can brighten a section without ever covering its text. */
   .hero-glow {
